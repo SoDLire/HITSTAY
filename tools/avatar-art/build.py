@@ -21,11 +21,14 @@ SIDE = 535  # behind the face: temple, ear and nape
 # (layer, picture, box holding it: left, top, right, bottom)
 PARTS = {
     "male": [("cheek", "marksA", (470, 300, 541, 460)), ("brow", "marksB", (430, 215, 500, 306)), ("implant", "marksA", (541, 270, 660, 390)),
-             ("eyepatch", "marksB", (380, 282, 610, 372)), ("headwear-tricorne", "hat", (0, 0, 1024, 400)), ("headwear-bandana", "bandana", (0, 0, 1024, 480))],
+             ("eyepatch", "marksB", (380, 282, 612, 420)), ("headwear-tricorne", "hat", (0, 0, 1024, 400)), ("headwear-bandana", "bandana", (0, 0, 1024, 480))],
     "female": [("cheek", "marksA", (490, 300, 556, 470)), ("brow", "marksB", (440, 215, 510, 300)), ("implant", "marksA", (556, 290, 680, 410)),
                ("eyepatch", "eyepatch", (380, 262, 640, 410)), ("headwear-tricorne", "hat", (0, 0, 1024, 400)), ("headwear-bandana", "bandana", (0, 0, 1024, 480))],
 }
-OPEN_COLLAR = {"noragi": 610, "captain": 720, "shirt": 610}  # last row of bare chest
+OPEN_COLLAR = {"noragi": 640, "captain": 720, "shirt": 720}  # last row of bare chest
+# Drawn in the same picture as the part, but belonging to something else.
+SCAR_ABOVE_PATCH = {"male": (440, 270, 482, 308), "female": (0, 0, 0, 0)}
+COAT_TIP = (405, 482, 484, 516)
 MOUTH = (412, 385, 522, 480)
 TROUSERS = (370, 940, 700, 1024)
 CUT = 100  # below the jaw, every outfit brings its own neck and chest
@@ -108,6 +111,8 @@ class Bust:
         mask |= holes
         if name == "signature":  # cut from the dressed master: stop at its collar
             mask &= ~self.below_collar()
+            if self.base == "female":
+                mask &= ~self.box(COAT_TIP)
             mask = keep_large(mask & ~(saturation(colour) > 0.55) | (mask & (luminance(colour) < 40)), 60)
         cover = np.minimum(alpha, soften(nd.binary_dilation(mask, iterations=1)))
         colour = without_skin(colour, cover)
@@ -130,7 +135,7 @@ class Bust:
     def touching_neck_or_hands(self, skin, open_down_to):
         labels, _ = nd.label(skin)
         neck = NECK[self.base]
-        wanted = np.unique(np.concatenate([labels[neck + 40:neck + 110, 440:620].ravel(), labels[1000:, :370].ravel(), labels[1000:, 590:].ravel()]))
+        wanted = np.unique(np.concatenate([labels[neck + 40:neck + 230, 440:600].ravel(), labels[1000:, :370].ravel(), labels[1000:, 590:].ravel()]))
         return np.isin(labels, wanted[wanted > 0]) & ((self.rows < open_down_to) | (self.rows > 880))
 
     def build_outfit(self, name, picture, cloth_of, start):
@@ -177,6 +182,8 @@ class Bust:
             ink = (luminance(colour) < 90) & (alpha > 0.03) & self.box(box)
             mask |= nd.binary_closing(mask, iterations=16) & ink
             mask |= nd.binary_dilation(mask, iterations=7) & ink
+            mask = keep_large(mask & nd.binary_dilation(ink) & ~self.box(SCAR_ABOVE_PATCH[self.base]), 300)
+            colour = np.where(ink[..., None], colour, np.array([20, 18, 18]))  # no skin left around it
         self.write(name, colour, np.minimum(alpha, soften(mask)))
         if with_mask:
             self.write(f"mask-{name.split('-')[1]}", np.zeros_like(colour), soften(~self.above(mask), 1.5))
@@ -184,7 +191,9 @@ class Bust:
     def above(self, hat):
         """Everything higher than the hat, where hair would stick out."""
         columns = np.flatnonzero(hat.any(0))
-        top = np.interp(np.arange(1024), columns, hat.argmax(0)[columns])
+        every = np.arange(1024)
+        beyond = np.maximum(columns[0] - every, 0) + np.maximum(every - columns[-1], 0)
+        top = np.interp(every, columns, hat.argmax(0)[columns]) + beyond * 1.1  # hair falls from under the hat, it is not cut flat
         return self.rows < top + 3
 
 
