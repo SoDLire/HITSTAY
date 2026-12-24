@@ -26,7 +26,7 @@ Each captain starts with **30** fictional chips. The last captain with chips win
 1. A die with faces `{5, 6, 7, 8, 9, 10, 11, 12}` sets the round **limit**.
 2. Ante is `floor((round − 1) / 10) + 1`, capped by the shortest remaining stack.
 3. Each captain is dealt **3** hole cards and chooses **one** to reveal together.
-4. First betting round: check, call, raise by at least 1, or fold. The pot is capped by the shortest live stack.
+4. First betting round: check, call, fold, or raise by any whole amount. The highest total bet is what the shortest live stack can match, so there is no side pot.
 5. **HIT** or **STAY**. Going over the limit does not stop a captain; HIT remains legal while the deck has cards. An empty deck forces STAY.
 6. Final betting round, then showdown.
 7. If every other live captain folds, the remaining captain takes the pot.
@@ -38,7 +38,7 @@ Each captain starts with **30** fictional chips. The last captain with chips win
 - Remaining ties split the pot; leftover chips go clockwise from the first player.
 - If every remaining hand is **over** the limit, the pot is split.
 
-Players at 0 chips after a round are eliminated. Modes: solo table, pass-the-deck local table, and 2–5 captain harbor rooms.
+Players at 0 chips after a round are eliminated. Modes: solo table, pass-the-deck local table, and 2–6 captain harbor rooms.
 
 ## Local development
 
@@ -51,19 +51,23 @@ npm test
 npm run build
 ```
 
-## Modular PNG POC
+Rooms are stored in PostgreSQL when `DATABASE_URL` is set. Without it, a local database is used (kept in `.pglite/` in development, in memory otherwise): enough to play on one server, but rooms are lost when it restarts in production.
 
-Twelve transparent modular pirate layers live under [`public/assets/pirate-poc/`](public/assets/pirate-poc/):
+## How it fits together
 
-- `skin-warm-ivory.png`, `skin-deep-bronze.png`
-- `face-neutral.png`
-- `hair-back-spiky.png`, `hair-front-spiky.png`
-- `hair-back-bandana.png`, `hair-front-bandana.png`
-- `outfit-noragi.png`, `outfit-captain-coat.png`
-- `scar-cheek.png`, `scar-eyebrow.png`
-- `accessory-eyepatch.png`
+| Folder | Role |
+| --- | --- |
+| `src/hitstay/` | Rules, with no screen and no network. `publicView` is the only thing players receive: other hands are blank. |
+| `src/server/` | Rooms. The server deals, checks every action against the secret token of the seat, and plays for absent captains. |
+| `src/avatar/` | Choices of the pirate, order of its layers, component used in the editor, at the table and in close-ups. |
+| `src/ui/` | Screens. `Table` is shared by the three modes. |
+| `tools/avatar-art/` | Source illustrations and the scripts that cut them ([how to add one](tools/avatar-art/README.md)). |
 
-Each layer is a 512×512 RGBA PNG.
+Online timing: 60 s per turn, 20 s of silence to be counted absent, then 4 s before the server plays. It never spends a chip for anyone beyond the ante.
+
+## Art
+
+Avatars are 1024x1024 transparent WebP layers in [`public/assets/avatar/v1/`](public/assets/avatar/v1/), the room and table in [`public/assets/table/`](public/assets/table/). The first proof of concept (`public/assets/pirate-poc/`) is kept but no longer used.
 
 ## Master character references
 
