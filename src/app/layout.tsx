@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { IBM_Plex_Mono, Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
+import "./globals.css";
+
+const display = Shippori_Mincho({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+});
+
+const ui = Zen_Kaku_Gothic_New({
+  variable: "--font-ui",
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+});
+
+const mono = IBM_Plex_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+});
+
+export const metadata: Metadata = {
+  title: "KUROSHIO · HIT, STAY",
+  description: "A Japanese pirate card game by @SoDLire. Built with Grok. Fictional chips only.",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en">
+      <head>
+        <meta property="og:title" content="KUROSHIO · HIT, STAY" />
+        <meta property="og:image" content="/og.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </head>
+      <body className={`${display.variable} ${ui.variable} ${mono.variable}`}>{children}</body>
+    </html>
+  );
+}
