@@ -42,6 +42,8 @@ Players at 0 chips after a round are eliminated. Modes: solo table, pass-the-dec
 
 ## Local development
 
+On Windows, double-click `Jouer.cmd`: it starts the game and opens it in the browser.
+
 ```bash
 npm install
 npm run dev
