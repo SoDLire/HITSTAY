@@ -92,6 +92,13 @@ function strength(view: AiView): number {
   return 0.35 + (sum / Math.max(1, view.limit)) * 0.55;
 }
 
+/** Usually a small raise, sometimes a bold one, never above the table cap. */
+function raiseSize(view: AiView, power: number, rand: () => number): number {
+  const room = view.cap - view.currentBet;
+  const share = rand() < 0.2 ? 0.5 : 0.18;
+  return Math.max(1, Math.min(room, Math.round(room * share * power * (0.5 + rand()))));
+}
+
 export function chooseAiAction(view: AiView, rand: () => number): Action {
   if (view.phase === "reveal") {
     let best = 0;
@@ -124,10 +131,10 @@ export function chooseAiAction(view: AiView, rand: () => number): Action {
     const power = strength(view);
     if (need > 0 && power < 0.32 && need > Math.max(2, view.me.chips * 0.25)) return { type: "fold" };
     if (need <= 0) {
-      if (power > 0.72 && view.currentBet < view.cap && view.me.chips > 1 && rand() < 0.55) return { type: "raise", by: 1 + Math.floor(rand() * 2) };
+      if (power > 0.72 && view.currentBet < view.cap && view.me.chips > 1 && rand() < 0.55) return { type: "raise", by: raiseSize(view, power, rand) };
       return { type: "check" };
     }
-    if (power > 0.78 && view.currentBet < view.cap && view.me.chips > need + 1) return { type: "raise", by: 1 };
+    if (power > 0.78 && view.currentBet < view.cap && view.me.chips > need + 1 && rand() < 0.5) return { type: "raise", by: raiseSize(view, power, rand) };
     return { type: "call" };
   }
   return { type: "stay" };

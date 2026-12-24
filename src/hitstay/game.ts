@@ -1,21 +1,15 @@
+import { parseAction } from "./action";
+import { DEFAULT_AVATAR, type AvatarConfig } from "@/avatar/config";
 import { anteForRound, rollDie, shuffledDeck } from "./deck";
-import { hashSeed, mulberry32 } from "./rng";
+import { hashSeed, mulberry32, secureRandom } from "./rng";
 import { orderFrom, resolveShowdown } from "./showdown";
-import type { Action, Avatar, GameState, Player, PublicState, RoundRecord } from "./types";
+import { RuleError, type Action, type GameState, type Player, type PublicState, type RoundRecord } from "./types";
 
 export const STARTING_CHIPS = 30;
 
-export const DEFAULT_AVATAR: Avatar = {
-  skin: 1,
-  face: 0,
-  hat: "bandana",
-  outfit: "haori",
-  beard: "none",
-  accessory: "earring",
-  accent: "#B91C30",
-};
-
+/** Seeded games are reproducible for tests; real games draw every value from the secure generator. */
 function randOf(state: GameState): () => number {
+  if (state.seed === null) return secureRandom;
   const rand = mulberry32(state.rngState);
   return () => {
     const value = rand();
@@ -38,7 +32,7 @@ function live(state: GameState): Player[] {
 
 function byId(state: GameState, id: string): Player {
   const player = state.players.find((p) => p.id === id);
-  if (!player) throw new Error("unknown player");
+  if (!player) throw new RuleError("unknown player");
   return player;
 }
 
@@ -82,8 +76,16 @@ function pay(state: GameState, player: Player, amount: number) {
   }
 }
 
+/** Rooms are saved and sent whole: what is kept for display has to stay short. */
+const LOG_KEPT = 30;
+const HISTORY_KEPT = 10;
+
 function log(state: GameState, line: string) {
-  state.log.push(line);
+  state.log = [...state.log, line].slice(-LOG_KEPT);
+}
+
+function remember(state: GameState, record: RoundRecord) {
+  state.history = [...state.history, record].slice(-HISTORY_KEPT);
 }
 
 export function handCards(player: Player): number[] {
@@ -157,6 +159,7 @@ function beginShowdown(state: GameState) {
     state.pot,
     order,
   );
+  state.uncontested = false;
   state.winners = result.winners;
   state.lastPayouts = result.payouts;
   for (const [id, amount] of Object.entries(result.payouts)) {
@@ -179,9 +182,8 @@ function beginShowdown(state: GameState) {
         sum: p.folded ? 0 : handSum(p),
         count: p.folded ? 0 : handCards(p).length,
       })),
-    log: state.log.slice(),
   };
-  state.history.push(record);
+  remember(state, record);
   state.pot = 0;
   log(state, `Showdown. ${result.winners.map((id) => byId(state, id).name).join(", ")} take the pot.`);
 }
@@ -189,10 +191,11 @@ function beginShowdown(state: GameState) {
 function awardFoldWin(state: GameState) {
   const winner = live(state)[0];
   if (!winner) return;
+  state.uncontested = true;
   winner.chips += state.pot;
   state.winners = [winner.id];
   state.lastPayouts = { [winner.id]: state.pot };
-  state.history.push({
+  remember(state, {
     round: state.round,
     limit: state.limit,
     ante: state.ante,
@@ -209,7 +212,6 @@ function awardFoldWin(state: GameState) {
         sum: 0,
         count: 0,
       })),
-    log: state.log.slice(),
   });
   state.pot = 0;
   state.phase = "showdown";
@@ -218,18 +220,20 @@ function awardFoldWin(state: GameState) {
 }
 
 function finishRound(state: GameState) {
+  const out: string[] = [];
   for (const player of state.players) {
     if (!player.eliminated && player.chips <= 0) {
       player.eliminated = true;
       player.chips = 0;
-      state.standings.unshift(player.id);
+      out.push(player.id);
       log(state, `${player.name} is out.`);
     }
   }
+  if (out.length) state.standings.unshift(out);
   const survivors = active(state);
   if (survivors.length <= 1) {
     state.phase = "over";
-    if (survivors[0]) state.standings.unshift(survivors[0].id);
+    if (survivors[0]) state.standings.unshift([survivors[0].id]);
     state.toAct = null;
     return;
   }
@@ -252,6 +256,7 @@ function rotateFirst(state: GameState) {
 export function startRound(state: GameState) {
   const rand = randOf(state);
   state.round += 1;
+  state.uncontested = false;
   state.pot = 0;
   state.winners = [];
   state.lastPayouts = {};
@@ -276,6 +281,7 @@ export function startRound(state: GameState) {
     player.chips -= state.ante;
     player.committed = state.ante;
     state.pot += state.ante;
+    player.allIn = player.chips === 0;
     player.hole = [state.deck.shift()!, state.deck.shift()!, state.deck.shift()!];
   }
   refreshCap(state);
@@ -286,10 +292,10 @@ export function startRound(state: GameState) {
 }
 
 export function createGame(
-  seats: { id: string; name: string; avatar?: Avatar; isBot?: boolean }[],
-  seed = `hit-${Date.now()}`,
+  seats: { id: string; name: string; avatar?: AvatarConfig; isBot?: boolean }[],
+  seed: string | null = null,
 ): GameState {
-  const rand = mulberry32(hashSeed(seed));
+  const rand = seed === null ? secureRandom : mulberry32(hashSeed(seed));
   const players: Player[] = seats.map((seat, index) => ({
     id: seat.id,
     name: seat.name,
@@ -328,7 +334,9 @@ export function createGame(
     winners: [],
     standings: [],
     seed,
-    rngState: hashSeed(`${seed}-rng`),
+    rngState: seed === null ? 0 : hashSeed(`${seed}-rng`),
+    turn: 0,
+    uncontested: false,
   };
   startRound(state);
   return state;
@@ -348,8 +356,17 @@ function afterBet(state: GameState, actorId: string) {
   state.toAct = nextLive(state, actorId, (p) => p.chips > 0 && (!p.acted || p.committed < state.currentBet));
 }
 
-export function applyAction(input: GameState, playerId: string, action: Action): GameState {
+/** Raise amounts on top of the current bet, or null when no raise is possible. */
+export function raiseBounds(state: GameState, playerId: string): { min: number; max: number } | null {
+  if ((state.phase !== "bet1" && state.phase !== "bet2") || state.toAct !== playerId) return null;
+  const max = Math.min(...live(state).map((p) => p.chips + p.committed)) - state.currentBet;
+  return max >= 1 ? { min: 1, max } : null;
+}
+
+export function applyAction(input: GameState, playerId: string, unsafeAction: Action): GameState {
+  const action = parseAction(unsafeAction);
   const state = clone(input);
+  state.turn += 1;
   if (action.type === "continue") {
     if (state.phase === "showdown") finishRound(state);
     if (state.phase === "between") {
@@ -359,23 +376,22 @@ export function applyAction(input: GameState, playerId: string, action: Action):
     return state;
   }
   const player = byId(state, playerId);
-  if (player.eliminated || player.folded) throw new Error("not in hand");
+  if (player.eliminated || player.folded) throw new RuleError("not in hand");
 
   if (state.phase === "reveal") {
-    if (action.type !== "reveal") throw new Error("reveal first");
-    if (action.index < 0 || action.index > 2) throw new Error("bad card");
-    if (player.revealIndex != null) throw new Error("already revealed");
+    if (action.type !== "reveal") throw new RuleError("reveal first");
+    if (player.revealIndex != null) throw new RuleError("already revealed");
     player.revealIndex = action.index;
     player.badge = "REVEAL";
     if (active(state).every((p) => p.revealIndex != null)) {
-      for (const seated of active(state)) seated.badge = null;
+      for (const seated of active(state)) seated.badge = seated.allIn ? "ALL-IN" : null;
       beginBetting(state, "bet1");
     }
     return state;
   }
 
   if (state.phase === "bet1" || state.phase === "bet2") {
-    if (state.toAct !== playerId) throw new Error("not your turn");
+    if (state.toAct !== playerId) throw new RuleError("not your turn");
     refreshCap(state);
     if (action.type === "fold") {
       player.folded = true;
@@ -386,7 +402,7 @@ export function applyAction(input: GameState, playerId: string, action: Action):
       return state;
     }
     if (action.type === "check") {
-      if (player.committed !== state.currentBet) throw new Error("cannot check");
+      if (player.committed !== state.currentBet) throw new RuleError("cannot check");
       player.acted = true;
       player.badge = "CHECK";
       log(state, `${player.name} checks.`);
@@ -395,7 +411,7 @@ export function applyAction(input: GameState, playerId: string, action: Action):
     }
     if (action.type === "call") {
       const need = state.currentBet - player.committed;
-      if (need <= 0) throw new Error("nothing to call");
+      if (need <= 0) throw new RuleError("nothing to call");
       pay(state, player, need);
       player.acted = true;
       if (!player.allIn) player.badge = "CALL";
@@ -404,13 +420,9 @@ export function applyAction(input: GameState, playerId: string, action: Action):
       return state;
     }
     if (action.type === "raise") {
-      const by = Math.floor(action.by);
-      if (by < 1) throw new Error("raise at least 1");
-      const target = Math.min(state.cap, state.currentBet + by);
-      if (target <= state.currentBet) throw new Error("cap reached");
-      const need = target - player.committed;
-      if (need > player.chips) throw new Error("not enough chips");
-      pay(state, player, need);
+      const bounds = raiseBounds(state, playerId);
+      if (!bounds || action.by > bounds.max) throw new RuleError("over the table cap");
+      pay(state, player, state.currentBet + action.by - player.committed);
       state.currentBet = player.committed;
       player.acted = true;
       player.badge = player.allIn ? "ALL-IN" : "RAISE";
@@ -421,12 +433,12 @@ export function applyAction(input: GameState, playerId: string, action: Action):
       afterBet(state, playerId);
       return state;
     }
-    throw new Error("bad bet");
+    throw new RuleError("bad bet");
   }
 
   if (state.phase === "hitstay") {
-    if (state.toAct !== playerId) throw new Error("not your turn");
-    if (player.stayed) throw new Error("already stayed");
+    if (state.toAct !== playerId) throw new RuleError("not your turn");
+    if (player.stayed) throw new RuleError("already stayed");
     if (action.type === "stay") {
       player.stayed = true;
       player.badge = "STAY";
@@ -435,7 +447,7 @@ export function applyAction(input: GameState, playerId: string, action: Action):
       return state;
     }
     if (action.type === "hit") {
-      if (state.deck.length === 0) throw new Error("deck empty");
+      if (state.deck.length === 0) throw new RuleError("deck empty");
       const card = state.deck.shift()!;
       player.hits.push(card);
       player.badge = "HIT";
@@ -443,10 +455,10 @@ export function applyAction(input: GameState, playerId: string, action: Action):
       advanceHit(state, playerId);
       return state;
     }
-    throw new Error("hit or stay");
+    throw new RuleError("hit or stay");
   }
 
-  throw new Error("no action");
+  throw new RuleError("no action");
 }
 
 export function legalActions(state: GameState, playerId: string): Action["type"][] {
@@ -457,7 +469,7 @@ export function legalActions(state: GameState, playerId: string): Action["type"]
     const actions: Action["type"][] = ["fold"];
     if (player.committed === state.currentBet) actions.push("check");
     else actions.push("call");
-    if (player.chips > 0 && state.currentBet < state.cap && player.committed + player.chips > state.currentBet) actions.push("raise");
+    if (raiseBounds(state, playerId)) actions.push("raise");
     return actions;
   }
   if (state.phase === "hitstay" && state.toAct === playerId && !player.stayed) {
@@ -470,6 +482,9 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
   const showdown = state.phase === "showdown" || state.phase === "between" || state.phase === "over";
   return {
     phase: state.phase,
+    turn: state.turn,
+    raise: viewerId ? raiseBounds(state, viewerId) : null,
+    uncontested: state.uncontested,
     round: state.round,
     ante: state.ante,
     limit: state.limit,
@@ -488,9 +503,10 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
     you: viewerId,
     players: state.players.map((player) => {
       const mine = player.id === viewerId;
-      const revealAll = showdown && !player.folded;
+      const revealAll = showdown && !state.uncontested && !player.folded;
+      const opened = state.phase !== "reveal" && player.revealIndex != null;
       const hole = player.hole.map((card, index) => {
-        if (mine || revealAll || player.revealIndex === index) return card;
+        if (mine || revealAll || (opened && player.revealIndex === index)) return card;
         return null;
       });
       const visible = [
@@ -513,6 +529,7 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
         seat: player.seat,
         hole,
         hits: player.hits,
+        revealIndex: mine || opened ? player.revealIndex : null,
         revealed: player.revealIndex != null,
         sum: known ? handSum(player) : visible.length ? visible.reduce((a, c) => a + c.value, 0) : null,
         count: player.hole.length + player.hits.length,
@@ -521,9 +538,10 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
   };
 }
 
+/** What the table plays for an absent captain: never spends a chip. */
 export function autoAction(state: GameState, playerId: string): Action {
   const legal = legalActions(state, playerId);
-  if (legal.includes("reveal")) return { type: "reveal", index: 0 };
+  if (legal.includes("reveal")) return { type: "reveal", index: Math.floor(secureRandom() * 3) };
   if (legal.includes("check")) return { type: "check" };
   if (legal.includes("stay")) return { type: "stay" };
   if (legal.includes("fold")) return { type: "fold" };

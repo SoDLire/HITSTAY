@@ -7,6 +7,12 @@ export function hashSeed(input: string): number {
   return h >>> 0;
 }
 
+/** Unpredictable value in [0, 1) with 53 random bits. */
+export function secureRandom(): number {
+  const [high, low] = crypto.getRandomValues(new Uint32Array(2));
+  return ((high >>> 5) * 67108864 + (low >>> 6)) / 9007199254740992;
+}
+
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {

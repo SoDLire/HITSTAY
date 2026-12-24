@@ -1,19 +1,10 @@
+import type { AvatarConfig } from "@/avatar/config";
+
+/** An action refused by the rules. Its message never holds private information. */
+export class RuleError extends Error {}
+
 export type Lang = "en" | "fr";
 
-export type Hat = "tricorne" | "bandana" | "kasa" | "kabuto" | "none";
-export type Outfit = "haori" | "leather" | "vest" | "kimono";
-export type Beard = "handlebar" | "captain" | "goatee" | "stubble" | "none";
-export type Accessory = "eyepatch" | "earring" | "scar" | "pipe" | "glasses" | "none";
-
-export type Avatar = {
-  skin: number;
-  face: number;
-  hat: Hat;
-  outfit: Outfit;
-  beard: Beard;
-  accessory: Accessory;
-  accent: string;
-};
 
 export type Card = {
   id: string;
@@ -27,7 +18,7 @@ export type Badge = "CHECK" | "CALL" | "RAISE" | "FOLD" | "HIT" | "STAY" | "ALL-
 export type Player = {
   id: string;
   name: string;
-  avatar: Avatar;
+  avatar: AvatarConfig;
   isBot: boolean;
   chips: number;
   eliminated: boolean;
@@ -58,7 +49,6 @@ export type RoundRecord = {
     sum: number;
     count: number;
   }[];
-  log: string[];
 };
 
 export type GameState = {
@@ -78,8 +68,13 @@ export type GameState = {
   history: RoundRecord[];
   lastPayouts: Record<string, number>;
   winners: string[];
-  standings: string[];
-  seed: string;
+  standings: string[][];
+  /** null: secure generator. A string makes the game reproducible, for tests only. */
+  seed: string | null;
+  /** Grows with every action, so that a stale or repeated request can be refused. */
+  turn: number;
+  /** True when everyone else folded: the winning hand stays hidden. */
+  uncontested: boolean;
   rngState: number;
 };
 
@@ -98,7 +93,7 @@ export type PublicCard = Card | null;
 export type PublicPlayer = {
   id: string;
   name: string;
-  avatar: Avatar;
+  avatar: AvatarConfig;
   isBot: boolean;
   chips: number;
   eliminated: boolean;
@@ -110,12 +105,16 @@ export type PublicPlayer = {
   seat: number;
   hole: PublicCard[];
   hits: Card[];
+  revealIndex: number | null;
   revealed: boolean;
   sum: number | null;
   count: number;
 };
 
 export type PublicState = {
+  turn: number;
+  raise: { min: number; max: number } | null;
+  uncontested: boolean;
   phase: Phase;
   round: number;
   ante: number;
@@ -132,6 +131,6 @@ export type PublicState = {
   history: RoundRecord[];
   lastPayouts: Record<string, number>;
   winners: string[];
-  standings: string[];
+  standings: string[][];
   you: string | null;
 };
