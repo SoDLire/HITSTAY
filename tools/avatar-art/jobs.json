@@ -1,0 +1,221 @@
+[
+ {
+  "name": "male_body",
+  "images": [
+   "pictures/male_master.webp"
+  ],
+  "seed": 11,
+  "prompt": "Remove all the hair: the man is now completely bald with a clean smooth shaved scalp, full skull shape and full ear visible. Remove the blue kimono, rope belt and earring: he wears only a plain tight off-white sleeveless undershirt, bare arms and bare neck. Keep exactly the same face, eyes, eyebrows, expression, head position, pose, body size, framing, manga ink line art with flat shading, and the same flat green background."
+ },
+ {
+  "name": "female_body",
+  "images": [
+   "pictures/female_master.webp"
+  ],
+  "seed": 12,
+  "prompt": "Remove all the hair: the woman is now completely bald with a clean smooth shaved scalp, full skull shape and full ear visible. Remove the red coat, white shirt and sash: she wears only a plain modest off-white athletic tank top with a round neckline just below the collarbones, bare neck, bare arms. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching."
+ },
+ {
+  "name": "male_hair2",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Give the man long black hair pulled back into a high samurai topknot ponytail, two loose strands framing the forehead, the ponytail falling behind the neck. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_hair2",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "prompt": "Give the woman a sharp straight black chin-length bob haircut with asymmetric bangs swept to one side. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_outfit2",
+  "images": [
+   "pictures/male_body.webp",
+   "pictures/female_master.webp"
+  ],
+  "prompt": "Dress the man in a red pirate captain coat with a tall open collar, gold trim, gold buttons and an epaulette, over an open-collar ivory shirt with a dark cloth sash at the waist, exactly like the outfit in picture 2. the man stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_outfit2",
+  "images": [
+   "pictures/female_body.webp",
+   "pictures/male_master.webp"
+  ],
+  "prompt": "Dress the woman in a worn indigo Japanese noragi kimono jacket with beige stitched patches, a round crest patch on the sleeve and a thick rope belt, exactly like the outfit in picture 2. the woman stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_marksA",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Add one long thin healed slash scar running diagonally across the cheek on the left side of the picture, and a small brass and glowing turquoise cybernetic earpiece implant attached over the visible ear. the man stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_marksB",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Add a black cloth pirate eyepatch with thin straps covering only the eye on the right side of the picture, and one short vertical scar cutting through the eyebrow on the left side of the picture. the man stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_marksA",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "prompt": "Add one long thin healed slash scar running diagonally across the cheek on the left side of the picture, and a small brass and glowing turquoise cybernetic earpiece implant attached over the visible ear. the woman stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_marksB",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "prompt": "Add a black cloth pirate eyepatch with thin straps covering only the eye on the right side of the picture, and one short vertical scar cutting through the eyebrow on the left side of the picture. the woman stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_beard1",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Give the man a short black moustache and pointed goatee beard. the man stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_beard2",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Give the man a full thick black beard with moustache and sideburns reaching the ear. the man stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_hair3",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Give the man thick black chin-length dreadlocks falling freely around the head with a few small gold beads. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_outfit3",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Dress the man in a loose ivory pirate shirt with an open collar and rolled sleeves, a dark brown leather shoulder harness strap with a brass buckle, a patterned indigo neck scarf and a wide brown cloth sash belt with a small brass gauge. the man stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_hair3",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "prompt": "Give the woman thick black shoulder-length dreadlocks falling freely around the head with a few small gold beads. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_outfit3",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "prompt": "Dress the woman in a loose ivory pirate shirt with an open collar and rolled sleeves, a dark brown leather shoulder harness strap with a brass buckle, a patterned indigo neck scarf and a wide brown cloth sash belt with a small brass gauge. the woman stays completely bald. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_hat",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Put on the man's head a black pirate tricorne hat with worn gold trim and a small brass anchor emblem, sitting low on the forehead above the eyebrows. No hair. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "male_bandana",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "prompt": "Tie a vermilion red cloth bandana around the man's bald head, covering the scalp from the forehead, knotted behind with two short tails. No hair. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_hat",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "prompt": "Put on the woman's head a black pirate tricorne hat with worn gold trim and a small brass anchor emblem, sitting low on the forehead above the eyebrows. No hair. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "female_bandana",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "prompt": "Tie a vermilion red cloth bandana around the woman's bald head, covering the scalp from the forehead, knotted behind with two short tails. No hair. Keep exactly the same face, eyes, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching.",
+  "seed": 21
+ },
+ {
+  "name": "decor",
+  "w": 1536,
+  "h": 864,
+  "seed": 5,
+  "images": [
+   "../../public/assets/masters/kaikaijin-reference-sheet.png"
+  ],
+  "prompt": "Using exactly the hand-inked manga drawing style, black ink outlines, flat two-tone shading, hatching and paper grain of picture 1, draw a completely new background: the interior of an old Japanese pirate ship cabin at night, seen frontally from slightly above. Dark carbon wood beams, large paned windows showing a dark indigo sea and moonlit clouds, warm paper lanterns hanging at both sides, ropes, patinated brass, a few very discreet turquoise electronic lights. Dark muted palette of carbon, indigo and wood with small vermilion accents. The middle and lower areas are calm, dark and empty. No people, no characters, no text, no letters, no frame."
+ },
+ {
+  "name": "table",
+  "w": 1536,
+  "h": 864,
+  "seed": 5,
+  "images": [
+   "../../public/assets/masters/kaikaijin-reference-sheet.png"
+  ],
+  "prompt": "Using exactly the hand-inked manga drawing style of picture 1, draw one single object alone: a large empty half-round card table seen from the dealer's slightly elevated position. The far edge is a wide smooth curved arc across the whole width of the picture, the near side is cut by the bottom of the picture. Thick dark carved wood rim with worn brass corner fittings and rope inlay, table top covered with worn dark indigo cloth with a subtle woven wave pattern and stitched repairs. Nothing on the table: no cards, no dice, no coins. No people, no text. Everything around the table is a perfectly flat plain bright green background."
+ },
+ {
+  "name": "cardback",
+  "w": 704,
+  "h": 1024,
+  "seed": 5,
+  "images": [
+   "../../public/assets/masters/kaikaijin-reference-sheet.png"
+  ],
+  "prompt": "Using exactly the hand-inked manga drawing style of picture 1, draw the back of a playing card, seen perfectly flat from the front and filling the whole picture edge to edge: dark indigo worn paper, thin ivory border line, a large ivory ink emblem in the center combining a ship anchor and Japanese seigaiha waves, one small vermilion circle behind the anchor, symmetrical. No text, no letters, no numbers, no people."
+ },
+ {
+  "name": "die",
+  "seed": 5,
+  "images": [
+   "../../public/assets/masters/kaikaijin-reference-sheet.png"
+  ],
+  "prompt": "Using exactly the hand-inked manga drawing style of picture 1, draw one single object alone: a large eight-sided octahedron die made of worn ivory with brass edges, one big triangular face turned straight toward the viewer and completely blank. No numbers, no symbols, no text, no people. Perfectly flat plain bright green background."
+ },
+ {
+  "name": "female_eyepatch",
+  "seed": 7,
+  "images": [
+   "pictures/female_body.webp",
+   "pictures/male_marksB.webp"
+  ],
+  "prompt": "Add to the bald woman of picture 1 the small black oval cloth eyepatch of picture 2, covering only her eye on the right side of the picture, held by one thin black strap around the bald head. Her eye on the left side of the picture stays open and fully visible. No hanging ribbons. Keep exactly the same face, expression, head position, pose, body size, framing and the same flat green background. Hand-inked manga line art, expressive black outlines, flat two-tone shading."
+ },
+ {
+  "name": "table2",
+  "w": 1536,
+  "h": 864,
+  "seed": 3,
+  "images": [
+   "pictures/table_guide.webp"
+  ],
+  "prompt": "Redraw this card table cleanly as seen by the dealer who stands at the flat near side: the wide dark wooden rim forms one smooth continuous curved arc along the far top edge from the left side to the right side, seen from above with only its flat top surface visible. Four worn brass corner plates lie flat on the rim. The dark indigo cloth with a subtle wave pattern fills everything inside the arc down to the bottom edge of the picture and is cut by it. Nothing on the table. Same hand-inked manga line art, black outlines, flat shading, same colors. Flat plain bright green background above the arc."
+ }
+]
