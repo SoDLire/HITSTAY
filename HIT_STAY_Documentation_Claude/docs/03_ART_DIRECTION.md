@@ -1,0 +1,29 @@
+# Direction artistique et expérience
+
+## Validé
+Repaire de pirates japonais sur un navire futuriste, mêlant manga 2D stylisé et immersion. Couleurs maîtrisées, expressions fortes. La V3 des six pirates est la référence artistique : noragi rapiécé, tricorne revisité, vêtements asymétriques, dessins à l'encre. Les deux planches sont des références visuelles, pas des assets jouables.
+
+## Langage graphique
+- Contour extérieur expressif ; traits intérieurs plus fins, formes anguleuses.
+- Ombres en deux ou trois aplats ; rares hachures, texture papier légère, pas de milliers de mèches ni de rendu photo.
+- Visages singuliers (mâchoires, nez, sourcils, yeux différents), silhouettes reconnaissables en petit.
+- Vêtements japonais fonctionnels de pirates : kimono/noragi, manteau de capitaine, chemise ouverte, foulard, ceinture de tissu, coutures et rapiéçages.
+- Cyberpunk en détails (oreillette, implant, tissu technique), pas de surcharge néon.
+- Palette de départ indicative : carbone #131A23, indigo #24334D, ivoire #EEE1C0, vermillon #BB4539, turquoise #37B9BA, or patiné #B78F57. À harmoniser sur les références validées ; pas des couleurs finales imposées.
+- Décor nocturne : mer, bois sombre, métal patiné, lanternes et fenêtres. Ne pas concurrencer les personnages ou les chiffres.
+- Refus : casino fantasy doré surchargé V1, anime aux visages uniformes V2, personnages géométriques V3 technique. Pas d'illustration unique qui fait semblant d'être une interface.
+
+## Table
+Vue du croupier, légèrement surélevée : demi-cercle avec 6 sièges au maximum, le joueur local est l'un des six. Identité « VOUS » discrète ; affichage du pseudo, solde, cartes publiques, état du joueur. Pas de septième portrait. À 2–5, adapter les placements sans perte de lisibilité.
+Main privée au premier plan sur le client local : 3 cartes de départ plus éventuelles cartes piochées, total et limite. Au centre : pioche, pot, dé. Afficher les actions valides pour la phase (mise ou pioche), pas toutes simultanément. Ne jamais utiliser A/K/Q/J ou des cartes du poker traditionnel.
+
+## Mise en scène
+Le plan large reste la vue principale. Gros plan de manga bref sur le personnage concerné lors d'une hésitation d'environ 8 secondes, relance, dévoilement, victoire ou élimination. Effets de zoom, changement d'expression et lignes graphiques plutôt qu'un rig complexe. Pas d'interruption de la partie ni d'information cachée révélée. Ne jamais masquer l'action active. Option animations réduites.
+
+## Références à ajouter au dépôt (images originales communiquées par Sofiaan)
+- V2 table : image(20261224-110244).png — composition améliorée, mais caractères trop génériques et tenues insuffisamment pirates.
+- V2 éditeur : image(20261224-110245).png — organisation des catégories intéressante.
+- V3 lineup : image(20261224-112104).png — référence artistique retenue.
+- V3 planche de calques : image(20261224-112105).png — intention technique, pas preuve de compatibilité réelle.
+- Prototype géométrique : image(20261224-123426).png — rejet artistique, diagnostic technique.
+Les images ne sont pas incluses dans ce pack de textes. Les placer sous docs/references/ après avoir vérifié leurs droits, puis enregistrer les noms/versions réels dans le journal.
