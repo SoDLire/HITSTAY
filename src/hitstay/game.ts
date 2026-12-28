@@ -505,10 +505,8 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
       const mine = player.id === viewerId;
       const revealAll = showdown && !state.uncontested && !player.folded;
       const opened = state.phase !== "reveal" && player.revealIndex != null;
-      const hole = player.hole.map((card, index) => {
-        if (mine || revealAll || (opened && player.revealIndex === index)) return card;
-        return null;
-      });
+      const shown = player.hole.map((card, index) => (revealAll || (opened && player.revealIndex === index) ? card : null));
+      const hole = mine ? player.hole : shown;
       const visible = [
         ...hole.filter((card): card is NonNullable<typeof card> => card != null),
         ...player.hits,
@@ -528,6 +526,7 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
         badge: player.badge,
         seat: player.seat,
         hole,
+        shown,
         hits: player.hits,
         revealIndex: mine || opened ? player.revealIndex : null,
         revealed: player.revealIndex != null,

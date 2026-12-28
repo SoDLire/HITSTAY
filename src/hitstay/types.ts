@@ -104,6 +104,8 @@ export type PublicPlayer = {
   badge: Badge;
   seat: number;
   hole: PublicCard[];
+  /** The first three cards as the whole table sees them, even for the viewer's own hand. */
+  shown: PublicCard[];
   hits: Card[];
   revealIndex: number | null;
   revealed: boolean;
