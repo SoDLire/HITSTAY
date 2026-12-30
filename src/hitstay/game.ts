@@ -2,7 +2,7 @@ import { parseAction } from "./action";
 import { DEFAULT_AVATAR, type AvatarConfig } from "@/avatar/config";
 import { anteForRound, rollDie, shuffledDeck } from "./deck";
 import { hashSeed, mulberry32, secureRandom } from "./rng";
-import { orderFrom, resolveShowdown } from "./showdown";
+import { orderFrom, potsOf, resolveShowdown } from "./showdown";
 import { RuleError, type Action, type GameState, type Player, type PublicState, type RoundRecord } from "./types";
 
 export const STARTING_CHIPS = 30;
@@ -55,18 +55,15 @@ function nextLive(state: GameState, fromId: string, pred: (p: Player) => boolean
   return null;
 }
 
-function refreshCap(state: GameState) {
-  const contenders = live(state);
-  if (!contenders.length) {
-    state.cap = 0;
-    return;
-  }
-  state.cap = Math.min(...contenders.map((p) => p.chips + p.committed));
+/** How high a captain can bet in total: everything left, but no more than one rival could match. */
+export function reachOf(state: GameState, playerId: string): number {
+  const player = byId(state, playerId);
+  const rivals = live(state).filter((p) => p.id !== playerId).map((p) => p.chips + p.committed);
+  return Math.min(player.chips + player.committed, Math.max(0, ...rivals));
 }
 
 function pay(state: GameState, player: Player, amount: number) {
-  const room = Math.max(0, state.cap - player.committed);
-  const paid = Math.max(0, Math.min(amount, player.chips, room));
+  const paid = Math.max(0, Math.min(amount, player.chips));
   player.chips -= paid;
   player.committed += paid;
   state.pot += paid;
@@ -99,23 +96,34 @@ export function handSum(player: Player): number {
 function bettingDone(state: GameState): boolean {
   const contenders = live(state);
   if (contenders.length <= 1) return true;
-  return contenders.every((p) => p.chips === 0 || (p.acted && p.committed === state.currentBet));
+  const isAlone = contenders.filter((p) => p.chips > 0).length <= 1;
+  return contenders.every((p) => p.chips === 0 || ((p.acted || isAlone) && p.committed === state.currentBet));
 }
 
+/** A bet needs someone to answer it. Captains without chips stay in, but no longer stop the others. */
 function canAnyoneBet(state: GameState): boolean {
-  refreshCap(state);
-  const contenders = live(state);
-  if (contenders.length <= 1) return false;
-  const solvent = contenders.filter((p) => p.chips > 0 && p.committed < state.cap);
-  return solvent.length >= 1 && contenders.some((p) => p.chips > 0);
+  return live(state).filter((p) => p.chips > 0).length >= 2;
+}
+
+/** What nobody matched was never at stake: it goes back to the bettor. */
+function returnUnmatched(state: GameState) {
+  const highest = live(state).reduce((top, p) => (p.committed > top.committed ? p : top));
+  const matched = Math.max(0, ...state.players.filter((p) => p.id !== highest.id).map((p) => p.committed));
+  const excess = highest.committed - matched;
+  if (excess <= 0) return;
+  highest.chips += excess;
+  highest.committed -= excess;
+  highest.allIn = false;
+  if (highest.badge === "ALL-IN") highest.badge = "RAISE";
+  state.pot -= excess;
+  state.currentBet = highest.committed;
 }
 
 function beginBetting(state: GameState, phase: "bet1" | "bet2") {
   state.phase = phase;
-  refreshCap(state);
   state.currentBet = Math.max(0, ...live(state).map((p) => p.committed));
   for (const player of state.players) player.acted = false;
-  if (live(state).length <= 1 || !canAnyoneBet(state)) {
+  if (!canAnyoneBet(state)) {
     if (phase === "bet1") beginHitStay(state);
     else beginShowdown(state);
     return;
@@ -153,16 +161,17 @@ function beginShowdown(state: GameState) {
   state.toAct = null;
   const contenders = live(state);
   const order = orderFrom(seatOrder(state), seatsMap(state), byId(state, state.firstId).seat);
-  const result = resolveShowdown(
-    state.limit,
-    contenders.map((p) => ({ id: p.id, seat: p.seat, cards: handCards(p) })),
-    state.pot,
-    order,
-  );
+  const payouts: Record<string, number> = {};
+  state.pots = potsOf(state.players).map((pot) => {
+    const hands = contenders.filter((p) => pot.players.includes(p.id)).map((p) => ({ id: p.id, seat: p.seat, cards: handCards(p) }));
+    const result = resolveShowdown(state.limit, hands, pot.amount, order);
+    for (const [id, amount] of Object.entries(result.payouts)) payouts[id] = (payouts[id] ?? 0) + amount;
+    return { ...pot, winners: result.winners };
+  });
   state.uncontested = false;
-  state.winners = result.winners;
-  state.lastPayouts = result.payouts;
-  for (const [id, amount] of Object.entries(result.payouts)) {
+  state.winners = [...new Set(state.pots.flatMap((pot) => pot.winners))];
+  state.lastPayouts = payouts;
+  for (const [id, amount] of Object.entries(payouts)) {
     byId(state, id).chips += amount;
   }
   const record: RoundRecord = {
@@ -170,8 +179,8 @@ function beginShowdown(state: GameState) {
     limit: state.limit,
     ante: state.ante,
     pot: state.pot,
-    winners: result.winners,
-    payouts: result.payouts,
+    winners: state.winners,
+    payouts,
     players: state.players
       .filter((p) => !p.eliminated)
       .map((p) => ({
@@ -185,7 +194,7 @@ function beginShowdown(state: GameState) {
   };
   remember(state, record);
   state.pot = 0;
-  log(state, `Showdown. ${result.winners.map((id) => byId(state, id).name).join(", ")} take the pot.`);
+  log(state, `Showdown. ${state.winners.map((id) => byId(state, id).name).join(", ")} take the pot.`);
 }
 
 function awardFoldWin(state: GameState) {
@@ -194,6 +203,7 @@ function awardFoldWin(state: GameState) {
   state.uncontested = true;
   winner.chips += state.pot;
   state.winners = [winner.id];
+  state.pots = [{ amount: state.pot, players: [winner.id], winners: [winner.id] }];
   state.lastPayouts = { [winner.id]: state.pot };
   remember(state, {
     round: state.round,
@@ -259,6 +269,7 @@ export function startRound(state: GameState) {
   state.uncontested = false;
   state.pot = 0;
   state.winners = [];
+  state.pots = [];
   state.lastPayouts = {};
   state.log = [];
   state.die = rollDie(rand);
@@ -284,7 +295,6 @@ export function startRound(state: GameState) {
     player.allIn = player.chips === 0;
     player.hole = [state.deck.shift()!, state.deck.shift()!, state.deck.shift()!];
   }
-  refreshCap(state);
   state.currentBet = state.ante;
   state.phase = "reveal";
   state.toAct = null;
@@ -327,11 +337,11 @@ export function createGame(
     firstId,
     toAct: null,
     currentBet: 0,
-    cap: STARTING_CHIPS,
     log: [],
     history: [],
     lastPayouts: {},
     winners: [],
+    pots: [],
     standings: [],
     seed,
     rngState: seed === null ? 0 : hashSeed(`${seed}-rng`),
@@ -347,8 +357,8 @@ function afterBet(state: GameState, actorId: string) {
     awardFoldWin(state);
     return;
   }
-  refreshCap(state);
   if (bettingDone(state)) {
+    returnUnmatched(state);
     if (state.phase === "bet1") beginHitStay(state);
     else beginShowdown(state);
     return;
@@ -359,7 +369,7 @@ function afterBet(state: GameState, actorId: string) {
 /** Raise amounts on top of the current bet, or null when no raise is possible. */
 export function raiseBounds(state: GameState, playerId: string): { min: number; max: number } | null {
   if ((state.phase !== "bet1" && state.phase !== "bet2") || state.toAct !== playerId) return null;
-  const max = Math.min(...live(state).map((p) => p.chips + p.committed)) - state.currentBet;
+  const max = reachOf(state, playerId) - state.currentBet;
   return max >= 1 ? { min: 1, max } : null;
 }
 
@@ -392,7 +402,6 @@ export function applyAction(input: GameState, playerId: string, unsafeAction: Ac
 
   if (state.phase === "bet1" || state.phase === "bet2") {
     if (state.toAct !== playerId) throw new RuleError("not your turn");
-    refreshCap(state);
     if (action.type === "fold") {
       player.folded = true;
       player.badge = "FOLD";
@@ -421,7 +430,7 @@ export function applyAction(input: GameState, playerId: string, unsafeAction: Ac
     }
     if (action.type === "raise") {
       const bounds = raiseBounds(state, playerId);
-      if (!bounds || action.by > bounds.max) throw new RuleError("over the table cap");
+      if (!bounds || action.by > bounds.max) throw new RuleError("nobody can match that");
       pay(state, player, state.currentBet + action.by - player.committed);
       state.currentBet = player.committed;
       player.acted = true;
@@ -494,11 +503,12 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
     firstId: state.firstId,
     toAct: state.toAct,
     currentBet: state.currentBet,
-    cap: state.cap,
     log: state.log,
     history: state.history,
     lastPayouts: state.lastPayouts,
     winners: state.winners,
+    // Rooms saved before side pots existed have none.
+    pots: showdown ? state.pots ?? [] : potsOf(state.players),
     standings: state.standings,
     you: viewerId,
     players: state.players.map((player) => {

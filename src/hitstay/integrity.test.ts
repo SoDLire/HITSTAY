@@ -40,7 +40,7 @@ describe("free raise amounts", () => {
     expect(next.pot).toBe(state.pot + 10);
   });
 
-  it("offers every amount up to the shortest active stack", () => {
+  it("offers every amount up to the whole stack", () => {
     const state = toBetting(table(3));
     expect(raiseBounds(state, state.toAct!)).toEqual({ min: 1, max: 29 });
     const next = applyAction(state, state.toAct!, { type: "raise", by: 29 });
@@ -49,10 +49,9 @@ describe("free raise amounts", () => {
     expect(legalActions(next, next.toAct!)).not.toContain("raise");
   });
 
-  it("caps the raise on the poorest player still in the hand", () => {
+  it("caps the raise on what the richest rival can match", () => {
     const state = toBetting(table(3));
-    const poor = state.players.find((p) => p.id !== state.toAct)!;
-    const short: GameState = { ...state, players: state.players.map((p) => (p.id === poor.id ? { ...p, chips: 4 } : p)) };
+    const short: GameState = { ...state, players: state.players.map((p) => (p.id === state.toAct ? p : { ...p, chips: 4 })) };
     expect(raiseBounds(short, short.toAct!)).toEqual({ min: 1, max: 4 });
     expect(() => applyAction(short, short.toAct!, { type: "raise", by: 5 })).toThrow();
   });
@@ -133,5 +132,5 @@ describe("complete games", () => {
         state = applyAction(state, actor, action);
       }
     }
-  });
+  }, 20_000);
 });

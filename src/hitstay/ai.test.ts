@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { chooseAiAction, LEVELS, type AiView, type Level } from "./ai";
+import { applyAction, createGame, legalActions } from "./game";
+import { buildAiView } from "./ai";
+import { mulberry32 } from "./rng";
+import type { Action } from "./types";
+
+/** Two captains in the last betting round: mine against one who shows a single card. */
+function facing(over: Omit<Partial<AiView>, "me"> & { hole: number[]; hits?: number[]; theirs?: number[] }): AiView {
+  const { hole, hits = [], theirs = [5], ...rest } = over;
+  const visibleCounts: Record<number, number> = { [-1]: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+  for (const value of [...hole, ...hits, ...theirs]) visibleCounts[value] += 1;
+  return {
+    selfId: "me", phase: "bet2", limit: 8, pot: 20, deckCount: 20, currentBet: 11, cap: 30, toAct: "me",
+    me: { chips: 29, committed: 1, hole, hits, stayed: true },
+    opponents: [{ id: "you", chips: 19, committed: 11, folded: false, stayed: true, publicValues: theirs, hits: [] }],
+    visibleCounts, ...rest,
+  };
+}
+
+const share = (view: AiView, level: Level, wanted: Action["type"]) => {
+  const rand = mulberry32(7);
+  return Array.from({ length: 60 }, () => chooseAiAction(view, rand, level)).filter((action) => action.type === wanted).length / 60;
+};
+
+describe("difficulty levels", () => {
+  it.each(["sailor", "captain"] as const)("%s does not pay for a hand over the limit", (level) => {
+    expect(share(facing({ hole: [5, 4, 3], theirs: [2] }), level, "fold")).toBeGreaterThan(0.7);
+  });
+
+  it.each(["sailor", "captain"] as const)("%s never folds a hand that cannot be beaten on total", (level) => {
+    expect(share(facing({ hole: [2, 1, 1], hits: [2, 1, 1] }), level, "fold")).toBe(0);
+  });
+
+  it.each(["sailor", "captain"] as const)("%s stays on the limit and draws when far below it", (level) => {
+    const turn = { phase: "hitstay", currentBet: 1 } as const;
+    expect(share(facing({ hole: [5, 2, 1], ...turn }), level, "stay")).toBeGreaterThan(0.9);
+    expect(share(facing({ hole: [1, 1, -1], ...turn }), level, "hit")).toBeGreaterThan(0.9);
+  });
+
+  it("only lets the captain bluff", () => {
+    const weak = facing({ hole: [4, 5, 2], currentBet: 1, pot: 4, theirs: [1] });
+    const view = { ...weak, opponents: [{ ...weak.opponents[0], committed: 1 }] };
+    expect(share(view, "sailor", "raise")).toBe(0);
+    expect(share(view, "captain", "raise")).toBeGreaterThan(0);
+  });
+
+  it.each(LEVELS)("%s only plays legal actions, from two to six captains", (level) => {
+    const rand = mulberry32(11);
+    for (const count of [2, 4, 6]) {
+      let game = createGame(Array.from({ length: count }, (_, i) => ({ id: `p${i}`, name: `p${i}` })), `${level}-${count}`);
+      for (let step = 0; step < 150 && game.phase !== "over"; step++) {
+        const id = game.phase === "showdown" ? game.players[0].id : game.toAct ?? game.players.find((p) => !p.eliminated && p.revealIndex === null)!.id;
+        const action: Action = game.phase === "showdown" ? { type: "continue" } : chooseAiAction(buildAiView(game, id), rand, level);
+        if (action.type !== "continue") expect(legalActions(game, id)).toContain(action.type);
+        game = applyAction(game, id, action);
+      }
+    }
+  });
+});

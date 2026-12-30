@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_AVATAR } from "@/avatar/config";
 import { sql } from "@/lib/db";
 import { ABSENT_MS, TURN_MS, actRoom, createRoom, joinRoom, viewRoom } from "./rooms";
@@ -13,6 +13,9 @@ async function harbor(count: number, start = true) {
 }
 
 const reveal = { type: "act", round: 1, action: { type: "reveal", index: 0 } };
+
+// The local database takes a few seconds to start: that is not what the first test measures.
+beforeAll(async () => { await createRoom("Warm-up", DEFAULT_AVATAR); }, 60_000);
 
 describe("rooms under concurrency", () => {
   it("keeps both cards when two captains reveal at once", async () => {

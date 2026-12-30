@@ -34,6 +34,9 @@ export type Player = {
   seat: number;
 };
 
+/** A share of the chips and the captains who may win it: one more pot each time a captain is all-in for less than the others. */
+export type Pot = { amount: number; players: string[]; winners: string[] };
+
 export type RoundRecord = {
   round: number;
   limit: number;
@@ -63,11 +66,13 @@ export type GameState = {
   firstId: string;
   toAct: string | null;
   currentBet: number;
-  cap: number;
   log: string[];
   history: RoundRecord[];
   lastPayouts: Record<string, number>;
+  /** Everyone who takes a pot, the main one first. */
   winners: string[];
+  /** Filled at the showdown. */
+  pots: Pot[];
   standings: string[][];
   /** null: secure generator. A string makes the game reproducible, for tests only. */
   seed: string | null;
@@ -128,11 +133,12 @@ export type PublicState = {
   firstId: string;
   toAct: string | null;
   currentBet: number;
-  cap: number;
   log: string[];
   history: RoundRecord[];
   lastPayouts: Record<string, number>;
   winners: string[];
+  /** The main pot, then the side pots. */
+  pots: Pot[];
   standings: string[][];
   you: string | null;
 };

@@ -19,7 +19,7 @@ Status initial : aucun de ces tests n'a été exécuté sur le dépôt par Dot. 
 - [ ] Limite 5–12 inclusive. Choix de 1 carte révélé simultanément.
 - [ ] Deux phases de mises distinctes, même pot. Contribution de 1 aux manches 1–10, 2 à 11–20.
 - [ ] Relance/call/fold/check valides. Une relance rouvre l'action des joueurs concernés.
-- [ ] Cap d'engagement cumulatif, pas de tapis négatif, pas de pot secondaire.
+- [ ] Tapis : jamais de solde négatif, pots secondaires exacts, part non suivie rendue (règle du 28/12/2026).
 - [ ] Un seul actif après FOLD gagne sans révélation.
 - [ ] HIT à tour de rôle ; STAY irréversible ; pioche vide termine la phase.
 - [ ] All-in non éliminé avant résolution. Si l'all-in gagne, ses jetons reviennent.
@@ -34,10 +34,14 @@ Status initial : aucun de ces tests n'a été exécuté sur le dépôt par Dot. 
 - [ ] Deux coiffures, deux teintes, deux tenues, deux cicatrices optionnelles et un accessoire par base, selon compatibilité documentée.
 - [ ] Les combinaisons utilisent de vrais fichiers RGBA distincts sans régénération.
 - [ ] Pas de cheveux invisibles, trous, col décollé ou visage dupliqué.
-- [ ] Même avatar en éditeur, siège et gros plan, après reconnexion ou changement de siège.
+- [ ] Même avatar en éditeur et au siège (plus de gros plan à la table), après reconnexion ou changement de siège.
 - [ ] Six avatars à l'écran maximum, joueur local compris ; cartes et pseudos lisibles.
 - [ ] Table en vue croupier, pas de septième avatar ; main privée locale distincte.
-- [ ] Gros plan d'hésitation facultatif, retour au plan large ; aucune action bloquée et mode réduit.
+- [x] Caméra verrouillée (décision du 30 décembre 2026, remplace le gros plan d'hésitation) : de la mise à la victoire, chacun garde sa place ; seul le capitaine qui agit s'avance, puis reprend sa taille.
+- [x] Un personnage créé dans l'éditeur se penche avec le bras, sa coiffure et ses accessoires, à toutes les places (six personnages, deux ordres de places, 1920×1080, 30 décembre 2026).
+- [x] En passant l'appareil, chaque joueur crée son personnage ; aucun n'est tiré au hasard (30 décembre 2026).
+- [ ] La même chose dans une partie en ligne à plusieurs.
+- [ ] Le rendu ressemble à l'image de référence du 30 décembre 2026 (à valider par Sofiaan).
 - [ ] Les vraies illustrations ne sont pas remplacées par une maquette géométrique.
 
 ## Rapport de validation

@@ -16,7 +16,7 @@ Jeu de cartes social mêlant gestion de main, bluff, prise de risque et survie. 
 2. Table de 2 à 6 places et actions contextualisées.
 3. Créateur d'avatar modulaire, deux bases homme/femme.
 4. Jeu complet jusqu'au dernier joueur en lice.
-5. Mise en scène visuelle simple, gros plans et effets manga.
+5. Mise en scène visuelle simple, gros plans et effets manga (depuis le 30 décembre 2026 : caméra verrouillée à la table, seul le capitaine qui agit s'avance ; voir `03_ART_DIRECTION.md`).
 
 ## Hors périmètre initial
 Boutique, monnaies payantes, classement compétitif distant, système 3D, rig complexe, animation complète, économie réelle, dizaines de morphologies. N'introduire ces fonctions que si elles deviennent une demande explicite (pas de monétisation des jetons).

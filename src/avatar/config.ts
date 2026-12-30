@@ -4,6 +4,8 @@ import type { Lang } from "@/hitstay/types";
 export const AVATAR_OPTIONS = {
   base: ["male", "female"],
   skin: ["ivory", "warm", "bronze", "ebony"],
+  face: ["one", "two", "three", "four"],
+  age: ["young", "aged"],
   hair: ["signature", "second", "locs", "none"],
   hairColor: ["ink", "umber", "ash", "gold", "vermilion"],
   beard: ["none", "goatee", "full"],
@@ -23,6 +25,8 @@ export const AVATAR_FIELDS = Object.keys(AVATAR_OPTIONS) as AvatarField[];
 export const DEFAULT_AVATAR: AvatarConfig = {
   base: "male",
   skin: "warm",
+  face: "three",
+  age: "young",
   hair: "signature",
   hairColor: "ink",
   beard: "none",
@@ -67,6 +71,8 @@ type Labels = { [K in AvatarField]: { title: string; values: Record<(typeof AVAT
 const fr: Labels = {
   base: { title: "Base", values: { male: "Homme", female: "Femme" } },
   skin: { title: "Peau", values: { ivory: "Ivoire", warm: "Miel", bronze: "Bronze", ebony: "Ébène" } },
+  face: { title: "Visage", values: { one: "Visage 1", two: "Visage 2", three: "Visage 3", four: "Visage 4" } },
+  age: { title: "Âge", values: { young: "Jeune", aged: "Vieilli" } },
   hair: { title: "Coiffure", values: { signature: "Signature", second: "Alternative", locs: "Locks", none: "Rasé" } },
   hairColor: { title: "Couleur des cheveux", values: { ink: "Encre", umber: "Brun", ash: "Cendre", gold: "Or", vermilion: "Vermillon" } },
   beard: { title: "Barbe", values: { none: "Aucune", goatee: "Bouc", full: "Pleine" } },
@@ -81,6 +87,8 @@ const fr: Labels = {
 const en: Labels = {
   base: { title: "Base", values: { male: "Man", female: "Woman" } },
   skin: { title: "Skin", values: { ivory: "Ivory", warm: "Honey", bronze: "Bronze", ebony: "Ebony" } },
+  face: { title: "Face", values: { one: "Face 1", two: "Face 2", three: "Face 3", four: "Face 4" } },
+  age: { title: "Age", values: { young: "Young", aged: "Aged" } },
   hair: { title: "Hair", values: { signature: "Signature", second: "Alternate", locs: "Locs", none: "Shaved" } },
   hairColor: { title: "Hair colour", values: { ink: "Ink", umber: "Brown", ash: "Ash", gold: "Gold", vermilion: "Vermilion" } },
   beard: { title: "Beard", values: { none: "None", goatee: "Goatee", full: "Full" } },

@@ -31,6 +31,7 @@ describe("avatar layers", () => {
     const colours = AVATAR_OPTIONS.base.flatMap((base) => [
       ...AVATAR_OPTIONS.hair.flatMap((hair) => AVATAR_OPTIONS.hairColor.map((hairColor) => ({ ...DEFAULT_AVATAR, base, hair, hairColor }))),
       ...AVATAR_OPTIONS.outfit.flatMap((outfit) => AVATAR_OPTIONS.skin.map((skin) => ({ ...DEFAULT_AVATAR, base, outfit, skin }))),
+      ...AVATAR_OPTIONS.face.flatMap((face) => AVATAR_OPTIONS.age.flatMap((age) => AVATAR_OPTIONS.skin.map((skin) => ({ ...DEFAULT_AVATAR, base, face, age, skin })))),
       ...AVATAR_OPTIONS.beard.flatMap((beard) => AVATAR_OPTIONS.hairColor.map((hairColor) => ({ ...DEFAULT_AVATAR, base, beard, hairColor }))),
       ...AVATAR_OPTIONS.outfit.flatMap((outfit) => AVATAR_OPTIONS.outfitColor.map((outfitColor) => ({ ...DEFAULT_AVATAR, base, outfit, outfitColor }))),
     ]);
@@ -39,8 +40,14 @@ describe("avatar layers", () => {
     expect(missing).toEqual([]);
   });
 
-  it("draws the outfit over the back hair and under the front hair", () => {
-    const slots = avatarLayers(DEFAULT_AVATAR).map((layer) => layer.slot);
-    expect(slots).toEqual(["hairBack", "body", "chest", "outfit", "hairFront"]);
+  it("draws the face on the dressed body and the hair over the collar", () => {
+    const slots = (look: AvatarConfig) => avatarLayers(look).map((layer) => layer.slot);
+    expect(slots(DEFAULT_AVATAR)).toEqual(["body", "face", "hair"]);
+    expect(slots({ ...DEFAULT_AVATAR, outfitColor: "teal", headwear: "tricorne" })).toEqual(["body", "face", "cloth", "hair", "headwear"]);
+  });
+
+  it("still draws a look saved before faces existed", () => {
+    const saved = { ...DEFAULT_AVATAR, face: undefined, age: undefined } as unknown as AvatarConfig;
+    expect(avatarLayers(saved)).toEqual(avatarLayers(DEFAULT_AVATAR));
   });
 });

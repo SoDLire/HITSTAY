@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Alegreya, Alegreya_SC, IBM_Plex_Mono, Zen_Kaku_Gothic_New } from "next/font/google";
 import "./globals.css";
+import "./effects.css";
+import "./scene.css";
 
-const display = Shippori_Mincho({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600"],
-});
+/* Cut like the lettering of the reference picture: sharp serifs, and small capitals for what is said at the table. */
+const display = Alegreya({ variable: "--font-display", subsets: ["latin"], weight: ["500", "700"] });
+const capitals = Alegreya_SC({ variable: "--font-capitals", subsets: ["latin"], weight: ["500", "700"] });
 
 const ui = Zen_Kaku_Gothic_New({
   variable: "--font-ui",
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
       </head>
-      <body className={`${display.variable} ${ui.variable} ${mono.variable}`}>{children}</body>
+      <body className={`${display.variable} ${capitals.variable} ${ui.variable} ${mono.variable}`}>{children}</body>
     </html>
   );
 }

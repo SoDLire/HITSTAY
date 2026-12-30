@@ -55,6 +55,16 @@ describe("totals at showdown", () => {
     expect(totalsOf(publicView(atShowdown({ uncontested: true }, ["p1", "p2"]), "p0"))).toEqual([null, null, null]);
   });
 
+  it("shows how many cards settled a tie, and which one made the difference", () => {
+    const base = atShowdown({ limit: 7, winners: ["p1"], lastPayouts: { p1: 3 }, pot: 0 });
+    const players = base.players.map((p, i) => ({ ...p, hole: cards(p.id, [[3, 2, 2], [2, 2, 2], [1, 1, 1]][i]), hits: i === 1 ? cards("extra", [1]) : [] }));
+    const html = seatsOf(render(publicView({ ...base, players }, "p0")));
+    expect(html[1]).toContain("4 cartes");
+    expect(html[0]).toContain("3 cartes");
+    expect(html[2]).not.toContain("cartes");
+    expect(html.map((seat) => seat.split("hit-card").filter((part) => part.startsWith(" extra")).length)).toEqual([0, 1, 0]);
+  });
+
   it("gives no total before showdown", () => {
     expect(totalsOf(publicView(opened(3), "p0"))).toEqual([null, null, null]);
   });

@@ -26,7 +26,7 @@ Each captain starts with **30** fictional chips. The last captain with chips win
 1. A die with faces `{5, 6, 7, 8, 9, 10, 11, 12}` sets the round **limit**.
 2. Ante is `floor((round − 1) / 10) + 1`, capped by the shortest remaining stack.
 3. Each captain is dealt **3** hole cards and chooses **one** to reveal together.
-4. First betting round: check, call, fold, or raise by any whole amount. The highest total bet is what the shortest live stack can match, so there is no side pot.
+4. First betting round: check, call, fold, or raise by any whole amount. A captain out of chips stays in for the main pot; the others keep betting in side pots. What nobody matched goes back to the bettor.
 5. **HIT** or **STAY**. Going over the limit does not stop a captain; HIT remains legal while the deck has cards. An empty deck forces STAY.
 6. Final betting round, then showdown.
 7. If every other live captain folds, the remaining captain takes the pot.
@@ -61,15 +61,16 @@ Rooms are stored in PostgreSQL when `DATABASE_URL` is set. Without it, a local d
 | --- | --- |
 | `src/hitstay/` | Rules, with no screen and no network. `publicView` is the only thing players receive: other hands are blank. |
 | `src/server/` | Rooms. The server deals, checks every action against the secret token of the seat, and plays for absent captains. |
-| `src/avatar/` | Choices of the pirate, order of its layers, component used in the editor, at the table and in close-ups. |
+| `src/avatar/` | Choices of the pirate, order of its layers, component used in the editor, the lobby and at the table. |
 | `src/ui/` | Screens. `Table` is shared by the three modes. |
+| `tools/table-art/` | Cuts the painted cabin into planes (room, windows, lanterns) and carries the painted table on towards the viewer. Also makes the felt grain and its mask. |
 | `tools/avatar-art/` | Source illustrations and the scripts that cut them ([how to add one](tools/avatar-art/README.md)). |
 
 Online timing: 60 s per turn, 20 s of silence to be counted absent, then 4 s before the server plays. It never spends a chip for anyone beyond the ante.
 
 ## Art
 
-Avatars are 1024x1024 transparent WebP layers in [`public/assets/avatar/v1/`](public/assets/avatar/v1/), the room and table in [`public/assets/table/`](public/assets/table/). The first proof of concept (`public/assets/pirate-poc/`) is kept but no longer used.
+Avatars are 1024x1024 transparent WebP layers in [`public/assets/avatar/v2/`](public/assets/avatar/v2/) (`v1/` is the first set, no longer shown), the room and table in [`public/assets/table/`](public/assets/table/). The first proof of concept (`public/assets/pirate-poc/`) is kept but no longer used.
 
 ## Master character references
 

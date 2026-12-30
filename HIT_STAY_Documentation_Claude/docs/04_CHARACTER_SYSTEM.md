@@ -25,7 +25,21 @@ Deux bases illustrées, chacune avec deux teintes compatibles, deux coiffures, d
 - En cas d'incompatibilité, rendre l'option indisponible plutôt que faire semblant.
 
 ## Animation
-0 à 3 animations simples : respiration facultative, réaction positive, réaction négative. Changement d'expression et zoom acceptables. L'avatar doit conserver sa configuration. Le cadrage manga intervient à la place du rig complexe.
+0 à 3 animations simples : respiration facultative, réaction positive, réaction négative. Changement d'expression et zoom acceptables (depuis le 30 décembre 2026 : caméra verrouillée à la table, seul le capitaine qui agit s'avance ; voir `03_ART_DIRECTION.md`). L'avatar doit conserver sa configuration. Le cadrage manga intervient à la place du rig complexe.
 
 ## Ne pas faire
 Dessiner des visages géométriques en SVG pour remplacer des assets manquants ; générer des six héros figés ; reprendre le style d'une franchise ; intégrer des calques supposés compatibles sans test.
+
+## État au 28 décembre 2026 (calques v2)
+- Demandé par Sofiaan : homme plus musclé, pectoraux visibles ; femme à la silhouette plus féminine, sans être sexy ; quatre types de visage par base (caucasien, arabe, asiatique, afro), chacun jeune ou vieilli.
+- Dans l'éditeur, les visages s'appellent « Visage 1 à 4 ». La teinte de peau reste un choix séparé.
+- Le buste habillé est un seul dessin : cou, col et épaules ne sont jamais découpés. Le visage ne remplace que l'intérieur du visage, une couleur ne repeint que le tissu.
+- Barbes, cicatrices, cache-œil et implant viennent encore des premiers calques, replacés sur la nouvelle tête.
+- **Esthétique validée par Sofiaan le 28 décembre 2026** : `personnages-v2.png`.
+
+## Capitaine penché sur la table (30 décembre 2026)
+- Un dessin par capitaine de l'équipage (Kaito, Akane, Genzo, Mori, Suzu, Renji), fait à partir de son buste validé, puis coupé en deux calques : le corps passe derrière la rambarde, le bras devant.
+- `src/avatar/crew.ts` porte les six apparences et la place de la tête, de la main et de l'annonce dans chaque dessin.
+- **Tout personnage créé dans l'éditeur se penche aussi** (demande de Sofiaan du 30 décembre 2026 : « il y a de la personnalisation, les gens choisissent ce qu'ils veulent »). Douze dessins sans coiffure : homme ou femme, trois tenues, bras à droite ou à gauche. La peau et le tissu prennent les couleurs de l'éditeur ; la tête est celle du buste, avec le visage, les cheveux, la barbe, les marques et les accessoires choisis (`src/avatar/lean.ts`, `tools/avatar-art/leans.py`).
+- Le bras va vers le milieu de la table. Un capitaine de l'équipage garde le dessin et l'annonce faits pour sa place dans la partie à six ; ailleurs, si son bras partait vers l'extérieur, il prend le dessin commun.
+- **Aucun personnage au hasard.** Quand on se passe l'appareil, chaque joueur crée le sien avant de s'asseoir ; l'appareil s'en souvient. Le bouton « Au hasard » de l'éditeur reste un choix du joueur.

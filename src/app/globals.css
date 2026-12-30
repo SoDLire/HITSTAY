@@ -25,11 +25,13 @@ input { min-height: 44px; padding: 8px 10px; background: #fbf3dc; color: var(--i
 input[aria-invalid="true"] { border-color: var(--vermilion); }
 input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--vermilion); }
 
-.sea { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: linear-gradient(#0b101740, #0b101799), url(/assets/table/decor.webp) center / cover fixed, var(--night); }
-.topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px; background: var(--carbon); border-bottom: var(--line); }
+.sea { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; position: relative; isolation: isolate; }
+/* A beam of the cabin rather than a bar of the browser. */
+.topbar { position: relative; z-index: 25; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 16px; background: linear-gradient(#0b1420f2, #0b1420b8); border-bottom: 1px solid #b78f5780; box-shadow: 0 6px 14px #0006; }
 .topbar strong { font-family: var(--font-display), serif; letter-spacing: 0.06em; }
 .topbar nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.topbar button { padding: 4px 10px; font-size: 14px; box-shadow: none; border-width: 2px; }
+.topbar button { padding: 4px 10px; font-size: 14px; box-shadow: none; border: 0; background: none; }
+.topbar button[aria-pressed="true"] { background: none; color: var(--ivory); text-decoration: underline 2px var(--brass); text-underline-offset: 6px; }
 .paper { color: var(--ink); background: var(--paper); border: var(--line); box-shadow: 6px 6px 0 var(--ink); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row > * { flex: 1 1 auto; }
@@ -38,7 +40,6 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 
 .avatar { position: relative; aspect-ratio: 1; overflow: hidden; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
-.avatar.face img { width: 200%; height: 200%; left: -50%; top: -22%; inset: auto; left: -46%; top: -22%; max-width: none; }
 
 .menu { display: grid; place-items: center; padding: 20px; }
 .panel { width: min(460px, 100%); padding: 20px; display: grid; gap: 14px; }
@@ -47,6 +48,14 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .home h1 { font-size: clamp(44px, 7vw, 80px); white-space: nowrap; text-shadow: 4px 4px 0 var(--ink); }
 .portrait { position: relative; display: block; width: min(100%, 72dvh); padding: 0; background: none; border: 0; box-shadow: none; align-self: end; }
 .portrait > span { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; background: var(--paper); color: var(--ink); border: var(--line); padding: 6px 14px; white-space: nowrap; }
+.levels { display: grid; gap: 8px; }
+.mates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mates button { display: grid; justify-items: center; gap: 0; min-width: 0; padding: 4px 4px 8px; overflow: hidden; }
+.mates .avatar { width: 100%; }
+.mates b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mates span { font-weight: 500; font-size: 13px; }
+.levels button { display: grid; justify-content: start; justify-items: start; text-align: left; gap: 0; padding: 8px 14px; }
+.levels span { font-weight: 500; font-size: 14px; }
 .menu-grid { display: grid; gap: 10px; }
 .menu-grid button { display: grid; justify-content: start; justify-items: start; text-align: left; padding: 12px 16px; gap: 2px; }
 .menu-grid b { font-size: 20px; }
@@ -56,6 +65,8 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .lobby { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .lobby li { display: grid; text-align: center; background: var(--indigo); color: var(--ivory); border: var(--line); overflow-wrap: anywhere; }
 
+.avatar.face img { inset: auto; left: -60%; top: -3%; width: 230%; height: 230%; max-width: none; }
+.avatar.features img { left: -118%; top: -35%; width: 330%; height: 330%; }
 .creator { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 520px); gap: 20px; padding: 16px 20px 0; max-width: 1240px; width: 100%; margin: 0 auto; }
 .creator-stage { position: relative; align-self: end; }
 .creator-stage > .avatar { width: min(100%, calc(100dvh - 90px)); margin: 0 auto; }
@@ -74,73 +85,168 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .option i { display: block; height: 34px; border-bottom: 2px solid var(--ink); }
 
 .sea:has(.table) { height: max(100dvh, 600px); }
-.table { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
-/* --rim: height of the far edge of the table. --arc: how much lower its sides are (the table picture is a 0.25 ellipse). */
-.scene { position: relative; overflow: hidden; container-type: size; --round: min(100cqw, 240cqh); --board: var(--round); --rim: 50cqh; --arc: calc(var(--board) * 0.27); }
-.scene::after { content: ""; position: absolute; z-index: 5; left: 50%; bottom: 0; translate: -50% 0; width: var(--board); height: var(--rim); background: url(/assets/table/table.webp) top center / 100% auto no-repeat; }
+/* One table from the captains to the viewer: the scene spills under the dock, and only the edges of the screen cut it. */
+.table { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: clip; }
+/* --rim: height of the far edge of the table. --arc: how much lower its sides are (the far half of the table picture is an ellipse, a little wider than the round of captains). */
+.scene { position: relative; container-type: size; --round: min(100cqw, 240cqh); --board: calc(var(--round) * 1.12); --rim: 50cqh; --arc: calc(var(--round) * 0.27); }
+.stage { position: absolute; inset: 0; isolation: isolate; }
+.stage::after { content: ""; position: absolute; z-index: 5; left: 50%; top: calc(100% - var(--rim)); translate: -50% 0; width: var(--board); height: calc(var(--board) * 0.807); background: url(/assets/table/board.webp) top center / 100% auto no-repeat; }
+/* The grain keeps its own size whatever the board does, and runs under your hand. Above the board: .stage::after comes last on its own level. */
+.felt { position: absolute; z-index: 6; left: 50%; top: calc(100% - var(--rim)); translate: -50% 0; width: var(--board); height: calc(var(--board) * 0.807); background: url(/assets/table/felt.webp); mask: url(/assets/table/cloth.webp) top center / 100% auto no-repeat; pointer-events: none; }
 .round { position: absolute; inset: 0; width: var(--round); margin: 0 auto; }
 .seat { --w: min(calc(var(--round) * 0.96 / var(--seats)), 48cqh, 300px); position: absolute; left: calc(var(--x) - var(--w) / 2); bottom: calc(var(--rim) - var(--arc) * var(--drop) - 3cqh); width: var(--w); }
-.seat > .avatar { z-index: 1; width: 100%; }
+/* Sunk behind the wood, more at both ends where it slopes away: no sleeve ends in the air. */
+.seat > .avatar { z-index: 1; width: 100%; top: calc(var(--w) * (0.04 + 0.08 * var(--drop))); }
 .spot { position: absolute; z-index: 12; top: calc(100% - 14px); left: 0; right: 0; display: grid; grid-template-columns: 100%; justify-items: center; gap: 3px; }
 .seat.dim > .avatar { filter: grayscale(0.8) brightness(0.55); }
-.plate { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; max-width: 100%; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); padding: 1px 8px; font-size: 14px; }
+.plate { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; max-width: 100%; background: #0b1420; color: var(--ivory); border: 1px solid #b78f57a6; box-shadow: 0 2px 0 var(--ink), 0 5px 8px #0008; padding: 1px 9px; font-size: 14px; }
 .plate b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.plate .you { background: var(--ink); color: var(--ivory); padding: 0 5px; font-size: 0.75em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.plate em { font-style: normal; font-weight: 700; color: #8f2a26; }
-.seat.active .plate { background: var(--vermilion); color: #fff6e0; }
-.seat.active .plate em { color: inherit; }
-.seat.winner .plate { background: var(--brass); }
+/* The same brass tag on your seat and on your hand: they are one captain. */
+.you { background: var(--brass); color: var(--ink); padding: 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+/* What a captain just did pops above the plate, so that nothing below ever moves. */
+.plate em { position: absolute; bottom: calc(100% + 3px); left: 50%; translate: -50% 0; padding: 0 8px; white-space: nowrap; font-style: normal; font-weight: 700; color: var(--ink); background: var(--ivory); }
+/* Whose turn it is: a lit plate, and a notch towards the face. What was last done stays on its own paper label. */
+.seat.active .plate { background: #a83528; border-color: #f3a28f; color: #fff6e0; }
+.seat.active .plate::before { content: ""; position: absolute; bottom: 100%; left: 50%; translate: -50% 0; border: 7px solid #0000; border-top: 0; border-bottom-color: #f3a28f; }
+.seat.active .plate em { bottom: calc(100% + 10px); }
+/* The raise is said once, in front of its captain: paper and ink, when the turn is red. */
+.plate em.raise { display: flex; align-items: baseline; gap: 0.35em; padding: 1px 10px; font-size: 16px; border: 2px solid var(--ink); box-shadow: 2px 3px 0 #000a; }
+.plate em.raise b { font: 700 1.7em / 1 var(--font-display), serif; color: #a3372c; }
+.seat.raiser .stake { font-size: 24px; }
+.seat.winner .plate { background: var(--brass); color: var(--ink); }
+.seat.winner .you { background: var(--ink); color: var(--ivory); }
+.seat .plate em.won { background: var(--brass); color: var(--ink); font-size: 1.3em; border: 2px solid var(--ink); }
 .chips::before { content: ""; display: inline-block; width: 0.75em; height: 0.75em; margin-right: 4px; border-radius: 50%; background: var(--vermilion); border: 2px dashed var(--ivory); outline: 1px solid var(--ink); vertical-align: -0.05em; }
-.mini .hit-card.back { background-size: 190%; }
+.mini .reverse { background-size: 190%; }
 .stake { font-weight: 700; font-size: 18px; line-height: 1.3; text-shadow: 2px 2px 0 var(--ink); }
-.stake::before { content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 5px; border-radius: 50%; background: var(--brass); border: 3px dashed var(--ivory); outline: 2px solid var(--ink); vertical-align: -0.1em; }
+.stake::before { content: ""; display: inline-block; width: 1.15em; height: 0.8em; margin-right: 6px; border-radius: 50%; background: var(--brass); border: 3px dashed var(--ivory); box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1px #74562c, 0 3.5px 0 2px var(--ink), 3px 8px 6px #0009; vertical-align: 0; }
+/* Chips and ink slide on the cloth, under every card, name and number. */
+.token { position: absolute; z-index: 11; width: 22px; height: 22px; margin: -11px; pointer-events: none; perspective: 160px; }
+.token::before { content: ""; position: absolute; inset: 55% 5% -5%; border-radius: 50%; background: #0009; }
+.token b { position: absolute; inset: 0; border-radius: 50%; background: var(--vermilion); border: 4px dashed var(--ivory); box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px #6d241d; }
 
-.total { background: var(--ink); color: var(--ivory); padding: 0 8px; font-weight: 700; font-size: 18px; line-height: 1.35; }
+.wave { position: absolute; z-index: 10; height: clamp(22px, 6cqh, 44px); transform-origin: 0 50%; pointer-events: none; background: #b04a35; mask: url(/assets/table/wave.svg) 0 0 / 100% 100%; -webkit-mask: url(/assets/table/wave.svg) 0 0 / 100% 100%; }
+.wave.gold { background: linear-gradient(90deg, var(--brass), #f8ebcf); }
+
+.total { position: relative; background: var(--ink); color: var(--ivory); padding: 0 8px; font-weight: 700; font-size: 18px; line-height: 1.35; }
 .total.over { color: #f3a28f; }
 .total small { font-size: 0.7em; font-weight: 500; }
+/* The proof: a stroke under the total that wins, and under the cards that settled a tie. */
+.seat.winner .total::after, .hit-card.extra::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 3px; background: #f8ebcf; }
+.hit-card.extra::after { bottom: -9px; height: 5px; background: #68d7c8; }
 
-.hit-card { width: 74px; aspect-ratio: 11 / 16; padding: 0; min-height: 0; flex: none; display: grid; place-items: center; color: var(--ink); background: linear-gradient(135deg, #f6ecd0, var(--paper)); border: var(--line); border-radius: 5px; box-shadow: 2px 3px 0 #0009; font-family: var(--font-display), serif; }
+/* How far a card is off the cloth, from 0 to 1: the card, its label and its shadow all follow it. */
+@property --lift { syntax: "<number>"; inherits: true; initial-value: 0; }
+/* A card has two printed sides on a sheet that really turns over. */
+.hit-card { width: 74px; aspect-ratio: 11 / 16; padding: 0; min-height: 0; flex: none; display: block; position: relative; color: var(--ink); background: none; border: 0; box-shadow: none; perspective: 600px; font-family: var(--font-display), serif; }
+.flip { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)); transition: transform 0.12s; }
+.hit-card.back .flip { transform: rotateY(180deg); }
+.hit-card:not(.back) .flip { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.flip > * { position: absolute; inset: 0; backface-visibility: hidden; border: var(--line); border-radius: 0.5em; box-shadow: 0 3px 0 #0007, 0 8px 14px #0005; }
+.reverse { transform: rotateY(180deg); background: url(/assets/table/cardback.webp) center / cover, var(--indigo); }
+.face-up { display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, #fff8e2, #f1e4c0 55%, #dccb9f); }
+.face-up::before { content: ""; position: absolute; inset: 7%; border: 1px solid currentColor; border-radius: 0.3em; opacity: 0.35; }
 .hit-card strong { font-size: 2.4em; line-height: 1; white-space: nowrap; }
+.face-up::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, #fff0 42%, #fffbe8b3 50%, #fff0 58%) 160% 0 / 260% 100% no-repeat; transition: background-position 0.6s; pointer-events: none; }
+.hit-card:hover .face-up::after { background-position: -60% 0; }
 .hit-card.minus strong { font-size: 2.1em; letter-spacing: -0.06em; }
-.hit-card.minus { color: var(--vermilion); }
-.hit-card.back { background: url(/assets/table/cardback.webp) center / cover, var(--indigo); }
-.hit-card.shown { outline: 3px solid var(--turquoise); }
-button.hit-card:hover { translate: 0 -8px; }
+.hit-card.minus { color: #a3372c; }
+.hit-card.shown .face-up { outline: 3px solid var(--turquoise); outline-offset: -1px; }
 /* Cards share the width of their own seat, borders overlapping, so that a long hand never covers a neighbour. */
 .mini { --card: min(calc(var(--w) / var(--cards)), 7cqh, 46px); display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
-.mini .hit-card { width: var(--card); font-size: calc(var(--card) * 0.33); border-width: 2px; box-shadow: none; outline: 1px solid var(--ink); }
+.mini .hit-card { width: var(--card); font-size: calc(var(--card) * 0.33); }
+.mini .flip > * { border-width: 2px; border-radius: 0.3em; box-shadow: none; }
+/* Lying on the cloth: an edge as thick as the sheet, then the shadow it touches. */
+.mini { transform: perspective(420px) rotateX(20deg); }
+.mini .hit-card { border-radius: 4px; box-shadow: 0 2px 0 #a3946d, 0 3.5px 0 var(--ink), 3px 8px 7px #000a; }
+.mini .hit-card.back { box-shadow: 0 2px 0 #1a2a44, 0 3.5px 0 var(--ink), 3px 8px 7px #000a; }
+.mini .face-up::before { display: none; }
 
-.dock { position: relative; z-index: 20; background: var(--carbon); border-top: var(--line); padding: 8px 16px 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 440px); gap: 8px 24px; align-items: center; }
-.status { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; min-height: 32px; }
-.status strong { flex: 1; font-size: 17px; }
-.status .turn { color: #f3a28f; }
+/* Your end of the table. It never moves. */
+.dock { position: relative; z-index: 20; padding: 8px 24px 18px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: 8px 36px; align-items: center; width: 100%; max-width: 1240px; margin: 0 auto; }
+/* The lamp fades towards the viewer, but the cloth stays cloth down to the edge of the screen. */
+.dock::before { content: ""; position: absolute; z-index: -1; inset: 0 -100vw; background: linear-gradient(#0b142000, #0b142066); pointer-events: none; }
+/* Where the round stands: a small brass-edged plaque set in the cloth. */
+.status { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 4px 22px; min-height: 32px; padding: 0 14px; font-size: 14px; color: #d9cfb2; background: #0b1420d9; border-block: 1px solid #b78f5780; }
+.tools { display: flex; justify-content: end; align-items: center; gap: 4px 10px; }
 .status time { font-family: var(--font-mono), monospace; }
-.mine { display: flex; gap: 24px; align-items: center; justify-content: center; min-width: 0; }
+.steps { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: 6px; opacity: 0.62; }
+.steps li + li::before { content: ""; width: 18px; height: 2px; background: currentColor; }
+.steps li span { padding: 1px 8px; }
+.steps .past { opacity: 0.85; }
+.steps .skipped span { text-decoration: line-through; }
+.steps [aria-current] { opacity: 1; color: var(--ivory); font-weight: 700; }
+.steps [aria-current] span { background: var(--vermilion); color: #fff6e0; }
+.mine { display: flex; gap: 12px; align-items: center; justify-content: center; min-width: 0; }
 /* Always one row, so that a long hand does not push the table up. */
-.hand { --card: min(74px, calc((100cqw - (var(--cards) - 1) * 8px) / var(--cards))); container-type: inline-size; flex: 1; max-width: 540px; display: flex; justify-content: center; gap: 8px; min-width: 0; min-height: 108px; align-items: center; }
-.hand .hit-card { width: var(--card); font-size: calc(var(--card) * 0.216); }
-.readout { margin: 0; display: flex; gap: 20px; }
-.readout dt { font-size: 13px; color: #cfc4a6; }
-.readout dd { margin: 0; font-size: 30px; font-weight: 700; white-space: nowrap; }
-.readout small { font-size: 16px; }
-.readout .over dd, .warn { color: #f3a28f; }
+.hand { --most: 148px; --card: min(var(--most), calc(100cqw / (var(--cards) * 0.84 + 0.5))); container-type: inline-size; flex: 1; max-width: calc(var(--most) * (var(--cards) * 0.84 + 0.5)); display: flex; justify-content: center; min-width: 0; min-height: 270px; align-items: center; }
+/* Overlapping by a sixth: the values printed in both corners stay visible. */
+.hand .hit-card { width: var(--card); margin-inline: calc(var(--card) * -0.08); font-size: calc(var(--card) * 0.216); transform-origin: 50% 100%; rotate: calc(var(--fan) * min(7.5deg, 26deg / var(--cards))); translate: 0 calc(var(--fan) * var(--fan) * 14px / var(--cards)); transition: --lift 0.2s cubic-bezier(0.2, 1.4, 0.4, 1), rotate 0.18s; }
+.hand .hit-card:hover, .hand .hit-card:focus-visible { --lift: 1; rotate: 0deg; z-index: 2; }
+.hand .hit-card:focus-visible { outline: none; }
+.hand .hit-card:focus-visible .flip { outline: 3px solid var(--turquoise); outline-offset: 2px; border-radius: 10px; }
+.hand .flip { translate: 0 calc(var(--lift) * var(--most) * -0.17); }
+.hand .tag { translate: -50% calc(3px + var(--lift) * var(--most) * -0.17); }
+/* The thickness of the pasteboard, seen from our side. */
+.hand .flip > * { --edge: 0 2px 0 #dccda1, 0 4px 0 #a08e63, 0 5.5px 0 var(--ink); box-shadow: var(--edge); }
+/* What it throws on the cloth stays on the cloth: tight and dark under a card that lies, wide and faint under one that is held up. */
+.hand .hit-card::before { content: ""; position: absolute; z-index: -1; inset: 3% 1% -5px; border-radius: 0.5em; background: #03060b; opacity: calc(0.9 - var(--lift) * 0.42); translate: calc(3px + var(--lift) * 12px) calc(4px + var(--lift) * 12px); filter: blur(calc(2.5px + var(--lift) * 9px)); }
+/* The card the whole table sees. */
+.tag { position: absolute; z-index: 1; left: 50%; bottom: 100%; translate: -50% 3px; padding: 0 7px; font: 700 12px / 1.5 var(--font-ui), sans-serif; color: var(--ink); background: var(--turquoise); }
+.hand button.hit-card:active { --lift: 0.3; transform: none; box-shadow: none; }
+.hand button.hit-card:hover { filter: none; }
+.hand button.hit-card:hover .face-up { box-shadow: var(--edge), 0 0 0 3px var(--turquoise); }
+.readout { display: grid; gap: 8px; min-width: 150px; justify-items: start; }
+.gauge { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 17px; width: 100%; }
+.gauge small { flex-basis: 100%; font-size: 14px; color: #d9cfb2; }
+.gauge small.excess { color: #f3a28f; font-weight: 700; }
+.gauge b { font: 600 64px / 1 var(--font-display), serif; }
+.gauge.exact b { color: var(--turquoise); }
+.gauge.over b { color: #f3a28f; }
+.notches { flex-basis: 100%; display: flex; gap: 3px; }
+.notches i { flex: 1 1 0; max-width: 16px; height: 12px; background: #0b1017; border: 1px solid #55617a; transition: background 0.2s; }
+.notches .full { background: var(--ivory); }
+.gauge.exact .full { background: var(--turquoise); }
+.notches .red { background: var(--vermilion); border-color: #f3a28f; }
+.purse { display: flex; align-items: baseline; gap: 8px; }
+.purse small { font-size: 14px; color: #d9cfb2; }
+.purse b { font-size: 22px; }
 /* As tall as the betting panel, so that the table does not move when the phase changes. */
-.actions { display: grid; gap: 8px; min-height: 196px; align-content: center; }
-.bet, .bet-amount { display: grid; gap: 8px; }
-.bet-amount { grid-template-columns: auto 1fr; align-items: center; }
-.bet-amount .quick, .bet-amount .primary { grid-column: 1 / -1; }
-.bet-amount .primary { font-size: 18px; }
-.bet-amount small { font-weight: 500; }
+.actions { display: grid; gap: 10px; min-height: 290px; align-content: center; }
+.callout { display: grid; gap: 2px; }
+.callout strong { font: 600 22px / 1.2 var(--font-display), serif; }
+.callout.turn strong { color: #f3a28f; }
+.callout p { color: #d9cfb2; }
+.lock { margin: 8px 0 0; padding: 4px 10px; border-left: 3px solid var(--vermilion); background: #c2453a26; color: var(--ivory); font-size: 14px; line-height: 1.3; }
+.verdict { border-left: 4px solid var(--brass); padding-left: 12px; }
+.verdict p { color: var(--ivory); }
+.next { min-height: 56px; font-size: 18px; }
+/* Betting and passing weigh the same: side by side, as large. Giving up stays apart, underneath. */
+.bet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.bet-amount, .bet-answer { display: contents; }
+.bet .quick, .bet .danger { grid-column: 1 / -1; }
+.bet .primary, .bet-answer button:first-child { min-height: 60px; }
+.bet-answer button:first-child { background: var(--ivory); color: var(--ink); }
+.bet .danger { display: flex; gap: 10px; min-height: 44px; padding-block: 0; background: #0b1420cc; border-color: #f3a28f59; box-shadow: none; }
+.bet:not(:has(.bet-amount)) .bet-answer button:first-child { grid-column: 1 / -1; }
+.bet .primary, .bet-answer b { font-size: 18px; }
+.bet .primary { display: grid; justify-items: center; align-content: center; gap: 0; line-height: 1.2; }
+.bet .cost { font-size: 1.4em; line-height: 1; }
+.bet-amount small { font-size: 15px; }
 .stepper { display: flex; }
+.stepper input { flex: 1; }
 .stepper button { width: 44px; box-shadow: none; font-size: 20px; }
 .stepper input { width: 72px; text-align: center; font-weight: 700; font-size: 20px; border-inline: 0; appearance: textfield; }
 .stepper input::-webkit-inner-spin-button { appearance: none; }
-.quick, .bet-answer, .hitstay { display: flex; gap: 8px; }
+.quick, .hitstay { display: flex; gap: 8px; }
+.bet-answer button, .hitstay button { display: grid; justify-items: center; gap: 0; }
+.bet-answer small, .hitstay small { font-size: 12px; font-weight: 500; opacity: 0.8; }
 .quick button { flex: 1; min-height: 36px; padding: 2px 8px; box-shadow: none; border-width: 2px; }
-.bet-answer button, .hitstay button { flex: 1; }
-.hitstay { flex-wrap: wrap; }
-.hitstay button { min-height: 64px; font-size: 24px; }
-.hitstay p { flex-basis: 100%; }
+.hitstay button { flex: 1; }
+.hitstay button { min-height: 84px; font-size: 28px; }
+.hitstay button small { font-size: 14px; }
+.hitstay button:not(.primary) { background: var(--ivory); color: var(--ink); }
 .end { display: grid; gap: 10px; }
 .end ol { list-style: none; margin: 0; padding: 0; }
 .end li:first-child { font-size: 22px; font-weight: 700; }
@@ -151,65 +257,184 @@ button.hit-card:hover { translate: 0 -8px; }
 .drawer article { padding: 8px 0; border-top: 2px solid var(--shade); }
 .drawer .winner { font-weight: 700; color: #8f2a26; }
 
-.closeup { position: absolute; z-index: 15; inset: 12% 0 auto; height: 52cqh; pointer-events: none; overflow: hidden; background: repeating-linear-gradient(100deg, #0000 0 14px, #0003 14px 17px), var(--indigo); border-block: 5px solid var(--ink); clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); animation: panel 1.9s both; }
-.closeup.bold { background-color: var(--vermilion); }
-.closeup.wins { background-color: var(--brass); }
-.closeup.falls { background-color: #2b3036; }
-.closeup.falls .avatar { filter: grayscale(1); }
-.closeup .avatar { position: absolute; left: 6%; top: -30cqh; width: 100cqh; overflow: visible; animation: push 1.9s both; }
-.closeup p { position: absolute; right: 7%; bottom: 22%; display: grid; text-align: right; font: 600 clamp(22px, 5vw, 58px) / 1 var(--font-display), serif; text-shadow: 3px 3px 0 var(--ink); }
-.closeup b { font-size: 0.6em; }
-@keyframes panel { 0% { opacity: 0; translate: -100% 0; } 14%, 82% { opacity: 1; translate: 0; } 100% { opacity: 0; translate: 40% 0; } }
-@keyframes push { from { scale: 1; } to { scale: 1.12; } }
-@media (prefers-reduced-motion: reduce) { .closeup { display: none; } * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-.centre { position: absolute; z-index: 13; left: 50%; bottom: 3cqh; translate: -50% 0; display: flex; align-items: end; gap: clamp(14px, 4cqw, 48px); }
+/* The die holds the middle: whatever the pot is worth, nothing slides. */
+.centre { position: absolute; z-index: 13; left: 50%; bottom: 1.4cqh; translate: -50% 0; width: max-content; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: clamp(14px, 4cqw, 48px); }
 .centre > div { display: grid; justify-items: center; }
+.centre > .pile { justify-self: end; }
+.centre > .pot { justify-self: start; }
 .centre small { font-size: 13px; background: var(--carbon); padding: 0 6px; }
-.pile .hit-card { width: clamp(34px, 9cqh, 62px); box-shadow: 2px 2px 0 #26334a, 4px 4px 0 var(--ink), 6px 6px 0 #26334a; }
+.pile .hit-card { width: clamp(34px, 9cqh, 62px); }
+.pile .reverse { border-width: 2px; box-shadow: 2px 2px 0 #26334a, 4px 4px 0 var(--ink), 6px 6px 0 #26334a, 10px 12px 12px #0008; }
+.pile .hit-card.back .flip { transform: none; }
+.pile .reverse { transform: none; }
+.pile .face-up { display: none; }
 .die { position: relative; }
+.die::before { content: ""; position: absolute; left: 8%; right: -6%; bottom: 14px; height: 26%; border-radius: 50%; background: radial-gradient(closest-side, #000b, #0000); }
+.die small, .die strong { position: relative; }
 .die strong { width: clamp(64px, 19cqh, 128px); aspect-ratio: 1; display: grid; place-items: center; font: 700 clamp(26px, 8cqh, 54px) var(--font-display), serif; color: var(--ink); background: url(/assets/table/die.webp) center / contain no-repeat; }
+.die canvas { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: none; opacity: 0; pointer-events: none; font-family: var(--font-display), serif; }
+.die.rolling canvas { opacity: 1; }
+.die.rolling strong { visibility: hidden; }
+.centre > .pot { display: flex; align-items: end; gap: 6px; }
+.pot .amount { display: grid; justify-items: center; }
+.chip-pile { width: clamp(64px, 27cqh, 150px); overflow: visible; }
+.chip-pile .shade { fill: #0006; }
+.strike { position: absolute; inset: 0; z-index: 12; background: linear-gradient(#dff4ff, #8fc4e0 45%, #0000); mix-blend-mode: soft-light; opacity: 0; pointer-events: none; }
 .pot strong { font: 700 clamp(28px, 9cqh, 60px) / 1.1 var(--font-display), serif; text-shadow: 3px 3px 0 var(--ink); }
 
-@media (max-width: 860px) {
+/* Laptops: the table comes first, the slider alone is enough to pick an amount. */
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 820px) {
+  .quick { display: none; }
+  .dock { padding-block: 4px 10px; row-gap: 4px; max-width: 1060px; }
+  .actions { min-height: 240px; }
+  .hand { --most: 122px; min-height: 224px; }
+  .gauge b { font-size: 52px; }
+}
+@media (min-width: 861px) and (min-height: 501px) {
+  /* Your own plate also carries the tag: on one line, even wider than a narrow seat. */
+  .plate:has(.you) { flex-wrap: nowrap; width: max-content; max-width: 150%; }
+}
+@media (max-width: 860px), (max-height: 500px) {
   .home { grid-template-columns: 1fr; gap: 0; padding: 0 16px 20px; }
   .portrait { width: min(82vw, 40dvh); margin: 0 auto; }
   .home .menu-side { width: 100%; padding: 16px 0 0; }
   .creator { grid-template-columns: 1fr; padding: 8px 12px 0; }
   .creator-stage > .avatar { width: min(78vw, 38dvh); }
   .dock { grid-template-columns: 1fr; padding: 6px 10px 12px; }
-  .hit-card { width: 52px; font-size: 13px; }
-  .hand { --card: min(52px, calc((100cqw - (var(--cards) - 1) * 4px) / var(--cards))); gap: 4px; justify-content: start; min-height: 76px; }
-  .hand .hit-card { font-size: calc(var(--card) * 0.25); }
-  .mine { gap: 14px; justify-content: space-between; }
-  .plate { font-size: 11px; padding: 0 3px; gap: 0 3px; position: relative; }
-  .plate .you { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; font-size: 9px; }
-  .actions { min-height: 212px; }
-  .status strong { flex-basis: 100%; order: 3; font-size: 15px; }
+  .hand { --most: 68px; min-height: 124px; }
+  .hand .flip > * { --edge: 0 1px 0 #dccda1, 0 2.5px 0 #a08e63, 0 3.5px 0 var(--ink); }
+  .tag { font-size: 10px; }
+  .mine { gap: 14px; }
+  /* A fixed share: a long gauge must never squeeze the hand. */
+  .readout { flex: 0 0 46%; min-width: 0; gap: 4px; }
+  .gauge { font-size: 14px; }
+  .gauge b { font-size: 32px; }
+  .notches { gap: 2px; }
+  .purse b { font-size: 18px; }
+  .callout strong { font-size: 18px; }
+  .callout p { font-size: 14px; line-height: 1.3; }
+  .plate { font-size: 13px; line-height: 1.15; padding: 0 3px 1px; gap: 0 3px; }
+  .plate .you { position: absolute; bottom: 100%; padding: 0 4px; left: 50%; translate: -50% 0; font-size: 10px; line-height: 1.3; }
+  .plate b { flex-basis: 100%; text-align: center; }
+  .plate .chips { font-size: 16px; line-height: 1.05; }
+  .plate em { padding: 0 4px; font-size: 12px; }
+  .plate em.raise { padding: 0 5px; font-size: 11px; border-width: 1px; }
+  .seat.raiser .stake { font-size: 20px; line-height: 0.9; }
+  /* Your tag and what you did share one line: nothing climbs to the face. */
+  .spot:has(.you ~ em), .raiser .spot { z-index: 13; }
+  .plate:has(em) .you { left: -4px; translate: 0; padding: 0 2px; letter-spacing: 0; }
+  .plate .you ~ em, .seat.active .plate .you ~ em { left: 24px; bottom: 100%; translate: 0; padding: 0 2px; font-size: 11px; }
+  .plate .you ~ em.raise b { font-size: 1.45em; }
+  /* The amount says it all when a name plate is 60 px wide. */
+  .plate em.raise span { position: absolute; clip-path: inset(50%); }
+  .actions { min-height: 272px; align-content: start; }
+  .status { justify-self: stretch; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 8px 3px; font-size: 13px; }
+  .steps { order: 3; flex-basis: 100%; justify-content: space-between; gap: 2px; font-size: 12px; }
+  .steps li { gap: 2px; }
+  .steps li + li::before { width: 8px; }
+  .steps li span { padding: 0 4px; }
   .topbar { padding: 4px 8px; }
   .topbar strong { font-size: 13px; white-space: nowrap; overflow: hidden; }
   .topbar strong span { display: none; }
   .topbar nav { flex-wrap: nowrap; gap: 4px; }
-  .topbar button { font-size: 12px; padding: 4px 7px; }
-  .scene { --board: max(100cqw, 220cqh); --rim: 67cqh; --arc: 12cqh; }
-  .seat { --w: calc(var(--round) * 0.96 / var(--seats)); }
-  .seat > .avatar { width: min(170%, 34cqh); margin-left: 50%; translate: -50% 0; }
+  .topbar button { font-size: 12px; padding: 4px 6px; min-width: 38px; }
+  /* The table starts just high enough for a name, two rows of cards and a stake above the die: captains take all the rest. */
+  .scene { --board: max(130cqw, 220cqh); --arc: 12cqh; --w: min(calc(var(--round) * 0.96 / var(--seats)), max(52px, 30cqh)); --card: min(calc(var(--w) * 0.385), 32px); --bust: calc(var(--w) * 1.85); --centre: 112px; --need: calc(var(--card) * 2.91 + 46px + var(--centre) + 3cqh); --rim: max(var(--need), 100cqh - var(--bust) - 12px); }
+  .seat { --w: inherit; }
+  .seat > .avatar { top: calc(var(--w) * (0.1 + 0.54 * var(--drop))); width: min(var(--bust), 100cqh - var(--rim) + 3cqh + var(--w) * 0.08); margin-left: 50%; translate: -50% 0; }
+  /* Narrow and tall: only the cloth fills the screen, further down than the picture goes. */
+  .stage::after { height: calc(var(--rim) + 100vh); background: linear-gradient(#0000 calc(var(--board) * 0.45), #324761 calc(var(--board) * 0.78)), url(/assets/table/board.webp) top center / 100% auto no-repeat, linear-gradient(#0000 calc(var(--board) * 0.6), #324761 calc(var(--board) * 0.6)); }
+  .felt { opacity: 0.7; background-size: 180px; height: calc(var(--rim) + 100vh); mask: url(/assets/table/cloth.webp) top center / 100% auto no-repeat, linear-gradient(#0000 calc(var(--board) * 0.8065), #000 calc(var(--board) * 0.8065)); }
   /* The round is settled: hands need the room, and each total already recalls the limit. */
-  .settled .centre { display: none; }
-  .mini { --card: calc((var(--w) - 2px) / var(--half)); }
-  .mini .hit-card { max-width: 34px; font-size: min(calc(var(--card) * 0.4), 13px); border-width: 1px; border-radius: 3px; }
+  .settled .centre { visibility: hidden; }
+  /* A hidden card only has to be counted: it slides under its neighbour and leaves the room to the ones that can be read. */
+  .mini { --card: min(calc(var(--w) * 0.385), 32px, calc(var(--w) * 0.96 / (var(--row) * 0.8 + 0.2))); padding-right: calc(var(--card) * 0.2); }
+  .mini .hit-card { font-size: calc(var(--card) * 0.4); margin-right: calc(var(--card) * -0.2); }
+  /* Three rows and more: each one covers the blank foot of the row above. */
+  .mini { --tuck: calc(var(--card) * 0.3 * min(1, var(--row) - 2)); padding-bottom: var(--tuck); }
+  .mini .hit-card { margin-bottom: calc(var(--tuck) * -1); }
+  .mini .hit-card:not(.back) { z-index: 2; }
+  .mini .hit-card:has(+ .back) { margin-right: 0; }
+  .mini .hit-card.back:not(:last-child) { margin-right: calc(var(--card) * -0.72); }
+  .mini .hit-card:not(.back) ~ .back { margin: 0 0 0 calc(var(--card) * -0.72); }
+  .mini .hit-card:not(.back) + .back { z-index: 1; }
+  .mini .flip > * { border-width: 1px; border-radius: 3px; }
   .mini .hit-card.minus strong { font-size: 1.8em; }
   .stake, .total { font-size: 14px; }
-  .total { padding: 0 4px; }
+  /* One line, whatever the amount: a second one would land on the deck. */
+  .stake { line-height: 1; white-space: nowrap; }
+  .stake::before { margin-right: 4px; }
+  .total { padding: 0 4px; line-height: 1.1; text-align: center; }
+  /* The amount stays by the die, clear of the last seat. Several pots: their amounts need the room of the chips. */
+  .centre > .pot { flex-direction: row-reverse; justify-content: flex-end; }
+  .chip-pile { scale: -1 1; width: 72px; }
+  .pot.split .chip-pile { display: none; }
+  .pot.split .amount { justify-items: start; }
+  .pot small { max-width: calc(50cqw - 54px); text-align: center; }
 }
 /* Short phones, or a browser with its bars open: deck, limit and pot on one thin line, and the slider alone to pick an amount. */
-@media (max-width: 860px) and (max-height: 760px) {
+@media (max-width: 860px) and (max-height: 760px), (max-height: 500px) {
   .quick { display: none; }
-  .actions { min-height: 168px; }
+  .actions { min-height: 225px; gap: 6px; }
+  .hand { --most: 56px; min-height: 98px; }
+  .hitstay button { min-height: 60px; font-size: 22px; }
+  .dock { gap: 4px; padding-block: 2px 8px; }
+}
+/* Any phone held upright: what the middle of the table gives back goes to the captains. */
+@media (max-width: 500px) and (max-height: 880px), (max-width: 860px) and (max-height: 760px), (max-height: 500px) {
+  /* One line: only the step being played. */
+  .status { flex-wrap: nowrap; padding-block: 0; min-height: 30px; }
+  /* A thin line, but still a full-size target. */
+  .status .link { position: relative; min-height: 30px; padding-block: 0; }
+  .status .link::after { content: ""; position: absolute; inset: -7px 0; }
+  .steps { order: 0; flex-basis: auto; font-size: 14px; }
+  .steps li:not([aria-current]), .steps li::before { display: none; }
+  .scene { --centre: 46px; }
   .centre { bottom: 4px; gap: 14px; }
   .centre > div { display: flex; align-items: center; gap: 4px; }
   .centre small { padding: 0 3px; font-size: 11px; }
-  .pile .hit-card { width: 20px; border-width: 1px; box-shadow: none; }
+  .scene .pile .hit-card { width: 28px; }
+  .pile .reverse { border-width: 1px; box-shadow: none; }
   .die strong { width: 40px; font-size: 18px; }
-  .pot strong { font-size: 22px; }
+  .chip-pile { width: 46px; }
+  /* Under a long hand, every pixel keeps the stake off the pot. */
+  .pot strong { font-size: 20px; line-height: 0.95; }
+  .spot { gap: 1px; }
+  .seat.raiser .stake { font-size: 17px; }
+}
+/* A phone on its side: the table on the left, the hand and the decision on the right. */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* When the dock needs more, the page scrolls: every button stays within reach. */
+  .sea:has(.table) { height: auto; min-height: 100dvh; }
+  .home { grid-template-columns: auto minmax(0, 460px); gap: 24px; }
+  .portrait { width: min(36vw, 72dvh); }
+  .creator { grid-template-columns: minmax(0, 1fr) minmax(320px, 55%); }
+  .table { grid-template: minmax(min-content, 1fr) / minmax(0, 1fr) minmax(300px, 40%); }
+  .dock { align-content: start; padding: 2px 12px 6px; }
+  .dock::before { inset: 0 -12px 0 -24px; background: linear-gradient(90deg, #0b142000, #0b1420e6 32px); }
+  .callout strong { font-size: 16px; }
+  .status { min-height: 26px; }
+  .status .link { min-height: 26px; padding-block: 0; }
+  .readout .you { display: none; }
+  .hand { min-height: 92px; }
+  .bet { gap: 6px; }
+  .callout p { font-size: 13px; line-height: 1.2; }
+  .bet .primary, .bet .bet-answer button { min-height: 44px; padding-block: 0; }
+  .bet-answer small { display: none; }
+  .actions { min-height: 194px; }
+}
+@media (max-width: 350px) {
+  .readout .you { display: none; }
+  .topbar { padding-inline: 4px; }
+  .topbar strong { display: none; }
+  .topbar nav { flex: 1; justify-content: space-between; }
+  /* The table needs every line it can get. */
+  .callout strong { font-size: 16px; line-height: 1.15; }
+  .callout p { font-size: 13px; line-height: 1.2; }
+  .bet { gap: 6px; }
+  .bet .primary, .bet .bet-answer button { min-height: 44px; padding-block: 0; }
+  .bet-answer small { display: none; }
+  .actions { min-height: 208px; gap: 4px; }
 }

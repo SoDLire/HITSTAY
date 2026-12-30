@@ -3,14 +3,15 @@
 import { useState } from "react";
 import type { Action, Lang, PublicPlayer, PublicState } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
+import { dueOf } from "./explain";
 
 const QUICK = [1, 5, 10];
 
-/** Any whole amount from 1 to the table cap: typed, dragged, or picked. */
+/** Any whole amount from 1 to what a rival can still match: typed, dragged, or picked. */
 export function BetPanel({ lang, view, me, onAct }: { lang: Lang; view: PublicState; me: PublicPlayer; onAct: (action: Action) => void }) {
   const c = COPY[lang];
   const [draft, setDraft] = useState("1");
-  const due = view.currentBet - me.committed;
+  const due = dueOf(view, me);
   const max = view.raise?.max ?? 0;
   const typed = Number(draft);
   const amount = Number.isSafeInteger(typed) && typed >= 1 && typed <= max ? typed : null;
@@ -34,17 +35,17 @@ export function BetPanel({ lang, view, me, onAct }: { lang: Lang; view: PublicSt
             {QUICK.filter((value) => value < max).map((value) => <button key={value} type="button" onClick={() => pick(value)}>{value}</button>)}
             <button type="button" onClick={() => pick(max)}>{c.max} {max}</button>
           </div>
-          <button type="submit" className="primary" disabled={amount === null}>
+          <button type="submit" className={due > 0 ? "raise-button" : "raise-button primary"} disabled={amount === null}>
             {amount === null ? `${c.between} ${max}` : due > 0 ? `${c.raiseBy} ${amount}` : `${c.bet} ${amount}`}
-            {amount !== null && due > 0 && <small>{c.costs} {due + amount}</small>}
+            {amount !== null && due > 0 && <small>{c.costs} <span className="cost">{due + amount}</span></small>}
           </button>
         </form>
       )}
       <div className="bet-answer">
         {due > 0
-          ? <button type="button" onClick={() => onAct({ type: "call" })}>{c.call} {due}</button>
-          : <button type="button" onClick={() => onAct({ type: "check" })}>{c.check}</button>}
-        <button type="button" className="danger" onClick={() => onAct({ type: "fold" })}>{c.fold}</button>
+          ? <button type="button" className="primary" onClick={() => onAct({ type: "call" })}><b>{due === me.chips ? c.allIn : c.call} <span className="cost">{due}</span></b></button>
+          : <button type="button" onClick={() => onAct({ type: "check" })}><b>{c.check}</b><small>{c.hints.check}</small></button>}
+        <button type="button" className="danger" onClick={() => onAct({ type: "fold" })}><b>{c.fold}</b><small>{c.hints.fold}</small></button>
       </div>
     </div>
   );

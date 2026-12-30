@@ -7,7 +7,7 @@ import type { Lang } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
 
 const TABS: { id: "body" | "hair" | "outfit" | "marks" | "gear"; fields: AvatarField[] }[] = [
-  { id: "body", fields: ["base", "skin"] },
+  { id: "body", fields: ["base", "face", "age", "skin"] },
   { id: "hair", fields: ["hair", "hairColor", "beard"] },
   { id: "outfit", fields: ["outfit", "outfitColor"] },
   { id: "marks", fields: ["marks"] },
@@ -20,9 +20,9 @@ const SWATCHES: Record<string, string> = {
   "outfitColor.indigo": "#2c426c", "outfitColor.vermilion": "#8f2a26", "outfitColor.carbon": "#33363d", "outfitColor.ivory": "#d9ceb0", "outfitColor.teal": "#23656a",
 };
 
-type Props = { lang: Lang; look: AvatarConfig; name: string; onLook: (look: AvatarConfig) => void; onName: (name: string) => void; onDone: () => void };
+type Props = { lang: Lang; look: AvatarConfig; name: string; /** What the captain is called without a name. */ placeholder: string; onLook: (look: AvatarConfig) => void; onName: (name: string) => void; onDone: () => void };
 
-export function Creator({ lang, look, name, onLook, onName, onDone }: Props) {
+export function Creator({ lang, look, name, placeholder, onLook, onName, onDone }: Props) {
   const c = COPY[lang];
   const labels = AVATAR_LABELS[lang];
   const [tab, setTab] = useState(TABS[0]);
@@ -34,7 +34,7 @@ export function Creator({ lang, look, name, onLook, onName, onDone }: Props) {
         <div className="creator-seat"><PirateAvatar look={look} label={c.atTable} /><span>{c.atTable}</span></div>
       </section>
       <section className="paper creator-panel">
-        <label className="field">{c.name}<input value={name} maxLength={18} placeholder={c.captain} onChange={(event) => onName(event.target.value)} /></label>
+        <label className="field">{c.name}<input value={name} maxLength={18} placeholder={placeholder} onChange={(event) => onName(event.target.value)} /></label>
         <div className="tabs" role="tablist">
           {TABS.map((entry) => (
             <button key={entry.id} type="button" role="tab" aria-selected={tab.id === entry.id} onClick={() => setTab(entry)}>{c.tabs[entry.id]}</button>
@@ -57,6 +57,9 @@ export function Creator({ lang, look, name, onLook, onName, onDone }: Props) {
   );
 }
 
+/** How close a choice is shown: a whole figure, the head, or the features alone. */
+const CROP: Partial<Record<AvatarField, string>> = { base: "", outfit: "", face: "face features", age: "face features" };
+
 function Choices({ title, field, look, names, onPick }: { title: string; field: AvatarField; look: AvatarConfig; names: Record<string, string>; onPick: (value: string) => void }) {
   const values = AVATAR_OPTIONS[field].filter((value) => isAvailable(look, field, value));
   if (values.length < 2) return null;
@@ -70,7 +73,7 @@ function Choices({ title, field, look, names, onPick }: { title: string; field: 
             <button key={value} type="button" className={swatch ? "option swatch" : "option"} aria-pressed={look[field] === value} onClick={() => onPick(value)}>
               {swatch
                 ? <i style={{ background: swatch }} />
-                : <PirateAvatar look={parseAvatar({ ...look, [field]: value })} label="" className={field === "base" || field === "outfit" ? "" : "face"} />}
+                : <PirateAvatar look={parseAvatar({ ...look, ...(CROP[field]?.includes("features") && { headwear: "none" }), [field]: value })} label="" className={CROP[field] ?? "face"} />}
               <span>{names[value]}</span>
             </button>
           );

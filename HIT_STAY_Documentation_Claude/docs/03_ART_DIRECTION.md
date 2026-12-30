@@ -18,7 +18,11 @@ Vue du croupier, légèrement surélevée : demi-cercle avec 6 sièges au maximu
 Main privée au premier plan sur le client local : 3 cartes de départ plus éventuelles cartes piochées, total et limite. Au centre : pioche, pot, dé. Afficher les actions valides pour la phase (mise ou pioche), pas toutes simultanément. Ne jamais utiliser A/K/Q/J ou des cartes du poker traditionnel.
 
 ## Mise en scène
-Le plan large reste la vue principale. Gros plan de manga bref sur le personnage concerné lors d'une hésitation d'environ 8 secondes, relance, dévoilement, victoire ou élimination. Effets de zoom, changement d'expression et lignes graphiques plutôt qu'un rig complexe. Pas d'interruption de la partie ni d'information cachée révélée. Ne jamais masquer l'action active. Option animations réduites.
+**Décision de Sofiaan du 30 décembre 2026 (image de référence `presentation/personnages-en-action/reference.jpg`), qui remplace toutes les suivantes :** le rendu de la table doit ressembler à cette image. Cabine dans la tempête, lanternes orange, rambarde de bois peinte, cartes le long de la rambarde, annonce à l'encre, bouton principal au pinceau rouge. La caméra reste verrouillée et tout le monde reste à l'image, à sa place ; **seul le capitaine qui agit s'avance** : plus grand, penché au-dessus de la table, le bras vers nous.
+
+Décision précédente du même jour, remplacée sur l'échelle : tout le monde à la même taille, un seul geste près du siège.
+
+Intention d'origine : le plan large reste la vue principale. Gros plan de manga bref sur le personnage concerné lors d'une hésitation d'environ 8 secondes, relance, dévoilement, victoire ou élimination. Effets de zoom, changement d'expression et lignes graphiques plutôt qu'un rig complexe. Pas d'interruption de la partie ni d'information cachée révélée. Ne jamais masquer l'action active. Option animations réduites.
 
 ## Références à ajouter au dépôt (images originales communiquées par Sofiaan)
 - V2 table : image(20261224-110244).png — composition améliorée, mais caractères trop génériques et tenues insuffisamment pirates.

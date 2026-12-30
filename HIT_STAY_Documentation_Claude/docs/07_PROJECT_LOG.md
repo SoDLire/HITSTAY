@@ -105,3 +105,220 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 4. Expressions positive et négative, déjà affichables dans les gros plans.
 5. Deux ou trois visages par base, à partir des maîtres V3.
 6. Avant une mise en ligne publique : limite de création de salons, vrai PostgreSQL.
+
+### 2026-12-28 — Personnages redessinés, table vivante, aide à la lecture et niveaux solo
+- Objectif : retour de Sofiaan après avoir joué. Calques des personnages ratés (visage et corps de la femme, dreads sous la tenue de pirate), rendu fade et plat, gagnant pas assez clair, parties trop faciles, manque d'aide pour un débutant.
+- État initial / commit : `16367ed` sur `feat/moteur-fiable-et-avatars`.
+
+**Fait**
+
+| Sujet | Détail |
+|---|---|
+| Personnages | Nouveaux bustes homme et femme, 4 visages × jeune / vieilli par base, 3 tenues, 3 coiffures, tricorne et bandana redessinés et redécoupés |
+| Table | Cartes distribuées depuis la pioche et retournées, carte qui se soulève sous le doigt, dé lancé, jetons qui vont au pot puis au gagnant, lanternes et mer animées, lumière sur le joueur actif |
+| Lecture | Jauge total / limite, étapes de la manche, conseil à chaque tour, explication de la victoire |
+| Solo | Mousse, Matelot, Capitaine : mêmes règles, et ils ne voient jamais les cartes privées |
+
+- Fichiers modifiés : `src/hitstay/ai.ts`, `src/avatar/`, `src/ui/` (dont `Seat`, `Centre`, `Dock`, `Gauge`, `Ambience`, `motion`, `explain`), `src/i18n/hitstay.ts`, `src/audio/table.ts`, `src/app/globals.css`, `src/app/effects.css`, `src/app/layout.tsx`, `src/server/rooms.test.ts`, `public/assets/avatar/v2/`, `tools/avatar-art/` (`busts.py`, `register.py`, `pictures/v2/`, `jobs.json`). Les calques v1 et les maîtres V3 sont intacts.
+- Décisions :
+  - Validés par Sofiaan : les quatre chantiers ci-dessus et les places fixes identiques pour tous. Demandés par Sofiaan, rendu validé le 2026-12-28 : silhouettes, quatre visages jeunes ou vieillis.
+  - Conventions techniques, **à valider** : visages nommés « Visage 1 à 4 » ; sur un écran d'ordinateur de moins de 820 px de haut, les montants rapides disparaissent au profit de la table (curseur et saisie restent).
+  - Le bouton « Effets » et le réglage système « réduire les animations » arrêtent tous les mouvements.
+- Tests effectués / résultats :
+  - `npm test` : 89/89. `npx tsc --noEmit` et `npx eslint src` : sans erreur. `npx next build` : sans erreur.
+  - Difficulté mesurée sur 40 parties à 4, joueur prudent simulé (25 % = égalité) : gagne 67,5 % contre Mousse, 30 % contre Matelot, 22,5 % contre Capitaine. Petit échantillon : ordre de grandeur seulement.
+  - Navigateur : solo à 6 (1366×768 en français, 375×640 en anglais), solo à 4 (375×812), une manche à 3 en passant l'appareil et une manche en ligne à deux clients (1024×768), éditeur (1366×768).
+  - Planches de contrôle : tenues, coiffures, couvre-chefs, visages et accessoires, sur une sélection de combinaisons, pas toutes.
+- Défauts connus ou tests non exécutés :
+  - Difficulté mesurée contre un joueur simulé, pas encore ressentie par Sofiaan.
+  - Couper les effets pendant que des jetons volent les laisse finir leur trajet (moins de 2 s).
+  - Tables à 5 et animations sur un vrai téléphone non contrôlées à l'œil. Les réserves du 2026-12-24 (vrai PostgreSQL, plusieurs appareils, limite de création de salons) restent valables.
+- Commit final : aucun, travail local non enregistré en attente de l'accord de Sofiaan.
+- Suite : Sofiaan a refusé la scène en 3D proposée ce jour-là, voir l'entrée suivante.
+
+### 2026-12-28 — Mise en scène de la table, en 2D
+- Objectif : pousser la beauté et l'animation du jeu.
+- État initial / commit : `16367ed` plus le travail local de l'entrée précédente, non enregistré.
+
+**Fait**
+
+| Sujet | Détail |
+|---|---|
+| Décor | Cabine découpée en plans ; mer, nuages et lune dessinés en direct derrière les vitres ; lanternes qui se balancent ; léger décalage des plans avec la souris |
+| Météo | La houle et la pluie montent avec le pot ; un éclair et un coup de tonnerre quand un capitaine fait tapis |
+| Capitaines | Lumière chaude du côté de la lanterne la plus proche, froide de l'autre ; cheveux qui bougent. Dessins inchangés |
+| Dé | Même solide que l'illustration : 8 triangles pour les 8 limites de 5 à 12. Il roule et s'arrête sur la limite tirée par le moteur |
+| Jetons et cartes | Pot en vraies piles dont la valeur est exacte ; jetons en cloche avec leur ombre ; cartes données face cachée puis retournées |
+| Mise en scène | La vue se penche vers le joueur actif puis s'approche du gagnant ; lignes de vitesse manga ; gros plans recadrés sur le visage |
+
+- Fichiers : nouveaux `src/ui/` `Sea`, `seaShader`, `mood`, `useStaging`, `Die`, `dieShape`, `ChipPile` et leurs tests ; modifiés `Ambience`, `Centre`, `Seat`, `Table`, `Dock`, `motion`, `HitStayApp`, `PirateAvatar`, `audio/table.ts`, `globals.css`, `effects.css` ; `tools/table-art/cabin.py` et ses images `cabin.webp`, `lantern-1` à `4.webp`. `decor.webp`, `table.webp` et `die.webp` intacts.
+- Décisions :
+  - Validé par Sofiaan : rester en 2D, enrichir la table actuelle, n'installer aucun moteur 3D. Aucun paquet ajouté.
+  - Conventions techniques, **à valider** : météo liée au pot, tonnerre au tapis, zoom sur le gagnant.
+  - La scène n'utilise que l'état public. Les totaux de jetons et l'étiquette du gagnant attendent la fin de l'abattage, et la jauge attend que le dé s'arrête : ils annonçaient le résultat trop tôt.
+  - Pot partagé : ni gros plan ni zoom, pour ne pas désigner un seul gagnant.
+  - **À valider** : la consigne limite chaque avatar à 3 animations simples ; il y a aujourd'hui la respiration, les cheveux, la joie et la défaite.
+  - Sans WebGL2, ou tant que les images découpées ne sont pas arrivées, l'illustration d'origine s'affiche. Si l'appareil est trop lent, la mer animée s'arrête d'elle-même après quelques secondes et l'illustration revient. « Effets » et « réduire les animations » arrêtent tout.
+- Tests effectués / résultats :
+  - `npm test` : 101/101 (12 nouveaux). `npx tsc --noEmit`, `npx eslint src`, `npx next build` : sans erreur.
+  - Une manche jouée par un robot sous Chrome : 1366×768, 1024×768, 1280×1024, 1920×1080, 375×812, 375×640, de 2 à 6 capitaines. Rien ne sort du cadre, aucune erreur en console.
+  - Version de production : son activé, effets coupés, mouvement réduit (0 animation en cours) et réseau lent (jamais de décor vide).
+  - Une manche en ligne à deux clients, sans carte secrète reçue par l'autre, puis passage à la manche 2. Une manche à 3 en passant l'appareil.
+  - Fluidité sur ce PC (RTX 3080, écran 165 Hz) : 165 images/s ; processeur bridé six fois : au moins 80.
+- Défauts connus ou tests non exécutés :
+  - Sans aucune accélération graphique, en 1920×1080 : environ 20 images/s. Le bouton « Effets » est là pour ça.
+  - Pas essayé sur un vrai téléphone, ni sous Safari ou Firefox.
+  - Couper les effets pendant que des jetons volent les laisse finir leur trajet (moins de 2 s).
+- Commit final : aucun, travail local en attente de l'accord de Sofiaan.
+- Prochaine action concrète : Sofiaan joue une partie et dit ce qui est trop, ou pas assez.
+
+### 2026-12-28 — Mises fermées expliquées à l'écran, dossier de présentation
+- Objectif : Sofiaan ne pouvait parfois pas miser après la révélation, ou n'avait pas de second tour de mises. Il demande aussi des captures et un texte à montrer à ChatGPT.
+- État initial / commit : `16367ed` plus le travail local des deux entrées précédentes, non enregistré.
+- Observé : ce n'est pas un défaut du moteur mais la règle du plafond commun (`02_RULES.md`, étapes 6 et 8), appliquée sans rien dire. Un capitaine à zéro après l'ante supprime les deux tours de mises ; une mise au plafond supprime le second. Entre robots : 2 à 8 % des manches ; plus souvent dès qu'un joueur mise le maximum.
+- Fait : un message nomme qui ferme les mises, l'étape sautée est barrée, la règle est ajoutée à la page « Règles ». **Aucune règle modifiée.**
+- Fichiers : `src/ui/explain.ts` et son test, `Dock.tsx`, `src/i18n/hitstay.ts`, `globals.css` ; `presentation/texte.md` et trois captures.
+- Tests : `npm test` 104/104 (3 nouveaux) ; types, lint et build sans erreur ; manches jouées par un robot en 1920×1080, 1366×768 et 375×640, en ligne à deux et en passant l'appareil.
+- **À trancher par Sofiaan** : garder la règle de l'émission ou ajouter des pots secondaires ; passer ou non en 2,5D (il rouvre la question, la décision « rester en 2D » tient jusque-là).
+- Commit final : aucun.
+- Prochaine action concrète : retours de ChatGPT, puis choix de Sofiaan.
+
+### 2026-12-28 — Pots secondaires : un tapis n'arrête plus les mises des autres
+- Objectif : un joueur sans jetons ne doit plus empêcher les autres de miser.
+- État initial / commit : `16367ed` plus le travail local des entrées précédentes, non enregistré.
+- **Décision validée par Sofiaan** (« les autres, ils continuent à jouer. C'est le jeu ») : écart assumé avec l'émission. Remplace le plafond commun et le message « mises fermées » de l'entrée précédente.
+- Fichiers : `showdown.ts` (découpe en pots), `game.ts`, `ai.ts` (les robots comptent ce qu'ils peuvent gagner), `types.ts` ; `explain.ts`, `BetPanel.tsx`, `Centre.tsx`, `src/i18n/hitstay.ts` ; `02_RULES.md`, `06_ACCEPTANCE_TESTS.md`, `README.md`, `presentation/texte.md`.
+- À l'écran : bouton « Tapis N », « Pots 76 + 12 », résultat « Mori +12 · Akane +14 » avec la raison.
+- Tests : tests des nouvelles règles écrits d'abord, en échec, puis `npm test` 126/126, dont 80 parties au hasard de 2 à 6 joueurs sans jeton perdu ; types, lint et build sans erreur. Manches avec tapis inégal jouées par un robot à 4 sur un même appareil (1920×1080, 1366×768, 375×740) ; une manche en ligne à deux, sans tapis inégal.
+- Non testé : un pot secondaire en ligne avec plusieurs appareils ; vrai téléphone, Safari, Firefox.
+- Commit final : aucun.
+- Prochaine action concrète : retours de ChatGPT, puis choix 2D ou 2,5D par Sofiaan.
+
+### 2026-12-30 — « La cabine prend vie » : relief 2,5D sans moteur 3D
+- Objectif : appliquer la direction reçue de ChatGPT (`KUROSHIO_Direction_Claude.md`), transmise par Sofiaan sans commentaire. Interprété comme « à réaliser », dans son propre premier palier : du relief sans moteur 3D. Aucun paquet ajouté.
+- État initial / commit : `16367ed` plus le travail local des entrées précédentes, non enregistré.
+- Fait :
+
+| Sujet | Changement |
+|---|---|
+| Premier plan | La table continue jusqu'au bas de l'écran ; main, total, réserve et boutons sont posés dessus, regroupés, et ne bougent jamais avec la caméra ; phase dans une plaque ; même étiquette « VOUS » sur le siège et la main |
+| Relief | Bord éclairé et ombre du bois, épaisseur et ombre des cartes, mises couchées sur le tapis, ambre sur les côtés et froid en haut ; plaques d'encre étroites, encoche pour le tour, dernier geste sur étiquette papier |
+| Boutons | « Miser » et « Parole » de même taille ; « Se coucher » à part ; « Dépassement de N » |
+| Relance | Caméra vers le joueur puis retour, éclat d'encre derrière lui, vague d'encre vers le pot, trois jetons. Le fond bouge moins que la table |
+| Gros plans | Sur ordinateur, panneau réduit dans le coin, à la place du bandeau qui cachait les visages et les cartes. Sur téléphone, retiré : il cachait un total quand quelqu'un avait pioché ; la plaque dorée et le verdict nomment le gagnant |
+| Abattage | Mains, totaux, puis la raison soulignée (« 4 cartes contre 3 »), puis le paiement 0,65 s plus tard |
+| Téléphone | Paysage : table à gauche, décision à droite, défilement si l'écran est trop bas. Plus de débordement à 320 px. Réserves des capitaines en 14 px. Une longue jauge n'écrase plus la main |
+
+- Fichiers : `src/ui/` `motion`, `useStaging`, `explain`, `Table`, `Seat`, `Dock`, `Gauge`, `HitCard`, `CloseUp` et tests (`motion.test.ts` nouveau) ; `globals.css`, `effects.css`, `i18n/hitstay.ts` ; `tools/table-art/board.py` et `board.webp`, `burst.svg`, `wave.svg`. `table.webp`, `decor.webp`, `die.webp` et les personnages sont intacts.
+- Décisions :
+  - Écarté : « garder les mises fermées », écrit avant la décision de Sofiaan. Les pots secondaires restent.
+  - `KuroshioRelance.ts` n'est pas importé : il aurait ajouté une seconde caméra. Son rythme est repris.
+  - Écart au brief : l'abattage dure plus que 950–1350 ms. À six, le dernier total n'apparaît qu'à 1,1 s ; la raison arrive à 1,45 s et le paiement part à 2,1 s.
+  - **À valider par Sofiaan** : le rendu d'ensemble, l'éclat d'encre, la taille du panneau.
+- Tests (Chrome, ce PC : RTX 3080, écran 165 Hz) :
+  - `npm test` 134/134 (8 nouveaux) ; types, lint et build sans erreur.
+  - Même donne avant et après : `presentation/avant-apres-pc.jpg` et `avant-apres-telephone.jpg`.
+  - 1920×1080, 1366×768, 1024×768, 844×390, 390×844, 375×740, 360×740 et 320×640, de 2 à 6 capitaines selon la taille : aucune erreur, rien de coupé, commandes immobiles (1 px d'écart en 844×390, 3 px en 320×640). Le panneau ne couvre ni carte, ni pot, ni visage dans les manches rejouées.
+  - Cartes piochées par les adversaires, de 2 à 6 capitaines, sur ces mêmes tailles : ni le pot, ni le dé, ni la plaque ne les couvrent. Sur les écrans de 320 px de large, quand un capitaine a beaucoup pioché, le dé ou le pot peut encore toucher une carte de quelques pixels.
+  - Téléphones plus bas (800×360, 667×325, 568×320, 375×667, 320×568) : tous les boutons atteignables, au besoin en faisant défiler.
+  - Contraste au moment de miser, en 1920×1080, 844×390 et 375×740 : tous les textes au-dessus du seuil (4,5, ou 3 pour les grands).
+  - Relance : environ 0,7 s du premier au dernier élément. Fluidité mesurée entre les gestes : 165 images/s ; une image longue de 0,1 à 0,2 s au départ du paiement.
+  - Effets coupés en plein vol : table au repos aussitôt. Manche suivante demandée avant le paiement : rien ne traverse la nouvelle manche.
+  - En ligne à deux sans carte secrète reçue, en passant l'appareil, et avec tapis inégal.
+  - Relecture du code par un second agent : boutons hors d'atteinte sur petit téléphone couché, paiement qui survivait à la fin de partie, relance attribuée au suiveur quand deux actions arrivent ensemble en ligne. Les trois sont corrigés. Rejoué : fin de partie avec « Manche suivante » avant le paiement ; en ligne, un joueur prêt tout de suite ne coupe pas le paiement chez l'autre.
+- Non mesuré / non testé : vrai téléphone, Safari, Firefox, onglet masqué en pleine relance.
+- Sous l'objectif du brief : « Historique » fait 26 px de haut en paysage et « EN » 38 px de large (objectif 44) ; sur téléphone, les prénoms, « Limite » et « Pot » restent en 11 px, et l'étiquette « VOUS » en 9 à 11 px, faute de place à six en ligne.
+- Non fait : portraits du téléphone en deux arcs de trois (change les places validées) ; nouvelles illustrations (mains, dos, postures) ; vraie 3D.
+- Commit final : aucun.
+- Prochaine action concrète : Sofiaan joue une manche et tranche les points « à valider ».
+
+### 2026-12-30 — Une seule scène de mise : caméra verrouillée, premier plan, relief des bustes
+- Objectif : brief de Sofiaan en quatre points, sur la seule scène de mise à six, même donne. Pas de moteur 3D, pas de changement de règle.
+- État initial / commit : `16367ed` plus le travail local des entrées précédentes, non enregistré.
+- Fait :
+
+| Sujet | Changement |
+|---|---|
+| Caméra | Zoom, secousse et décalage à la souris supprimés. Portrait du coin, éclat derrière le personnage et lignes derrière le gagnant supprimés, y compris pour l'hésitation, la victoire et l'élimination |
+| Geste | « Relance +N » sur papier devant le siège, puis jetons vers le pot, puis compteur, puis plaque rouge du tour suivant. Le pot garde ses jetons jusqu'à l'arrivée des nouveaux (avant : il disparaissait une demi-seconde). Les robots attendent 1,5 s après un paiement (0,9 s sinon). Le montant reste affiché effets coupés |
+| Premier plan | Main agrandie, total à côté des cartes, grain du feutre jusqu'en bas, tranche des cartes, ombre qui s'élargit quand la carte se lève |
+| Bustes | Liseré chaud côté lanterne, froid sur l'épaule opposée, ombre derrière le bois ; dessins intacts ; bustes descendus derrière la table |
+| Téléphone | Moins de vide au centre : bustes et prénoms agrandis, cartes cachées glissées sous la carte visible, longues mains sur trois ou quatre colonnes. Le montant du pot passe à côté du dé ; avec plusieurs pots, leur détail remplace le petit tas de jetons |
+
+- Fichiers : `src/ui/` `motion`, `useStaging`, `useLocalGame`, `Table`, `Seat`, `Centre`, `ChipPile`, `BetPanel`, `Ambience`, `HitStayApp` ; `CloseUp.tsx` supprimé ; `PirateAvatar.tsx`, `globals.css`, `effects.css`, `i18n/hitstay.ts` ; `tools/table-art/board.py`, `felt.webp` et `cloth.webp` nouveaux, `burst.svg` supprimé. `src/hitstay` : seul le délai d'un test change.
+- Ordre des tours : la règle va de gauche à droite. Dans la partie filmée, le centre (Mori) agit donc une première fois avant la droite (Renji), puis une seconde fois après. Rien n'est mis en scène : c'est une vraie partie solo, dont seul le hasard est fixé.
+- Tests (Chrome, ce PC) :
+  - `npm test` 137/137 (3 nouveaux) ; types, lint et build sans erreur.
+  - Positions relevées toutes les 50 ms : bustes, pièce, dé et boutons immobiles de la mise à la victoire en 1920×1080 et 375×740 ; pendant toute la vidéo aussi.
+  - Bas des bustes derrière le bois en 1920×1080, 1366×768, 1024×768, 430×932, 390×844, 375×740, 360×740, 320×640 et 844×390 (au plus juste, à ras). Avant : jusqu'à 14 px de vide.
+  - Téléphone, manches jouées : six en 320 px, une en 360 et une en 375, jusqu'à 10 cartes devant un capitaine, aucun contact avec le paquet, le dé ou le pot.
+  - Pire cas forcé dans la page (10 cartes et une relance de 29 pour Akane, Suzu ou Renji, pot simple puis trois pots) en 320×640, 320×568, 375×740, 390×844, 430×932 et 844×390 : aucun contact, rien ne sort de l'écran. Au plus juste : à ras en 320×568 avec trois pots, avant le dernier réglage qui a encore écarté ce cas. Quatre pots et plus : non vus à l'écran.
+  - En ligne à deux sans carte secrète reçue ; en passant l'appareil, le capitaine suivant lit bien « +N ».
+  - Contraste au moment de miser en 1366×768 : tous les textes au-dessus du seuil.
+  - Relecture par un second agent : vignettes de l'éditeur décadrées, survol des cartes sans effet pendant le choix, montant perdu en passant l'appareil. Corrigés et rejoués.
+- Livrables : `presentation/scene-de-mise/` (avant/après effets coupés, carte levée, vidéo de 10,9 s à vitesse réelle, défauts restants annotés).
+- Défauts restants, montrés dans `defauts-restants.jpg` : cartes publiques face au joueur et à cheval sur le bois ; côtés de table vus presque du dessus, encre crénelée ; paquet et dé vus de face, chiffre qui déborde sur les arêtes.
+- Observé, antérieur à cette passe : après un démarrage à froid, la première salle en ligne peut répondre « Le port ne répond pas » le temps que la base locale s'ouvre ; le second essai passe.
+- Non testé : vrai téléphone, Safari, Firefox.
+- **À valider par Sofiaan** : la scène, puis le sort des trois défauts restants.
+- Commit final : aucun.
+- Prochaine action concrète : Sofiaan regarde la vidéo et choisit, objet par objet, entre retouche 2D et vraie 3D.
+
+### 2026-12-30 — Le capitaine qui agit s'avance, rendu refait d'après l'image de Sofiaan
+
+- Demande : le rendu doit ressembler à l'image de référence (`presentation/personnages-en-action/reference.jpg`) ; à chaque action, le joueur ressort avec la profondeur vue sur Suzu ; une image par personnage à la fin.
+- Interprétation : la caméra reste verrouillée, seul le capitaine qui agit grandit et se penche. Remplace « même échelle pour tous ».
+
+| Sujet | Fait |
+|---|---|
+| Capitaines | Un dessin penché par personnage, tiré du buste validé, coupé en corps (derrière la rambarde) et bras (devant). Cicatrice de Genzo reprise du dessin validé |
+| Décor | Cabine, tempête, rambarde, tapis, cartes, jetons, dé, paquet et encre repeints d'après la référence. Mer, pluie et éclair animés ; l'éclair répond à la relance |
+| Lecture | Annonce à l'encre rouge près du capitaine, jetons qui vont de sa main à la pile, bouton principal au pinceau |
+| Téléphone | Même geste, à l'échelle de l'écran ; annonce sur la plaque |
+
+- Fichiers principaux : `src/app/scene.css`, `src/app/effects.css`, `src/avatar/crew.ts`, `src/ui/{Seat,Table,Dock,Die,Sea,ChipPile}.tsx`, `src/ui/{motion,seaShader,useLocalGame}.ts`, `public/assets/{table,avatar/pose}/`, `tools/avatar-art/poses.py`, `tools/table-art/scene.py`. Aucune règle du jeu modifiée.
+- Observé :
+  - `npx tsc --noEmit` et `npx eslint src` : aucune erreur. `npx vitest run` : 143 tests réussis. `next build` : réussi.
+  - Six parties réelles en 1920×1080, une relance par capitaine, aucune erreur dans la page. Tirages choisis pour que chacun relance ; aucun état forcé.
+  - Pire cas forcé (10 cartes et une relance de 29) en 320×640, 320×568 et 844×390 : aucun contact. En 390×844 : aucun contact, mesuré avant les derniers réglages.
+  - Contraste au moment de miser en 1920×1080 : tous les textes visibles au-dessus du seuil.
+  - En passant l'appareil : le capitaine suivant voit la relance et qui l'a faite.
+  - En ligne : création de salle vue ; partie complète à deux non rejouée après cette passe.
+  - Relecture par un second agent : aucune fuite de carte cachée. Défauts corrigés ensuite.
+  - Effets coupés pendant la distribution puis pendant une relance : table au repos aussitôt. Panne graphique provoquée, effets coupés : le décor peint reprend la place de la mer.
+- Corrigé, non rejoué à l'écran : tapis pour suivre annoncé sans « + » (test automatique seulement), boutons d'au moins 44 px, nouvelle distribution après une partie finie à la première manche.
+- Limite, levée par l'entrée suivante : seules les six apparences d'origine ont un dessin penché. Un personnage modifié s'avance avec son buste, sans le bras. C'est le cas des autres capitaines quand on se passe l'appareil (apparence tirée au hasard) et, en ligne, de tout joueur qui a changé son personnage.
+- Écarts restants avec la référence : éclair plus discret et lune en partie cachée par la fenêtre ; mains plus grandes, qui cachent en partie le voisin (Genzo derrière Mori, Suzu derrière Renji, Renji derrière Suzu) ; réserves et mises affichées en plus.
+- Non testé : vrai téléphone, Safari, Firefox.
+- **À valider par Sofiaan** : le rendu, à partir des six images.
+- Commit final : aucun.
+- Prochaine action concrète : Sofiaan regarde les six images et dit lesquelles reprendre.
+
+### 2026-12-30 — Chacun crée son personnage, et tous se penchent
+
+- Demande de Sofiaan : pas de personnages au hasard, « il y a de la personnalisation, donc les gens, ils choisissent ce qu'ils veulent ». L'animation du capitaine qui s'avance est approuvée dans le même message.
+- État initial : `16367ed` et les passes précédentes, non commitées.
+
+| Sujet | Fait |
+|---|---|
+| Passer l'appareil | Chaque joueur ouvre l'éditeur, crée et nomme son personnage. L'appareil s'en souvient. Plus aucun tirage au hasard par le jeu |
+| Se pencher | Douze nouveaux dessins (homme ou femme, trois tenues, bras à droite ou à gauche) habillés avec la peau, le tissu, le visage, les cheveux, la barbe, les marques et les accessoires choisis |
+| Équipage | Les six capitaines gardent leur dessin à leur place d'origine ; ailleurs, le bras va toujours vers le milieu de la table |
+
+- Fichiers : `src/avatar/{lean,crew,layers}.ts`, `src/avatar/leans.json`, `src/avatar/PirateAvatar.tsx`, `src/ui/{Seat,HitStayApp,Creator}.tsx`, `src/ui/{storage,useLocalGame}.ts`, `src/app/{scene,globals}.css`, `src/i18n/hitstay.ts`, `public/assets/avatar/pose/` (12 Mo, chaque personnage ne charge que les siens), `tools/avatar-art/{draw_leans,leans}.py`, `tools/avatar-art/leans.drawings.json`, `tools/avatar-art/pictures/lean/`. Aucune règle du jeu modifiée. Dessins faits en local, sans génération payante.
+- Observé :
+  - `npx tsc --noEmit` et `npx eslint src` : aucune erreur. `npx vitest run` : 150 tests réussis. `next build` : réussi.
+  - Deux parties à six personnages inventés, en 1920×1080 et dans deux ordres de places, et une en 390×844 : une relance par joueur, aucune erreur dans la page.
+  - Équipage par défaut à 2, 3, 4, 5 et 6 joueurs, une relance chacun : bras vers la table, titre lisible.
+  - Personnages chauves et sans barbe, à cinq et à six : têtes propres dans le jeu.
+  - Retour depuis l'éditeur d'un joueur : on revient à l'équipe. Nom fait d'espaces : « Capitaine 2 » s'affiche.
+  - Pire cas forcé sur téléphone : aucun contact en 320×568 à la fin ; en 320×640, 390×844 et 844×390, mesuré avant les dernières retouches des dessins et de l'annonce.
+  - En solo, relance d'un capitaine de l'équipage : aucune erreur. En ligne : création de salle avec un personnage modifié.
+  - Relecture par un second agent : aucun défaut grave ; nom fait d'espaces affiché vide et bouton Retour de l'éditeur qui menait au menu, corrigés ensuite.
+  - Vu à l'écran puis corrigé et rejoué : les cheveux longs s'effaçaient au-dessus de la manche ; ils tombent maintenant devant. Plaque noire ou seconde oreille près du visage sur quatre dessins, cachée par les cheveux et la barbe. À deux joueurs, annonce sur le titre et bras vers l'extérieur.
+- Défauts restants : la grande main cache en partie le voisin ; les cheveux longs passent sur le pouce quand le bras part à gauche ; petites mèches isolées dans certaines coiffures ; toutes les combinaisons de l'éditeur n'ont pas été regardées une par une (les fichiers de chaque tenue, couleur et peau sont vérifiés par un test).
+- `draw_leans.py` reprend le script qui a servi aux dessins ; il n'a pas été relancé depuis son rangement.
+- Non testé : partie en ligne complète avec des personnages modifiés, vrai téléphone, Safari, Firefox.
+- **À valider par Sofiaan** : les images de `presentation/personnages-personnalises/`.
+- Commit final : aucun.
+- Prochaine action concrète : Sofiaan crée son personnage, joue une partie et dit ce qui le gêne.

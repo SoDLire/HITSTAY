@@ -1,3 +1,5 @@
+import type { Player, Pot } from "./types";
+
 export type ShowdownHand = {
   id: string;
   seat: number;
@@ -34,6 +36,23 @@ export function splitPot(pot: number, winnerIds: string[], turnOrder: string[]):
     if (remainder > 0) remainder -= 1;
   }
   return payouts;
+}
+
+/** Cuts the chips on the table at the height of each all-in: a captain only plays for what the others matched. */
+export function potsOf(players: Pick<Player, "id" | "committed" | "allIn" | "folded" | "eliminated">[]): Pot[] {
+  const contenders = players.filter((p) => !p.eliminated && !p.folded);
+  const heights = [...new Set(contenders.filter((p) => p.allIn).map((p) => p.committed))].sort((a, b) => a - b);
+  const pots: Pot[] = [];
+  let floor = 0;
+  for (const height of [...heights, Infinity]) {
+    const amount = players.reduce((total, p) => total + Math.max(0, Math.min(p.committed, height) - floor), 0);
+    const ids = contenders.filter((p) => p.committed > floor).map((p) => p.id);
+    if (ids.length) pots.push({ amount, players: ids, winners: [] });
+    // Only folded captains went that high: their chips stay in the pot below.
+    else if (pots.length) pots[pots.length - 1].amount += amount;
+    floor = height;
+  }
+  return pots;
 }
 
 export function resolveShowdown(

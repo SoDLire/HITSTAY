@@ -217,5 +217,280 @@
    "pictures/table_guide.webp"
   ],
   "prompt": "Redraw this card table cleanly as seen by the dealer who stands at the flat near side: the wide dark wooden rim forms one smooth continuous curved arc along the far top edge from the left side to the right side, seen from above with only its flat top surface visible. Four worn brass corner plates lie flat on the rim. The dark indigo cloth with a subtle wave pattern fills everything inside the arc down to the bottom edge of the picture and is cut by it. Nothing on the table. Same hand-inked manga line art, black outlines, flat shading, same colors. Flat plain bright green background above the arc."
+ },
+ {
+  "name": "v2/mbody_201",
+  "images": [
+   "pictures/male_body.webp"
+  ],
+  "seed": 201,
+  "prompt": "Give this man a lean athletic adult build, like a young swordsman: slightly broader shoulders, a firm neck, visible but natural pectorals, toned slim arms, light abs. Lean, not bulky, not a bodybuilder. He is bare-chested, no shirt. Keep exactly the same head: same bald scalp, face, eyes, eyebrows, ear, expression, head size and head position, same camera framing and waist-up pose. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/fbody_201",
+  "images": [
+   "pictures/female_body.webp"
+  ],
+  "seed": 201,
+  "prompt": "Give this woman a graceful, clearly feminine adult silhouette: slender neck, narrower softer rounded shoulders, slim smooth arms, feminine bust, clearly narrow waist and hips starting to widen at the bottom edge. She wears a modest off-white linen wrap top covering the whole chest up to the collarbones, tasteful and non revealing. Keep exactly the same head: same bald scalp, face, eyes, eyebrows, ear, expression, head size and head position, same camera framing and waist-up pose. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_captain",
+  "images": [
+   "pictures/v2/mbody_201.webp",
+   "pictures/female_master.webp"
+  ],
+  "seed": 41,
+  "prompt": "Dress the man in the red pirate captain coat of picture 2: tall open collar, gold trim, gold buttons, one gold epaulette, worn wide open over an ivory shirt unbuttoned to the sternum that shows his firm pectorals, dark cloth sash at the waist. Broad shoulders. Keep exactly the same head and body: same bald scalp, face, eyes, expression, ear, neck, head size and position, shoulder width, pose and camera framing. The man stays completely bald. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_captain",
+  "images": [
+   "pictures/v2/fbody_201.webp",
+   "pictures/female_master.webp"
+  ],
+  "seed": 41,
+  "prompt": "Dress the woman in the red pirate captain coat of picture 2, tailored for her: tall open collar, gold trim, gold buttons, over an ivory shirt with a small open collar, a dark cloth sash tightly cinching her narrow waist, the coat flaring over her hips. Elegant feminine silhouette, tasteful, not revealing. Keep exactly the same head and body: same bald scalp, face, eyes, expression, ear, neck, head size and position, shoulder width, pose and camera framing. The woman stays completely bald. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_noragi",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 43,
+  "prompt": "Dress the man in a worn dark indigo Japanese noragi jacket with sewn beige cloth patches and visible stitches, a round crest patch on the sleeve, and a thick beige rope belt at the waist. The jacket is worn wide open on his chest: both muscular pectorals and the collarbones stay fully visible. Keep exactly the same head and body: same bald scalp, face, eyes, expression, ear, neck, head size and position, the same broad shoulders, pose and camera framing. The man stays completely bald. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_noragi",
+  "images": [
+   "pictures/v2/fbody_201.webp",
+   "pictures/male_master.webp"
+  ],
+  "seed": 41,
+  "prompt": "Dress the woman in the worn indigo Japanese noragi jacket of picture 2 with beige stitched patches and a round crest patch on the sleeve, neatly crossed and closed over her chest, a thick rope belt tightly cinching her narrow waist, the jacket flaring over her hips. Elegant feminine silhouette, tasteful, not revealing. Keep exactly the same head and body: same bald scalp, face, eyes, expression, ear, neck, head size and position, shoulder width, pose and camera framing. The woman stays completely bald. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_shirt",
+  "images": [
+   "pictures/v2/mbody_201.webp",
+   "pictures/male_outfit3.webp"
+  ],
+  "seed": 41,
+  "prompt": "Dress the man in the white sailor shirt of picture 2 with rolled sleeves, unbuttoned to the sternum showing his firm pectorals, the brown leather cross-body strap with a brass buckle, a brown cloth sash with a small brass compass, no scarf. Broad shoulders. Keep exactly the same head and body: same bald scalp, face, eyes, expression, ear, neck, head size and position, shoulder width, pose and camera framing. The man stays completely bald. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_shirt",
+  "images": [
+   "pictures/v2/fbody_201.webp",
+   "pictures/female_outfit3.webp"
+  ],
+  "seed": 41,
+  "prompt": "Dress the woman in the white sailor shirt of picture 2 with rolled sleeves and a small open collar, the brown leather cross-body strap with a brass buckle, a brown cloth sash with a small brass compass tightly cinching her narrow waist, no scarf. Elegant feminine silhouette, tasteful, not revealing. Keep exactly the same head and body: same bald scalp, face, eyes, expression, ear, neck, head size and position, shoulder width, pose and camera framing. The woman stays completely bald. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_north",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Redraw the face of this man as a handsome adult white European man of about 30: straight narrow nose, light grey-blue eyes, thinner lips, straight brows, defined cheekbones. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_levant",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Redraw the face of this man as a handsome adult Arab man of about 30: thick dark straight eyebrows, large deep-set almond brown eyes, strong prominent aquiline nose, defined cheekbones, medium lips. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_south",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Redraw the face of this man as a handsome adult Black West African man of about 30: broad nose with wide nostrils, full lips, strong round cheekbones, expressive dark eyes, rounded eyebrows. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_levant",
+  "images": [
+   "pictures/v2/fbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Redraw the face of this woman as a beautiful adult Arab woman of about 30: thick arched dark eyebrows, large almond kohl-lined brown eyes, elegant aquiline nose, full lips, defined cheekbones. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same skin colour, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_east",
+  "images": [
+   "pictures/v2/fbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Redraw the face of this woman as a beautiful adult Japanese woman of about 30: monolid almond dark eyes, small straight nose, soft cheekbones, medium lips, straight soft eyebrows. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_south",
+  "images": [
+   "pictures/v2/fbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Redraw the face of this woman as a beautiful adult Black West African woman of about 30: broad soft nose, full lips, high round cheekbones, large dark eyes, arched eyebrows. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same skin colour, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_north_old",
+  "images": [
+   "pictures/v2/m_north.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same man look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_levant_old",
+  "images": [
+   "pictures/v2/m_levant.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same man look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_east_old",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same man look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_south_old",
+  "images": [
+   "pictures/v2/m_south.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same man look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_north_old",
+  "images": [
+   "pictures/v2/fbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same woman look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_levant_old",
+  "images": [
+   "pictures/v2/f_levant.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same woman look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_east_old",
+  "images": [
+   "pictures/v2/f_east.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same woman look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_south_old",
+  "images": [
+   "pictures/v2/f_south.webp"
+  ],
+  "seed": 31,
+  "prompt": "Make this same woman look about 60 years old, a weathered old sailor: forehead lines, crow's feet, bags under the eyes, deep nasolabial folds, lines around the mouth, slightly sunken cheeks. Same person, same identity, same features. Change ONLY the facial features inside the face. Keep exactly the same skull outline, jaw outline, ear, bald scalp, neck, body, clothes, head size and position, eye line and mouth position, the same three-quarter head angle, same camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_signature",
+  "images": [
+   "pictures/v2/mbody_201.webp",
+   "pictures/male_master.webp"
+  ],
+  "seed": 41,
+  "prompt": "Give the man the short messy spiky black hair of picture 2. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_signature2",
+  "images": [
+   "pictures/v2/m_signature.webp"
+  ],
+  "seed": 61,
+  "prompt": "Redraw only the hair of this man: exactly the same messy shaggy black haircut, same silhouette, same length, same bangs, but drawn as many separate pointed locks: charcoal grey locks clearly divided by black ink strand lines, with some lighter grey locks, manga style, flat tones. He is still wearing the same clothes. Keep exactly the same face, eyes, ear, neck, head size, head position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/f_signature",
+  "images": [
+   "pictures/v2/fbody_201.webp",
+   "pictures/female_master.webp"
+  ],
+  "seed": 41,
+  "prompt": "Give the woman the messy black updo with loose strands of picture 2. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_second",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 41,
+  "prompt": "Give the man long black hair pulled back into a high samurai topknot ponytail, two loose strands framing the forehead, the ponytail falling behind the neck. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_second",
+  "images": [
+   "pictures/v2/fbody_201.webp"
+  ],
+  "seed": 41,
+  "prompt": "Give the woman long straight glossy black hair flowing past the shoulders, side-swept bangs, one side tucked behind the visible ear. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_locs",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 41,
+  "prompt": "Give the man shoulder-length thick black dreadlocks pulled back from the forehead with a few small gold beads, most of the locs falling behind the shoulders. No beard, no moustache, clean shaven. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_locs",
+  "images": [
+   "pictures/v2/fbody_201.webp"
+  ],
+  "seed": 41,
+  "prompt": "Give the woman long thick black dreadlocks with a few small gold beads, forehead and face fully visible, the locs falling behind and over the shoulders. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_tricorne",
+  "images": [
+   "pictures/v2/mbody_201.webp",
+   "pictures/male_hat.webp"
+  ],
+  "seed": 41,
+  "prompt": "Put the worn black pirate tricorne hat of picture 2, gold trim and small gold anchor, firmly on the head of the man: pulled down low, its brim touching just above the eyebrows, no bare forehead visible. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_tricorne",
+  "images": [
+   "pictures/v2/fbody_201.webp",
+   "pictures/male_hat.webp"
+  ],
+  "seed": 41,
+  "prompt": "Put the worn black pirate tricorne hat of picture 2, gold trim and small gold anchor, firmly on the head of the woman: pulled down low, its brim touching just above the eyebrows, no bare forehead visible. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/m_bandana",
+  "images": [
+   "pictures/v2/mbody_201.webp",
+   "pictures/male_bandana.webp"
+  ],
+  "seed": 41,
+  "prompt": "Tie the dark red bandana of picture 2 on the head of the man, knotted at the back: it covers the whole scalp and forehead down to just above the eyebrows, no bare scalp visible. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/f_bandana",
+  "images": [
+   "pictures/v2/fbody_201.webp",
+   "pictures/male_bandana.webp"
+  ],
+  "seed": 41,
+  "prompt": "Tie the dark red bandana of picture 2 on the head of the woman, knotted at the back: it covers the whole scalp and forehead down to just above the eyebrows, no bare scalp visible. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
  }
 ]
