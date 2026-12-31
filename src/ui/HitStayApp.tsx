@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { setMute, sfx, unlockAudio } from "@/audio/table";
 import { PirateAvatar } from "@/avatar/PirateAvatar";
 import { LEVELS } from "@/hitstay/ai";
-import type { Lang } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
 import { Ambience } from "./Ambience";
 import { Creator } from "./Creator";
 import { Drawer, History } from "./Drawer";
 import { End } from "./End";
+import { Home, type Destination } from "./Home";
 import { OnlineRoom } from "./OnlineRoom";
 import { DEFAULT_PROFILE, loadProfile, loadSession, saveProfile, type Captain, type Profile } from "./storage";
 import { Table } from "./Table";
@@ -23,6 +23,8 @@ export function HitStayApp() {
   const [count, setCount] = useState(4);
   /** Whose captain is in the editor, by seat, and where it was opened from. */
   const [editor, setEditor] = useState<{ seat: number; from: "menu" | "local" }>({ seat: 0, from: "menu" });
+  /** Where the menu last sent us: it gives the focus back there. */
+  const [lastOpened, setLastOpened] = useState<Destination | null>(null);
   const [drawer, setDrawer] = useState<"rules" | "history" | null>(null);
   const local = useLocalGame();
   const { lang, name, look, mates, calm, muted, level } = profile;
@@ -35,7 +37,9 @@ export function HitStayApp() {
   const [gameCount, setGameCount] = useState(0);
   useEffect(() => {
     setProfile(loadProfile());
-    if (loadSession()) setScreen("online");
+    if (!loadSession()) return;
+    setLastOpened("online");
+    setScreen("online");
   }, []);
   useEffect(() => setMute(muted), [muted]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -56,6 +60,12 @@ export function HitStayApp() {
     setScreen("avatar");
   }
 
+  function openFromMenu(destination: Destination) {
+    setLastOpened(destination);
+    if (destination === "avatar") openEditor(0, "menu");
+    else setScreen(destination);
+  }
+
   const nameOf = (seat: number) => captains[seat].name.trim() || (seat === 0 ? c.captain : `${c.captain} ${seat + 1}`);
 
   function start(mode: LocalMode) {
@@ -65,22 +75,30 @@ export function HitStayApp() {
     setScreen("table");
   }
 
+  const switchLang = () => update({ lang: lang === "en" ? "fr" : "en" });
+  const switchSound = () => update({ muted: !muted });
+  const settings = (
+    <>
+      <button type="button" onClick={switchLang}>{lang === "en" ? "Français" : "English"}</button>
+      <button type="button" onClick={switchSound}>{muted ? c.unmute : c.mute}</button>
+      <button type="button" aria-pressed={!calm} onClick={() => update({ calm: !calm })}>{c.effects}</button>
+    </>
+  );
+
   return (
     <div className={calm ? "sea calm" : "sea"} onPointerDown={unlockAudio}>
       <Ambience calm={calm} />
-      <header className="topbar">
+      {screen !== "menu" && <header className="topbar">
         <strong><span>Kuroshio</span> <i>HIT, STAY</i></strong>
         {isAtSea && <button type="button" className="icon" popoverTarget="settings" aria-label={c.settings} title={c.settings}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM10.4 2.5h3.2l.5 2.7 1.9.8 2.3-1.6 2.2 2.3-1.5 2.2.8 1.9 2.7.5v3.3l-2.7.5-.8 1.9 1.5 2.2-2.2 2.3-2.3-1.6-1.9.8-.5 2.7h-3.2l-.5-2.7-1.9-.8-2.3 1.6-2.2-2.3L4.9 17l-.8-1.9-2.7-.5v-3.3l2.7-.5.8-1.9-1.5-2.2 2.2-2.3L8 6l1.9-.8z" /></svg></button>}
         <nav id="settings" popover={isAtSea ? "auto" : undefined}>
-          <button type="button" onClick={() => update({ lang: lang === "en" ? "fr" : "en" })}>{lang === "en" ? "FR" : "EN"}</button>
-          <button type="button" onClick={() => update({ muted: !muted })}>{muted ? c.unmute : c.mute}</button>
-          <button type="button" aria-pressed={!calm} onClick={() => update({ calm: !calm })}>{c.effects}</button>
+          {settings}
           <button type="button" onClick={() => setDrawer("rules")}>{c.rules}</button>
-          {screen !== "menu" && <button type="button" onClick={() => { setScreen(screen === "avatar" ? editor.from : "menu"); local.quit(); }}>{c.back}</button>}
+          <button type="button" onClick={() => { setScreen(screen === "avatar" ? editor.from : "menu"); local.quit(); }}>{c.back}</button>
         </nav>
-      </header>
+      </header>}
 
-      {screen === "menu" && <Menu lang={lang} profile={profile} onOpen={(next) => (next === "avatar" ? openEditor(0, "menu") : setScreen(next))} />}
+      {screen === "menu" && <Home lang={lang} profile={profile} from={lastOpened} settings={settings} onOpen={openFromMenu} onRules={() => setDrawer("rules")} onLang={switchLang} onMute={switchSound} />}
       {screen === "avatar" && <Creator lang={lang} look={edited.look} name={edited.name} placeholder={nameOf(editor.seat)} onLook={(next) => dress({ look: next })} onName={(next) => dress({ name: next })} onDone={() => setScreen(editor.from)} />}
       {(screen === "solo" || screen === "local") && (
         <main className="menu">
@@ -133,28 +151,5 @@ export function HitStayApp() {
       {drawer === "history" && local.view && <History lang={lang} view={local.view} onClose={() => setDrawer(null)} />}
       {drawer === "rules" && <Drawer lang={lang} title={c.rules} onClose={() => setDrawer(null)}><p>{c.rulesBody}</p><p>{c.fictional}</p></Drawer>}
     </div>
-  );
-}
-
-function Menu({ lang, profile, onOpen }: { lang: Lang; profile: Profile; onOpen: (screen: Screen) => void }) {
-  const c = COPY[lang];
-  return (
-    <main className="menu home">
-      <button type="button" className="portrait" onClick={() => onOpen("avatar")}>
-        <PirateAvatar look={profile.look} label={profile.name || c.avatar} />
-        <span>{profile.name || c.avatar} · {c.customize}</span>
-      </button>
-      <div className="menu-side">
-        <h1>HIT, STAY</h1>
-        <p>{c.tagline}</p>
-        <div className="menu-grid">
-          <button type="button" className="primary" onClick={() => onOpen("solo")}><b>{c.solo}</b><span>{c.soloSub}</span></button>
-          <button type="button" onClick={() => onOpen("online")}><b>{c.online}</b><span>{c.onlineSub}</span></button>
-          <button type="button" onClick={() => onOpen("local")}><b>{c.local}</b><span>{c.localSub}</span></button>
-        </div>
-        <p className="quiet">{c.fictional}</p>
-        <p className="quiet">{c.credit}</p>
-      </div>
-    </main>
   );
 }

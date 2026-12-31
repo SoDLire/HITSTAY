@@ -3,6 +3,7 @@ import { Alegreya, Alegreya_SC, IBM_Plex_Mono, Zen_Kaku_Gothic_New } from "next/
 import "./globals.css";
 import "./effects.css";
 import "./scene.css";
+import "./home.css";
 
 /* Cut like the lettering of the reference picture: sharp serifs, and small capitals for what is said at the table. */
 const display = Alegreya({ variable: "--font-display", subsets: ["latin"], weight: ["500", "700"] });

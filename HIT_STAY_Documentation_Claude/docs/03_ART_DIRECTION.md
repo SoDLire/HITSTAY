@@ -24,6 +24,9 @@ Décision précédente du même jour, remplacée sur l'échelle : tout le monde 
 
 Intention d'origine : le plan large reste la vue principale. Gros plan de manga bref sur le personnage concerné lors d'une hésitation d'environ 8 secondes, relance, dévoilement, victoire ou élimination. Effets de zoom, changement d'expression et lignes graphiques plutôt qu'un rig complexe. Pas d'interruption de la partie ni d'information cachée révélée. Ne jamais masquer l'action active. Option animations réduites.
 
+## Menu d'accueil
+Kit transmis par Sofiaan le 30 décembre 2026, intégré et **à valider** : on voit d'abord son pirate, puis le nom du jeu, puis comment jouer. Le pirate est le vrai personnage du joueur (calques de l'éditeur), jamais un héros peint. Il est retourné pour regarder le menu : cache-œil et cicatrices passent donc de l'autre côté par rapport à l'éditeur et à la table. Un seul choix en rouge, au pinceau ; les autres en encre bleu nuit.
+
 ## Références à ajouter au dépôt (images originales communiquées par Sofiaan)
 - V2 table : image(20261224-110244).png — composition améliorée, mais caractères trop génériques et tenues insuffisamment pirates.
 - V2 éditeur : image(20261224-110245).png — organisation des catégories intéressante.

@@ -44,5 +44,13 @@ Status initial : aucun de ces tests n'a été exécuté sur le dépôt par Dot. 
 - [ ] Le rendu ressemble à l'image de référence du 30 décembre 2026 (à valider par Sofiaan).
 - [ ] Les vraies illustrations ne sont pas remplacées par une maquette géométrique.
 
+## Menu d'accueil (30 décembre 2026, navigateurs simulés)
+- [x] Dix formats de 320×568 à 1920×1080, en français et en anglais : aucun recouvrement, aucun texte des modes coupé, cibles d'au moins 44 px. Un nom très long est raccourci par « … ».
+- [x] Clavier (flèches, début, fin, Entrée, Espace, Échap), souris et doigt ; touches laissées aux règles et aux réglages ouverts ; focus rendu au bouton d'origine.
+- [x] Effets coupés, ou animations réduites dans le système : aucune animation en cours dans le menu.
+- [x] Éditeur, solo, local, salles et table en 320×568, 390×844 et 844×390, dans les deux langues : la barre du haut tient, sans débordement.
+- [ ] Vrai téléphone, vrai Safari, Firefox, lecteur d'écran.
+- [ ] Rendu validé par Sofiaan.
+
 ## Rapport de validation
 Pour chaque test : PASS/FAIL/NON TESTÉ, environnement, commande ou scénario reproductible, preuve (capture/log court sans secret), commit et défaut observé. Une capture de maquette ne prouve ni le fonctionnement réseau ni la modularité.

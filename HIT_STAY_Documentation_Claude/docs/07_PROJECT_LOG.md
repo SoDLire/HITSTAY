@@ -322,3 +322,31 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - **À valider par Sofiaan** : les images de `presentation/personnages-personnalises/`.
 - Commit final : aucun.
 - Prochaine action concrète : Sofiaan crée son personnage, joue une partie et dit ce qui le gêne.
+
+### 2026-12-30 — Menu d'accueil
+
+- Demande de Sofiaan : kit `KUROSHIO_Kit_Claude.zip` et sa maquette, à intégrer dans le vrai jeu, en local, sans pousser ni déployer.
+- État initial : commit local `c007338` (tout le travail précédent), non poussé.
+
+| Sujet | Fait |
+|---|---|
+| Accueil | Le pirate du joueur, le titre, trois modes, un accès direct à la personnalisation |
+| Branché sur l'existant | Solo, salles en ligne, un seul écran, éditeur, règles, langue, son, effets, profil enregistré |
+| Clavier et doigt | Flèches, début, fin, Entrée ; un appui ouvre ; le focus revient au bouton d'où l'on vient |
+| Langue | Dans les réglages et la barre du haut des autres écrans, le bouton dit « English » ou « Français » au lieu de « EN » ou « FR » |
+| Son | Un navigateur sans `AudioContext` ne provoque plus d'erreur |
+
+- Fichiers : `src/ui/{Home,HomeArt}.tsx`, `src/ui/Home.test.tsx`, `src/app/home.css`, `public/assets/table/brush-red.webp` (nouveaux) ; `src/ui/HitStayApp.tsx`, `src/app/{globals.css,layout.tsx}`, `src/i18n/hitstay.ts`, `src/audio/table.ts` (modifiés). Aucune règle, aucun dessin de personnage ni aucune animation de table modifiés.
+- Observé, en simulation :
+  - `tsc --noEmit` et `eslint src` : aucune erreur. `vitest run` : 155 tests réussis. `next build` : réussi dans une copie de travail.
+  - Éditeur, solo, local, salles et table revus à trois tailles de téléphone, dans les deux langues : rien ne déborde.
+  - Parcours complet dans Chrome et contrôle des dix formats ; moteur de Safari (WebKit) en 390×844 et 1440×810.
+  - Regardés à l'écran : dreadlocks, tricorne, cheveux longs, barbe pleine, base féminine.
+  - Relecture par un second agent : flèches bloquées quand la souris reposait sur un mode, corrigé et testé ; Entrée maintenue qui pouvait rouvrir l'écran quitté, corrigé sans test dédié.
+- Images « milieu » et « local » sur téléphone : choix obtenu au clavier ; au doigt, un appui ouvre directement le mode.
+- Limites : à 320 px de large, « personnaliser » est rogné sous les vignettes de l'écran local (hors du menu, non corrigé) ; les navigateurs sans fenêtres `popover` (Safari avant 17) affichent mal les réglages et perdent les flèches du menu ; sur téléphone, le haut d'une coiffure ou d'un chapeau passe sous la barre de préférences, comme dans la maquette.
+- Non testé : vrai téléphone, vrai Safari, Firefox, lecteur d'écran.
+- **À valider par Sofiaan** : `presentation/menu/` (images et deux vidéos), et le pirate retourné vers le menu.
+- Commit final : « feat: menu d'accueil avec le pirate du joueur ». Le 2026-12-31, Sofiaan a demandé de vérifier et de pousser la branche `feat/moteur-fiable-et-avatars` (pas `main`).
+- Contrôle avant l'envoi public (observé) : aucune image ni vidéo ne contient de workflow, de chemin local ou d'EXIF ; ni secret ni e-mail trouvé dans les fichiers envoyés. `tsc`, `eslint src` et 155 tests repassés sans erreur.
+- Prochaine action concrète : Sofiaan valide le menu, en particulier le pirate retourné vers les modes.

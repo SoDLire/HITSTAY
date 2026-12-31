@@ -4,7 +4,7 @@ let muted = false;
 const volume = 0.7;
 
 function audio() {
-  if (typeof window === "undefined") return null;
+  if (typeof AudioContext === "undefined") return null; // on the server, or in a browser without sound
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
