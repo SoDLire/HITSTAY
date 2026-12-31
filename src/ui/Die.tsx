@@ -76,8 +76,10 @@ function drawRoll(canvas: HTMLCanvasElement, limit: number, progress: number, fo
 }
 
 /** The limit is thrown at the start of each round: the die rolls in and lands on the real one. */
-export function Die({ lang, limit, isThrown: isNew, calm }: { lang: Lang; limit: number; isThrown: boolean; calm: boolean }) {
-  const [isThrown] = useState(isNew);
+export function Die({ lang, limit, isThrown: isNew, isElsewhere, calm }: { lang: Lang; limit: number; isThrown: boolean; /** The scene in three dimensions throws it. */ isElsewhere: boolean; calm: boolean }) {
+  const [isThrown, setIsThrown] = useState(isNew);
+  // Thrown once: if the scene gives up in the middle of the round, it does not roll again.
+  if (isElsewhere && isThrown) setIsThrown(false);
   const [isRolling, setIsRolling] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
 

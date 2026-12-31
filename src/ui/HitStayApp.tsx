@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { setMute, sfx, unlockAudio } from "@/audio/table";
 import { PirateAvatar } from "@/avatar/PirateAvatar";
 import { LEVELS } from "@/hitstay/ai";
 import { COPY } from "@/i18n/hitstay";
+import { Curtain } from "@/table3d/Curtain";
+import { sideOf } from "@/table3d/layout";
+import { whenSet } from "@/table3d/link";
 import { Ambience } from "./Ambience";
 import { Creator } from "./Creator";
 import { Drawer, History } from "./Drawer";
@@ -13,9 +16,12 @@ import { Hero, Home, type Destination } from "./Home";
 import { OnlineRoom } from "./OnlineRoom";
 import { DEFAULT_PROFILE, loadProfile, loadSession, saveProfile, type Captain, type Profile } from "./storage";
 import { Table } from "./Table";
-import { useLocalGame, type LocalMode } from "./useLocalGame";
+import { lineUp, useLocalGame, type LocalMode } from "./useLocalGame";
 
 type Screen = "menu" | "avatar" | "solo" | "local" | "table" | "online";
+
+/** Longest wait for the table in three dimensions, in milliseconds: without it, the game starts on the painted one. */
+const SETTING_MAX_MS = 6_000;
 
 export function HitStayApp() {
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
@@ -30,10 +36,20 @@ export function HitStayApp() {
   const [drawer, setDrawer] = useState<"rules" | "history" | null>(null);
   const local = useLocalGame();
   const { lang, name, look, mates, calm, muted, level } = profile;
-  const captains: Captain[] = [{ name, look }, ...mates];
+  const captains = useMemo((): Captain[] => [{ name, look }, ...mates], [name, look, mates]);
   const edited = captains[editor.seat];
   const c = COPY[lang];
   const isAtSea = screen === "table" || screen === "online";
+  /** Who is about to sit down: the table gets ready behind the menus, from the first one on. Not while a captain is being drawn: every click would set it again. */
+  const looks = useMemo(() => {
+    if (!isLoaded || screen === "table" || screen === "avatar") return null;
+    const isCounted = screen === "solo" || screen === "local";
+    return lineUp(screen === "local" ? "local" : "solo", isCounted ? count : 6, captains).map(({ avatar }) => avatar);
+  }, [isLoaded, screen, count, captains]);
+  const [isSetting, setIsSetting] = useState(false);
+  /** Whoever leaves the screen or changes the game while the table is being set is not seated by surprise. */
+  const lastStart = useRef(0);
+  useEffect(() => { lastStart.current += 1; setIsSetting(false); }, [screen, count, level]);
 
   /** Each game gets a table of its own: a new one starts by dealing, even if the last ended in its first round. */
   const [gameCount, setGameCount] = useState(0);
@@ -71,7 +87,13 @@ export function HitStayApp() {
 
   const nameOf = (seat: number) => captains[seat].name.trim() || (seat === 0 ? c.captain : `${c.captain} ${seat + 1}`);
 
-  function start(mode: LocalMode) {
+  async function start(mode: LocalMode) {
+    if (isSetting) return;
+    const own = ++lastStart.current;
+    setIsSetting(true);
+    await whenSet(SETTING_MAX_MS);
+    if (lastStart.current !== own) return;
+    setIsSetting(false);
     setGameCount((played) => played + 1);
     sfx("die");
     local.start(mode, count, captains.map((captain, seat) => ({ ...captain, name: nameOf(seat) })), level);
@@ -91,6 +113,7 @@ export function HitStayApp() {
   return (
     <div className={calm ? "sea calm" : "sea"} onPointerDown={unlockAudio}>
       <Ambience calm={calm} />
+      <Curtain isOn={isAtSea} looks={looks} />
       {isLoaded && (screen === "menu" || screen === "avatar") && <Hero look={screen === "menu" ? look : edited.look} label={screen === "menu" ? "" : edited.name || c.avatar} />}
       {screen !== "menu" && <header className="topbar">
         <strong><span>Kuroshio</span> <i>HIT, STAY</i></strong>
@@ -103,7 +126,7 @@ export function HitStayApp() {
       </header>}
 
       {screen === "menu" && <Home lang={lang} profile={profile} from={lastOpened} settings={settings} onOpen={openFromMenu} onRules={() => setDrawer("rules")} onLang={switchLang} onMute={switchSound} />}
-      {screen === "avatar" && <Creator lang={lang} look={edited.look} name={edited.name} placeholder={nameOf(editor.seat)} onLook={(next) => dress({ look: next })} onName={(next) => dress({ name: next })} onDone={() => setScreen(editor.from)} />}
+      {screen === "avatar" && <Creator lang={lang} look={edited.look} name={edited.name} placeholder={nameOf(editor.seat)} isMirrored={sideOf(editor.seat, count) < 0} onLook={(next) => dress({ look: next })} onName={(next) => dress({ name: next })} onDone={() => setScreen(editor.from)} />}
       {(screen === "solo" || screen === "local") && (
         <main className="menu">
           <div className="paper panel">
@@ -132,7 +155,7 @@ export function HitStayApp() {
                 </div>
               </>
             )}
-            <button type="button" className="primary" onClick={() => start(screen)}>{c.start}</button>
+            <button type="button" className="primary" aria-disabled={isSetting} onClick={() => void start(screen)}>{isSetting ? c.setting : c.start}</button>
           </div>
         </main>
       )}
@@ -148,7 +171,7 @@ export function HitStayApp() {
       )}
       {screen === "table" && local.view && (
         <Table key={gameCount} lang={lang} view={local.view} lastMove={local.lastMove} calm={calm} onAct={local.act} onHistory={() => setDrawer("history")}>
-          <End lang={lang} view={local.view} onAgain={() => start(local.mode)} />
+          <End lang={lang} view={local.view} onAgain={() => void start(local.mode)} />
         </Table>
       )}
 

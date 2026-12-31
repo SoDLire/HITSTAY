@@ -1,7 +1,7 @@
 import type { AvatarConfig } from "@/avatar/config";
 import { CREW } from "@/avatar/crew";
 import { leanOf, type Lean } from "@/avatar/lean";
-import type { Lens } from "./Captains";
+import type { Lens } from "./ModelCaptain";
 
 export type Seated = { name: string; look: AvatarConfig; lean: Lean; cards: [number, number, number]; chips: number; model: string; lens: Lens };
 

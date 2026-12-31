@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { mood } from "./mood";
+import { answerAt, FAR_LIGHT, flashAt, mood } from "./mood";
 import { FRAGMENT, VERTEX } from "./seaShader";
 
 const STORM = "/assets/table/storm.webp";
@@ -64,21 +64,11 @@ function createSea(canvas: HTMLCanvasElement, storm: HTMLImageElement) {
   };
 }
 
-/** Lightning: a hard flash, a short dark, then a slower echo. */
-function flashAt(elapsed: number, fade: number): number {
-  if (elapsed < 0 || elapsed > fade * 5) return 0;
-  const echo = elapsed > 170 ? 0.7 * Math.exp(-(elapsed - 170) / fade) : 0;
-  return elapsed < 90 ? 1 : echo;
-}
-
-/** Far lightning comes and goes by itself; the one of an all-in is stronger, and lights the whole table. */
-const STRIKE_FADE_MS = 240;
-/** A raise is answered by lightning that lasts as long as its chips fly. */
-const RAISE_FADE_MS = 1_600;
-const DISTANT = { every: 6_400, light: 0.75, fade: 620 };
+/** Far lightning comes and goes by itself. */
+const DISTANT = { every: 6_400, fade: 620 };
 
 /** `onReady` tells that the painted window can give way to the live one. */
-export function Sea({ still, onReady }: { still: boolean; onReady: (isReady: boolean) => void }) {
+export function Sea({ still, isHidden, onReady }: { still: boolean; isHidden: boolean; onReady: (isReady: boolean) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [draw, setDraw] = useState<ReturnType<typeof createSea>>(null);
   useEffect(() => {
@@ -90,14 +80,14 @@ export function Sea({ still, onReady }: { still: boolean; onReady: (isReady: boo
   }, []);
   useEffect(() => {
     const element = canvas.current;
-    if (!element || !draw) return;
+    if (!element || !draw || isHidden) return;
     onReady(true);
     let frame = 0;
     const lost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(frame); setDraw(null); onReady(false); };
     element.addEventListener("webglcontextlost", lost);
     const START_S = 40;
     if (still) {
-      const once = () => draw(START_S, mood.swell, DISTANT.light);
+      const once = () => draw(START_S, mood.swell, FAR_LIGHT);
       once();
       window.addEventListener("resize", once);
       return () => { window.removeEventListener("resize", once); element.removeEventListener("webglcontextlost", lost); };
@@ -120,10 +110,10 @@ export function Sea({ still, onReady }: { still: boolean; onReady: (isReady: boo
       roughness += (mood.swell - roughness) * (1 - Math.exp(-step / EASE_MS));
       seconds += (step / 1000) * (1 + roughness * 0.8);
       element.parentElement?.style.setProperty("--swell", roughness.toFixed(2));
-      draw(seconds, roughness, Math.max(flashAt(now - mood.struckAt, STRIKE_FADE_MS), DISTANT.light * Math.max(flashAt(now - mood.raisedAt, RAISE_FADE_MS), flashAt(now % DISTANT.every, DISTANT.fade))));
+      draw(seconds, roughness, Math.max(answerAt(now), FAR_LIGHT * flashAt(now % DISTANT.every, DISTANT.fade)));
     };
     frame = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(frame); element.removeEventListener("webglcontextlost", lost); };
-  }, [still, onReady, draw]);
+  }, [still, isHidden, onReady, draw]);
   return <canvas ref={canvas} className="live-sea" />;
 }

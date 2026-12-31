@@ -125,7 +125,7 @@
 .creator .row .primary::before { inset: -6px -10px; }
 .creator button:active:not(:disabled) { translate: 0 1px; box-shadow: none; }
 /* Each choice is worn on the same side as on the captain. */
-.option .avatar { transform: scaleX(-1); }
+.option .avatar, .creator-seat.mirrored .avatar { transform: scaleX(-1); }
 
 /* A squarer window leaves more room to the choices. */
 @media (max-aspect-ratio: 3/2) {

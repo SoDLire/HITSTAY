@@ -1,0 +1,143 @@
+import { LEAN_HEIGHT, LEAN_WIDTH, type Lean } from "@/avatar/lean";
+
+/**
+ * Where everything stands around the table, and where the eye sees it. The scene places its objects with it and the
+ * page lays names and numbers over them, before the scene is even loaded: nothing here may import three.js.
+ */
+export type Point = readonly [x: number, y: number, z: number];
+/** The part of the page the table is framed in, in pixels: the scene goes on around it. */
+export type Frame = { x: number; y: number; width: number; height: number; /** The hand and the buttons lie over its lower part. */ isUnderHud: boolean };
+
+type Shape = {
+  /** Half-axes of the table. */
+  a: number; b: number;
+  eye: Point; aim: Point; /** Vertical, in degrees. */ fov: number; /** Narrower than this (width over height), the view opens to keep the captains at both ends. */ ratio: number;
+  captain: { away: number; scale: number };
+  /** `inside`: from the rail to the first row. `room`: width a hand may take. `tilt`: how far a card stands up from the cloth, towards the eye. */
+  cards: { inside: number; scale: number; room: number; tilt: number };
+  plate: { out: number; up: number };
+  deck: Point; die: Point; pot: Point; /** Of these three. */ small: number;
+};
+
+/** The whole screen: your hand lies on the lower left, the decision on the lower right. */
+const WIDE: Shape = {
+  a: 3.8, b: 1.95, eye: [0, 3.7, 6.5], aim: [0, 0.32, -0.6], fov: 38, ratio: 1.77,
+  captain: { away: 0.62, scale: 1.32 }, cards: { inside: 0.5, scale: 0.92, room: 1.15, tilt: 0.36 }, plate: { out: 0.22, up: 0.26 },
+  deck: [-0.92, 0, 0.7], die: [0, 0, 0.7], pot: [0.9, 0, 0.7], small: 0.86,
+};
+/** Above or beside the hand and the buttons: captains sit closer, and everything is larger. */
+const SMALL: Shape = {
+  a: 2.8, b: 1.75, eye: [0, 4.3, 5.6], aim: [0, 0.35, -0.35], fov: 36, ratio: 1.3,
+  captain: { away: 0.5, scale: 1.12 }, cards: { inside: 0.62, scale: 0.92, room: 0.76, tilt: 0.42 }, plate: { out: 0.24, up: 0.38 },
+  deck: [-0.86, 0, 1.1], die: [0, 0, 1.05], pot: [0.8, 0, 1.1], small: 0.74,
+};
+/** Any larger, heads would leave by the top. */
+const GROWN_MAX = 1.3;
+/** A wide frame gets a wide table: captains and names keep the same share of the screen on a short phone. */
+export function shapeOf({ width, height, isUnderHud }: Frame): Shape {
+  const shape = isUnderHud ? WIDE : SMALL;
+  const stretch = Math.max(1, width / height / shape.ratio);
+  // Names keep their size on a short phone: captains grow with the table, or theirs would cover the faces.
+  const scale = shape.captain.scale * (isUnderHud ? 1 : Math.min(stretch, GROWN_MAX));
+  return { ...shape, a: shape.a * stretch, captain: { ...shape.captain, scale } };
+}
+
+/** Hands are turned towards a point this far in front of the table: closer, long ones would run into each other. */
+const READER = 7;
+
+/** From 0, the left end of the table, to 1: the same place for everyone, in playing order. */
+export const seatAt = (index: number, count: number): number => 0.5 + ((index + 0.5) / count - 0.5) * 0.96;
+/** From -1, the left end of the table, to 1. */
+export const sideOf = (index: number, count: number): number => 2 * seatAt(index, count) - 1;
+
+/** Captains sit at equal distances from left to right: both ends of the table are as readable as its middle. */
+const SPREAD = 1.12;
+export type Seat = { chair: Point; plate: Point; hand: Point; /** Which way the cards are turned, around the vertical. */ turn: number };
+
+export function seatsOf({ a, b, captain, cards, plate }: Shape, count: number): Seat[] {
+  return Array.from({ length: count }, (_, i) => {
+    const cos = SPREAD * sideOf(i, count);
+    const sin = -Math.sqrt(1 - cos * cos);
+    const long = Math.hypot(b * cos, a * sin);
+    const from = (distance: number, up: number): Point => [a * cos + (b * cos / long) * distance, up, b * sin + (a * sin / long) * distance];
+    const hand = from(-cards.inside, 0);
+    return { chair: from(captain.away, 0), plate: from(plate.out, plate.up), hand, turn: Math.atan2(-hand[0], READER - hand[2]) };
+  });
+}
+
+/** A printed card, in the units of the scene. */
+export const CARD = { width: 0.44, height: 0.64, thick: 0.012 };
+/** From one card to the next, in card widths: each lies on the margin of the one before, never on its number. */
+const PITCH = 0.82;
+const LIFT = 0.016;
+/** From one row to the next, in card heights: standing up as they do, any closer and the first row would hide the numbers behind it. */
+const ROW = 1.2;
+/** Under this, a second row reads better than smaller cards. */
+const SHRUNK = 0.86;
+
+export type Laid = { at: Point; scale: number };
+
+/** Lays a hand in front of a seat, whatever its length: a second row first, then smaller cards. `front`: the free cloth before it. */
+export function layHand({ cards: { scale, room, tilt } }: Shape, { hand, turn }: Seat, count: number): { cards: Laid[]; front: Point } {
+  const fit = (rows: number) => Math.min(1, room / (((Math.ceil(count / rows) - 1) * PITCH + 1) * CARD.width * scale));
+  const rows = fit(1) >= SHRUNK ? 1 : 2;
+  const size = scale * fit(rows);
+  const inRow = Math.ceil(count / rows);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const [deep, rise] = [Math.cos(tilt) * CARD.height * size, Math.sin(tilt) * CARD.height * size];
+  const place = (across: number, ahead: number, up: number): Point => [hand[0] + across * cos + ahead * sin, up, hand[2] - across * sin + ahead * cos];
+  const cards = Array.from({ length: count }, (_, i): Laid => {
+    const row = Math.floor(i / inRow);
+    const width = Math.min(inRow, count - row * inRow);
+    return { at: place((i % inRow - (width - 1) / 2) * CARD.width * PITCH * size, row * CARD.height * size * ROW, rise / 2 + 0.012 + (i % inRow) * LIFT), scale: size };
+  });
+  return { cards, front: place(0, (rows - 1) * CARD.height * size * ROW + deep * 0.62, 0) };
+}
+
+/** Height of the square every captain is drawn in, and how far it goes below the top of the table. */
+export const BUST = { size: 1.9, below: -0.62 };
+/** Between the eyes, in that square: the drawings all share it. Turned over, they are on the other side of its middle. */
+export const EYES = { x: (0.459 - 0.5) * BUST.size, y: BUST.below + BUST.size * (1 - 0.22) };
+/** The leaning drawings are 1.75 times as wide, as in the painted table: at `REST` both heads have the same size. */
+export const LEAN = { width: BUST.size * 1.75, height: (BUST.size * 1.75 * LEAN_HEIGHT) / LEAN_WIDTH };
+export const REST = 0.88;
+
+/** A place of the leaning drawing (from 0 to 1, across and down), once the captain leans. */
+export function onLeaning({ isMirrored, pose: { head } }: Lean, [x, y]: readonly [number, number], chair: Point, scale: number): Point {
+  return [chair[0] + ((isMirrored ? -EYES.x : EYES.x) + (x - head[0]) * LEAN.width) * scale, chair[1] + (EYES.y - (y - head[1]) * LEAN.height) * scale, chair[2] + 0.3 * scale];
+}
+
+const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+const dot = (p: Point, q: Point): number => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+const cross = (p: Point, q: Point): Point => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+const unit = (p: Point): Point => { const long = Math.hypot(...p); return [p[0] / long, p[1] / long, p[2] / long]; };
+
+/** Half of the vertical angle of view, as a tangent. */
+export const openingOf = ({ fov, ratio }: Shape, { width, height }: Frame): number => Math.tan((fov * Math.PI) / 360) * Math.max(1, (ratio * height) / width);
+
+/** From a place of the scene to the frame, in percent of its width and height. */
+export function projector(shape: Shape, frame: Frame): (point: Point) => readonly [left: number, top: number] {
+  const ahead = unit(minus(shape.aim, shape.eye));
+  const right = unit(cross(ahead, [0, 1, 0]));
+  const up = cross(right, ahead);
+  const opening = openingOf(shape, frame);
+  return (point) => {
+    const to = minus(point, shape.eye);
+    const reach = dot(to, ahead) * opening;
+    return [50 + (50 * dot(to, right) * frame.height) / (reach * frame.width), 50 - (50 * dot(to, up)) / reach];
+  };
+}
+
+/** How high the die stands in its cup, before `Shape.small`. */
+export const DIE_HIGH = 0.85;
+/** Height of a bet as the page writes it: a share of the frame under the hand (globals.css), pixels on a phone. */
+const writtenHeight = ({ height, isUnderHud }: Frame): number => (isUnderHud ? height * 0.026 : 17);
+const BESIDE_DIE = 0.5;
+
+/** Where the bet, then the total, of a hand is written: on the cloth before it, beside the die when it would be read on it. */
+export function writtenAt(shape: Shape, frame: Frame, [x, y, z]: Point): Point {
+  const project = projector(shape, frame);
+  const bottom = project([x, y, z])[1] + (100 * writtenHeight(frame)) / frame.height;
+  const tip = project([shape.die[0], DIE_HIGH * shape.small, shape.die[2]])[1];
+  return Math.abs(x) < 0.1 && bottom > tip ? [BESIDE_DIE, y, z] : [x, y, z];
+}

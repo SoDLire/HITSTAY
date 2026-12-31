@@ -46,11 +46,6 @@ export function dieFaces(radius: number): DieFace[] {
   });
 }
 
-/** Where the seats are: on the far side of the table, in playing order from left to right. */
-export function seatAngles(count: number): number[] {
-  return Array.from({ length: count }, (_, i) => Math.PI + (0.09 + (0.82 * i) / (count - 1)) * Math.PI);
-}
-
 /** A beam cut by hand, longest along x: its edges wander a little, and the ink that follows them too. */
 export function hewnGeometry([length, high, deep]: readonly [number, number, number], seed: number): BufferGeometry {
   const steps = Math.max(2, Math.round(length / 0.45));
@@ -63,4 +58,19 @@ export function hewnGeometry([length, high, deep]: readonly [number, number, num
   }
   box.computeVertexNormals();
   return box;
+}
+
+/** A flat line along a path, turned to the eye. `aside`: how far it runs from the path. Each step takes six indices, in order: part of it can be shown. */
+export function strokeGeometry(path: readonly Vector3[], eye: Vector3, aside: number, thick: number): BufferGeometry {
+  const position: number[] = [], index: number[] = [];
+  path.forEach((point, i) => {
+    const along = path[Math.min(i + 1, path.length - 1)].clone().sub(path[Math.max(i - 1, 0)]);
+    const across = along.cross(eye.clone().sub(point)).normalize();
+    for (const edge of [aside - thick / 2, aside + thick / 2]) position.push(...point.clone().addScaledVector(across, edge).toArray());
+    if (i > 0) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+  });
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
+  geometry.setIndex(index);
+  return geometry;
 }

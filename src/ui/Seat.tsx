@@ -1,23 +1,18 @@
 import type { CSSProperties } from "react";
-import type { Pose } from "@/avatar/crew";
 import { LEAN_HEIGHT, LEAN_WIDTH, leanOf, type Lean } from "@/avatar/lean";
 import { Layers, PirateAvatar } from "@/avatar/PirateAvatar";
 import type { Lang, PublicPlayer, PublicState } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
+import { seatAt } from "@/table3d/layout";
 import { HitCard } from "./HitCard";
-import type { Gesture } from "./motion";
+import { REACHING, type Gesture } from "./motion";
 
-/** Share of the table width used by the seats: the lowest ones, at both ends, need room for their cards. */
-const SPREAD = 0.96;
 /** Outer edge of the painted rail, every thirteenth of its width, in percent of its height (measured by tools/table-art/scene.py). */
 const RAIL = [52.3, 49.1, 47.1, 44.8, 42.9, 41.6, 40.9, 40.6, 40.8, 42, 43.8, 46.4, 49.5, 54.5];
 /** How wide the seats spread over that rail: `.seat` in scene.css uses the same share. */
 const RAIL_SPREAD = 0.944;
 /** A painted degree is a little less on the cards, which lie flatter than the rail. */
 const LEAN = 0.8;
-
-/** From 0, the left end of the table, to 1. */
-const seatAt = (index: number, count: number): number => 0.5 + ((index + 0.5) / count - 0.5) * SPREAD;
 
 function railAt(x: number): number {
   const step = Math.min(RAIL.length - 2, Math.floor(x * (RAIL.length - 1)));
@@ -34,17 +29,14 @@ function place(index: number, count: number): { side: number; style: CSSProperti
   const drop = 1 - Math.sqrt(1 - side ** 2);
   const x = 0.5 + (side * RAIL_SPREAD) / 2;
   const slope = (railAt(x + 0.04) - railAt(x - 0.04)) / 8 / 1.793;
-  const style = { "--x": `${t * 100}%`, "--drop": drop.toFixed(3), "--order": index, "--side": side.toFixed(3), "--lamp": t < 0.5 ? 1 : -1, "--edge": railAt(x).toFixed(2), "--tilt": `${(Math.atan(slope) * (180 / Math.PI) * LEAN).toFixed(1)}deg` } as CSSProperties;
+  const style = { "--x": `${t * 100}%`, "--drop": drop.toFixed(3), "--order": index, "--side": side.toFixed(3), "--away": (-side).toFixed(3), "--lamp": t < 0.5 ? 1 : -1, "--edge": railAt(x).toFixed(2), "--tilt": `${(Math.atan(slope) * (180 / Math.PI) * LEAN).toFixed(1)}deg` } as CSSProperties;
   return { side, style };
 }
 
 /** On a phone, a long hand widens its rows instead of growing down onto the die. */
 const cardsLayout = (count: number) => ({ "--cards": Math.max(count, 4), "--row": count < 5 ? 2 : count < 10 ? 3 : 4 }) as CSSProperties;
 
-/** Chips or a card cross the table: an arm goes with them. Checking, staying or folding only moves the captain. */
-const REACHING: Gesture["act"][] = ["REVEAL", "CALL", "RAISE", "ALL-IN", "HIT"];
-
-const poseStyle = ({ head, hand, say }: Pose) => ({ "--head-x": head[0], "--head-y": head[1], "--hand-x": hand[0], "--hand-y": hand[1], "--say-x": say[0], "--say-y": say[1], "--speaks": say[0] > head[0] ? 1 : -1 }) as CSSProperties;
+const poseStyle = ({ pose: { head, hand }, say }: Lean) => ({ "--head-x": head[0], "--head-y": head[1], "--hand-x": hand[0], "--hand-y": hand[1], "--say-x": say[0], "--say-y": say[1], "--speaks": say[0] > head[0] ? 1 : -1 }) as CSSProperties;
 
 /** The two halves of the leaning captain: the body behind the rail, the arm over it. */
 function Leaning({ lean: { body, arm, armMask, head, headBox } }: { lean: Lean }) {
@@ -53,10 +45,7 @@ function Leaning({ lean: { body, arm, armMask, head, headBox } }: { lean: Lean }
   const headLayers = headBox && <div className="head" style={{ left: `${headBox[0]}%`, top: `${headBox[1]}%`, width: `${headBox[2]}%` }}><Layers layers={head} /></div>;
   return (
     <>
-      <div className="pose body">
-        <Drawing files={body} />
-        {headLayers}
-      </div>
+      <div className="pose body"><div><Drawing files={body} />{headLayers}</div></div>
       <div className="pose arm"><div style={mask}><Drawing files={arm} />{headLayers}</div></div>
       <i className="grip" />
     </>
@@ -69,7 +58,7 @@ function Drawing({ files }: { files: string[] }) {
 }
 
 /** A seat shows what the whole table sees: your private cards stay in the hand below. */
-export function Seat({ lang, view, player, index, isAbsent, isPaid, tied, raisedBy, gesture }: { lang: Lang; view: PublicState; player: PublicPlayer; index: number; isAbsent: boolean; /** False while the pot is on its way to the winners. */ isPaid: boolean; /** Hands with the winning total, told apart by their number of cards. */ tied: PublicPlayer[]; /** What this captain just added to the bet everyone has to answer. */ raisedBy: number | null; /** What this captain just did: they stand forward until the next one acts. */ gesture: Gesture | null }) {
+export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, tied, raisedBy, gesture }: { lang: Lang; view: PublicState; player: PublicPlayer; index: number; /** Where the scene in three dimensions wants its words. */ spots?: CSSProperties; isAbsent: boolean; /** False while the pot is on its way to the winners. */ isPaid: boolean; /** Hands with the winning total, told apart by their number of cards. */ tied: PublicPlayer[]; /** What this captain just added to the bet everyone has to answer. */ raisedBy: number | null; /** What this captain just did: they stand forward until the next one acts. */ gesture: Gesture | null }) {
   const c = COPY[lang];
   const isActive = view.toAct === player.id || (view.phase === "reveal" && !player.revealed && !player.eliminated);
   const isOut = player.folded || player.eliminated;
@@ -85,9 +74,9 @@ export function Seat({ lang, view, player, index, isAbsent, isPaid, tied, raised
   const spot = place(index, view.players.length);
   const lean = leanOf(player.avatar, spot.side);
   const isReaching = gesture !== null && REACHING.includes(gesture.act);
-  const states = { active: isActive, dim: isOut, winner: payout > 0, raiser: raisedBy !== null, acting: gesture !== null, reaching: isReaching };
+  const states = { active: isActive, dim: isOut, winner: payout > 0, raiser: raisedBy !== null, acting: gesture !== null, reaching: isReaching, mirrored: lean.isMirrored };
   return (
-    <article data-seat={player.id} className={["seat", ...Object.entries(states).filter(([, isOn]) => isOn).map(([name]) => name)].join(" ")} style={{ ...spot.style, ...poseStyle(lean.pose) }}>
+    <article data-seat={player.id} className={["seat", ...Object.entries(states).filter(([, isOn]) => isOn).map(([name]) => name)].join(" ")} style={{ ...spot.style, ...poseStyle(lean), ...spots }}>
       <PirateAvatar look={player.avatar} label={player.name} isLit />
       <Leaning lean={lean} />
       {gesture && gesture.act !== "REVEAL" && <Shout key={view.turn} lang={lang} name={player.name} gesture={gesture} />}

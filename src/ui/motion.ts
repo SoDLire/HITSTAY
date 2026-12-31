@@ -87,6 +87,9 @@ export function hasAnyonePaid(before: { players: { id: string; chips: number }[]
 /** What a captain just did, in front of everyone. `amount`: chips added to the bet by a raise, or else chips paid. */
 export type Gesture = { id: string; act: NonNullable<PublicPlayer["badge"]>; amount: number | null };
 
+/** Chips or a card cross the table: an arm goes with them. Checking, staying or folding only moves the captain. */
+export const REACHING: Gesture["act"][] = ["REVEAL", "CALL", "RAISE", "ALL-IN", "HIT"];
+
 /** Online, several moves may arrive together: the last one is shown. Hands are read alone: nobody leans over them at the showdown. */
 export function gestureOf(before: PublicState, now: PublicState): Gesture | null {
   if (before.round !== now.round || now.phase === "showdown" || now.phase === "over") return null;
@@ -133,11 +136,11 @@ export function useLastMove(view: PublicState, lastMove: Move = NO_MOVE): Move {
 }
 
 /** One gesture, read in order: the amount stands out, its chips cross the cloth, the pot grows. Only then does the next captain light up. */
-const BET = { most: 5, first: 230, step: 40, duration: 430 } as const;
+export const BET = { most: 5, first: 230, step: 40, duration: 430 } as const;
 export const CHIPS_LAND_MS = 580;
 export const HANDOFF_MS = 760;
 /** A payment takes its time. */
-const PAYMENT = { most: 7, first: 0, step: 55, duration: 640 } as const;
+export const PAYMENT = { most: 7, first: 0, step: 55, duration: 640 } as const;
 const PROPS = ".token, .wave";
 
 /** Where an element stands in the stage. */
@@ -201,6 +204,20 @@ function throwChips(stage: HTMLElement, from: Element, to: Element, amount: numb
 /** The round starts under our eyes: nobody has shown a card yet. */
 export const isFresh = (view: PublicState): boolean => view.phase === "reveal" && !view.players.some((p) => p.revealed);
 
+/** Chips that change hands: from a captain to the pot or, for a payment, from the pot to a winner. */
+export type Flight = { id: string; amount: number; isPayment: boolean };
+
+export function flightsOf(before: PublicState | null, now: PublicState): Flight[] {
+  // Pass and play: whoever sits down after the first reveal finds the antes already in the pot.
+  if (before ? before.turn === now.turn : !isFresh(now)) return [];
+  const isNewRound = before?.round !== now.round;
+  return now.players.flatMap(({ id, committed }) => {
+    const paid = committed - (isNewRound ? 0 : before?.players.find((p) => p.id === id)?.committed ?? 0);
+    const won = now.phase === "showdown" && before?.phase !== "showdown" ? now.lastPayouts[id] ?? 0 : 0;
+    return [{ id, amount: paid, isPayment: false }, { id, amount: won, isPayment: true }].filter(({ amount }) => amount > 0);
+  });
+}
+
 /** Every chip that changes hands crosses the table: from a captain to the pot, then from the pot to the winners. */
 export function useChipFlights(stage: RefObject<HTMLElement | null>, view: PublicState, still: boolean) {
   const previous = useRef<PublicState | null>(null);
@@ -211,9 +228,9 @@ export function useChipFlights(stage: RefObject<HTMLElement | null>, view: Publi
     // The front stack of the pot; its number when no chip is drawn yet, or when the screen is too small for them.
     const stack = root?.querySelector(".chip-pile > g:last-child");
     const pot = stack?.getClientRects().length ? stack : root?.querySelector(".pot strong");
-    if (!root || !pot || before?.turn === view.turn || isStill(root)) return;
-    // Pass and play: whoever sits down after the first reveal finds the antes already in the pot.
-    if (!before && !isFresh(view)) return;
+    const flights = flightsOf(before, view);
+    // In three dimensions, the scene throws its own chips.
+    if (!root || !pot || isStill(root) || root.closest(".deep")) return;
     const chipsOf = (id: string) => root.querySelector(`[data-seat="${id}"] .chips`);
     /** Chips leave the open hand of the captain, or else what is written on the cloth in front of them. */
     const stakeOf = (id: string) => root.querySelector(`[data-seat="${id}"].reaching .grip`) ?? root.querySelector(`[data-seat="${id}"] .stake`) ?? chipsOf(id);
@@ -223,14 +240,11 @@ export function useChipFlights(stage: RefObject<HTMLElement | null>, view: Publi
     const raiser = raiserOf(before, view);
     const start = raiser && stakeOf(raiser.id);
     if (start) pourInk(root, start, pot, false, BET.first - 40);
-    for (const player of view.players) {
-      const paid = player.committed - (isNewRound ? 0 : before?.players.find((p) => p.id === player.id)?.committed ?? 0);
-      const stake = stakeOf(player.id);
-      if (paid > 0 && stake) throwChips(root, stake, pot, paid, BET);
-      const won = view.phase === "showdown" && before?.phase !== "showdown" ? view.lastPayouts[player.id] ?? 0 : 0;
-      const seat = chipsOf(player.id);
-      if (won <= 0 || !seat) continue;
-      throwChips(root, pot, seat, won, PAYMENT, payTimeOf(view));
+    for (const { id, amount, isPayment } of flights) {
+      const seat = isPayment ? chipsOf(id) : stakeOf(id);
+      if (!seat) continue;
+      if (!isPayment) { throwChips(root, seat, pot, amount, BET); continue; }
+      throwChips(root, pot, seat, amount, PAYMENT, payTimeOf(view));
       pourInk(root, pot, seat, true, payTimeOf(view));
     }
   }, [stage, view]);

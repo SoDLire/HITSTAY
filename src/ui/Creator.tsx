@@ -20,17 +20,17 @@ const SWATCHES: Record<string, string> = {
   "outfitColor.indigo": "#2c426c", "outfitColor.vermilion": "#8f2a26", "outfitColor.carbon": "#33363d", "outfitColor.ivory": "#d9ceb0", "outfitColor.teal": "#23656a",
 };
 
-type Props = { lang: Lang; look: AvatarConfig; name: string; /** What the captain is called without a name. */ placeholder: string; onLook: (look: AvatarConfig) => void; onName: (name: string) => void; onDone: () => void };
+type Props = { lang: Lang; look: AvatarConfig; name: string; /** What the captain is called without a name. */ placeholder: string; /** They sit on the left of the table: turned over, to face it. */ isMirrored: boolean; onLook: (look: AvatarConfig) => void; onName: (name: string) => void; onDone: () => void };
 
 /** Everything but the captain itself: "Hero" keeps it where the menu shows it. */
-export function Creator({ lang, look, name, placeholder, onLook, onName, onDone }: Props) {
+export function Creator({ lang, look, name, placeholder, isMirrored, onLook, onName, onDone }: Props) {
   const c = COPY[lang];
   const labels = AVATAR_LABELS[lang];
   const [tab, setTab] = useState(TABS[0]);
 
   return (
     <main className="creator">
-      <div className="creator-seat"><PirateAvatar look={look} label="" /><span>{c.atTable}</span></div>
+      <div className={isMirrored ? "creator-seat mirrored" : "creator-seat"}><PirateAvatar look={look} label="" /><span>{c.atTable}</span></div>
       <section className="creator-panel">
         <label className="field">{c.name}<input value={name} maxLength={18} placeholder={placeholder} onChange={(event) => onName(event.target.value)} /></label>
         <div className="tabs" role="tablist">

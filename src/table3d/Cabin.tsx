@@ -1,12 +1,14 @@
-import { useFrame, useThree } from "@react-three/fiber";
-import { use, useEffect, useMemo, useRef } from "react";
+import { use, useMemo, useRef } from "react";
 import { MathUtils, type Group, type ShaderMaterial } from "three";
+import { answerAt, mood } from "@/ui/mood";
 import { Cel } from "./Cel";
 import { Barrel, Coil, Crate, Dust, Lantern, Moonlight, Rope } from "./Decor";
 import { Ink } from "./Ink";
 import { hewnGeometry } from "./shapes";
 import { STAGE } from "./stage";
 import { planksTexture, stormTexture, woodTexture } from "./textures";
+import { useDisposal } from "./useDisposal";
+import { useMotion } from "./useMotion";
 
 type Point = [number, number, number];
 type Box = { at: Point; size: Point; tilt?: number };
@@ -46,6 +48,7 @@ function Beam({ at, size, tilt = 0 }: Box) {
     own.needsUpdate = true;
     return [hewnGeometry([length, high, deep], at[0] + at[1]), own];
   }, [at, size, long, wood]);
+  useDisposal(geometry);
   return (
     <mesh geometry={geometry} position={at} rotation={long === 0 ? [0, 0, tilt] : long === 1 ? [0, 0, Math.PI / 2 + tilt] : [0, Math.PI / 2, 0]}>
       <Cel map={map} />
@@ -74,7 +77,7 @@ const SEA_FRAGMENT = /* glsl */ `
     at.x += sea * sin(at.y * 70.0 + uTime * 1.3) * 0.0011;
     at.y += sea * (sin(vUv.x * 85.0 + uTime * 0.9) * 0.006 + sin(vUv.x * 37.0 - uTime * 0.6) * 0.008);
     float strike = step(0.2, uFlash);
-    vec3 colour = mix(texture2D(uCalm, at).rgb * 0.8, texture2D(uBolt, at).rgb * (1.0 + 0.5 * uFlash), strike);
+    vec3 colour = mix(texture2D(uCalm, at).rgb * 0.42, texture2D(uBolt, at).rgb * (1.0 + 0.5 * uFlash), strike);
     colour += vec3(0.05, 0.09, 0.16) * uFlash;
     float drops = rain(vUv * vec2(210.0, 26.0), 1.0) * 0.5 + rain(vUv * vec2(130.0, 17.0), 5.0) * 0.8;
     colour = mix(colour, vec3(0.42, 0.62, 0.86), min(1.0, drops) * 0.42);
@@ -91,23 +94,22 @@ function strike(time: number): number {
   return t < 0.14 ? MathUtils.lerp(0.4, 0.7, t / 0.14) : t < 0.24 ? 0.25 : Math.max(0, 1 - (t - 0.24) / 0.66);
 }
 
-function Sea() {
-  // A phone looks from higher up: the moon comes down to stay in the windows.
-  const height = useThree(({ size }) => (size.width < size.height ? -1.1 : 1));
+/** `height`: seen from higher up, the moon has to come down to stay in the windows. */
+function Sea({ height }: { height: number }) {
   const [calm, bolt] = [use(stormTexture(false)), use(stormTexture(true))];
   const root = useRef<Group>(null);
   const water = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(() => ({ uCalm: { value: calm }, uBolt: { value: bolt }, uTime: { value: 0 }, uFlash: { value: 0 } }), [calm, bolt]);
-  const isCalm = useRef(false);
-  useEffect(() => { isCalm.current = matchMedia("(prefers-reduced-motion: reduce)").matches; }, []);
-  useFrame(({ clock }) => {
+  const swell = useRef(0);
+  useMotion((t, delta) => {
     if (!root.current || !water.current) return;
-    const t = clock.elapsedTime;
-    STAGE.uFlash.value = isCalm.current ? 0 : strike(t);
+    swell.current = MathUtils.damp(swell.current, mood.swell, 0.5, delta);
+    // Far lightning comes by itself; a raise and an all-in are answered at once.
+    STAGE.uFlash.value = t === 0 ? 0 : Math.max(strike(t), answerAt(performance.now()));
     water.current.uniforms.uTime.value = t;
     water.current.uniforms.uFlash.value = STAGE.uFlash.value;
-    root.current.rotation.z = Math.sin(t * 0.45) * 0.018;
-    root.current.position.y = height + Math.sin(t * 0.6) * 0.07;
+    root.current.rotation.z = Math.sin(t * 0.45) * (0.014 + swell.current * 0.03);
+    root.current.position.y = height + Math.sin(t * 0.6) * (0.06 + swell.current * 0.12);
   });
   return (
     <group ref={root} position={[1.35, height, -8]}>
@@ -117,9 +119,9 @@ function Sea() {
 }
 
 /** A real room: its windows, posts and beams slide over the storm when the camera moves. */
-export function Cabin() {
+export function Cabin({ sea = 1 }: { sea?: number }) {
   const planks = use(planksTexture("#452a2a"));
-  const [floor, wall] = useMemo(() => [[5, 3, Math.PI / 2], [2.4, 1, Math.PI / 2]].map(([x, y, turn]) => {
+  const [floor, wall] = useMemo(() => [[5, 4, Math.PI / 2], [2.4, 1, Math.PI / 2]].map(([x, y, turn]) => {
     const map = planks.clone();
     map.repeat.set(x, y);
     map.rotation = turn;
@@ -128,9 +130,9 @@ export function Cabin() {
   }), [planks]);
   return (
     <group>
-      <Sea />
+      <Sea height={sea} />
       <Moonlight from={BACK + 0.3} bays={BAYS} />
-      <mesh position={[0, -2.3, -1]} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[18, 12]} /><Cel map={floor} /></mesh>
+      <mesh position={[0, -2.3, 1]} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[18, 16]} /><Cel map={floor} /></mesh>
       <mesh position={[0, -0.9, BACK]}><planeGeometry args={[14, 3]} /><Cel map={wall} /></mesh>
       {[-1, 1].map((side) => <mesh key={side} position={[side * 6.9, 1, -0.5]} rotation-y={(-side * Math.PI) / 2}><planeGeometry args={[12, 7]} /><Cel map={wall} /></mesh>)}
       {/* What is above the windows and the beams stays in the dark. */}

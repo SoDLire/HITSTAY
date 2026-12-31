@@ -6,6 +6,22 @@ import type { PublicState } from "@/hitstay/types";
  */
 export const mood = { swell: 0, struckAt: Number.NEGATIVE_INFINITY, raisedAt: Number.NEGATIVE_INFINITY };
 
+/** Lightning: a hard flash, a short dark, then a slower echo. */
+export function flashAt(elapsed: number, fade: number): number {
+  if (elapsed < 0 || elapsed > fade * 5) return 0;
+  const echo = elapsed > 170 ? 0.7 * Math.exp(-(elapsed - 170) / fade) : 0;
+  return elapsed < 90 ? 1 : echo;
+}
+
+const STRIKE_FADE_MS = 240;
+/** A raise is answered by lightning that lasts as long as its chips fly. */
+const RAISE_FADE_MS = 1_600;
+/** Far away, lightning is weaker than the one of an all-in, which lights the whole table. */
+export const FAR_LIGHT = 0.75;
+
+/** What the last bets still draw in the sky, from 0 to 1. */
+export const answerAt = (now: number): number => Math.max(flashAt(now - mood.struckAt, STRIKE_FADE_MS), FAR_LIGHT * flashAt(now - mood.raisedAt, RAISE_FADE_MS));
+
 const CALM_SEA = 0.12;
 
 /** The more chips are at stake, the rougher the sea. Only uses what every captain can read on the table. */

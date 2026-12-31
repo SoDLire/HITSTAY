@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PirateAvatar } from "@/avatar/PirateAvatar";
 import { COPY } from "@/i18n/hitstay";
+import { shown } from "@/table3d/link";
 import { End } from "./End";
 import { History } from "./Drawer";
 import type { Profile } from "./storage";
@@ -18,6 +19,10 @@ export function OnlineRoom({ profile }: { profile: Profile }) {
   const me = { name: name || c.captain, avatar: look };
   const notice = isLost ? c.lost : error ? c.errors[error] ?? c.errors.unavailable : null;
   const alert = notice && <p className="notice" role="alert">{notice}</p>;
+
+  // The table that was just left does not stay behind the menu.
+  const isPlaying = Boolean(session && room?.game);
+  useEffect(() => { if (!isPlaying) shown.set(null); }, [isPlaying]);
 
   if (!session) {
     return (

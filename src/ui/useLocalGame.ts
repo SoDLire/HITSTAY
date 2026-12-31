@@ -21,6 +21,12 @@ const BOTS = [
   { name: "Renji", avatar: CREW.renji.look },
 ];
 
+/** Who sits where. Alone, the crew takes the other seats. `captains`: the people who play. */
+export function lineUp(mode: LocalMode, count: number, captains: Captain[]) {
+  const people = captains.map(({ name, look }) => ({ name, avatar: look, isBot: false }));
+  return (mode === "solo" ? [people[0], ...BOTS.map((bot) => ({ ...bot, isBot: true }))] : people).slice(0, count);
+}
+
 /** Whoever the table is waiting for: the next captain to reveal, or the one whose turn it is. */
 function awaitedId(game: GameState, botsOnly: boolean): string | null {
   const isAwaited = (id: string) => !botsOnly || game.players.some((p) => p.id === id && p.isBot);
@@ -56,11 +62,8 @@ export function useLocalGame() {
   const awaited = game && mode === "local" ? awaitedId(game, false) : null;
   const passTo = awaited && awaited !== seated ? game!.players.find((p) => p.id === awaited)! : null;
 
-  /** `captains`: the people who play. Alone, the crew takes the other seats. */
   function start(nextMode: LocalMode, count: number, captains: Captain[], nextLevel: Level) {
-    const people = captains.map(({ name, look }) => ({ name, avatar: look, isBot: false }));
-    const bots = BOTS.map((bot) => ({ ...bot, isBot: true }));
-    const seats = (nextMode === "solo" ? [people[0], ...bots] : people).slice(0, count).map((seat, i) => ({ id: `p${i}`, ...seat }));
+    const seats = lineUp(nextMode, count, captains).map((seat, i) => ({ id: `p${i}`, ...seat }));
     setMode(nextMode);
     setLevel(nextLevel);
     setSeated(nextMode === "solo" ? "p0" : "");

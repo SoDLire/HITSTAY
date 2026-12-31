@@ -31,6 +31,8 @@ Demande de Sofiaan, 31 décembre 2026 : pendant la personnalisation, le pirate g
 
 Visages, 31 décembre 2026, **à valider** : un visage est toujours une tête entière tirée d'un seul dessin (crâne, oreille, mâchoire et traits), jamais des traits posés dans le contour d'un autre. L'éditeur parle la même langue que le menu : bleu nuit, laiton, et le rouge du pinceau pour l'onglet choisi et « Valider ».
 
+Table 3D, 31 décembre 2026, **à valider** (proposition pour se rapprocher de l'image de référence) : tapis bleu nuit avec des vagues au pinceau, plus claires que le tissu mais jamais autant que les cartes ; un filet or mince au lieu de la large bande jaune ; bois brun foncé, poli par endroits ; laiton terni. La mer et les fenêtres sont sombres, les coins de l'image aussi : l'œil va à la table. La lumière des lanternes se fond dans la pièce, sans disque visible, et pose un trait chaud dans le dos des pirates. Un jeton lancé laisse deux traits d'encre clairs.
+
 Mouvement, 31 décembre 2026, **à valider** : deux courbes pour tout le jeu, l'une qui se pose (`--settle`), l'autre qui rebondit (`--spring`). D'un dessin à l'autre, le relais se fait tête sur tête, sans fondu entre deux corps.
 
 ## Références à ajouter au dépôt (images originales communiquées par Sofiaan)

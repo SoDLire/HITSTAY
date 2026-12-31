@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { covers, useCell } from "@/table3d/link";
 import { useStill } from "./motion";
 import { Sea } from "./Sea";
 
@@ -28,12 +29,13 @@ function usePlanes(isDrawn: boolean): boolean {
 /** The cabin behind every screen: a live sea, lanterns that swing with the ship. Pure decoration. */
 export function Ambience({ calm }: { calm: boolean }) {
   const still = useStill(calm);
+  const isCovered = useCell(covers);
   const [isDrawn, setIsDrawn] = useState(false);
   const isLive = usePlanes(isDrawn);
   return (
-    <div className={isLive ? "ambience live" : "ambience"} aria-hidden="true">
+    <div className={isLive ? "ambience live" : "ambience"} hidden={isCovered} aria-hidden="true">
       <div className="cabin">
-        <Sea still={still} onReady={setIsDrawn} />
+        <Sea still={still} isHidden={isCovered} onReady={setIsDrawn} />
         <div className="room">
           {isLive && LANTERNS.map(({ id, left, top, width }) => (
             <span key={id} className="lantern" style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${width * LONG * SHAPE}%`, animationDelay: `${-id * 1.9}s` }}><i style={{ animationDelay: `${-id * 1.3}s` }} /></span>

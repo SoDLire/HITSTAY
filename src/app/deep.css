@@ -1,0 +1,44 @@
+/* The table in three dimensions. The scene draws the objects; the page keeps every word, number and button, laid where the scene says (useTable3d.ts). */
+.world { position: absolute; inset: 0; z-index: -1; opacity: 0; visibility: hidden; pointer-events: none; background: #05080d; }
+.world.on { opacity: 1; visibility: visible; transition: opacity 0.3s; }
+.calm .world.on { transition: none; }
+/* The room sinks into the dark at its corners: the eye goes to the table, and the words laid over them stay readable. */
+.world::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 74% 82% at 50% 46%, #0000 62%, #03060ca6 100%); }
+
+/* What the scene draws in its place. Cards, deck and die stay for screen readers. */
+.deep .stage::before, .deep .stage::after, .deep .felt, .deep .pose, .deep .grip, .deep .seat::before, .deep .chip-pile, .deep .die canvas, .deep .die::before { display: none; }
+.deep .seat > .avatar, .deep .mini, .deep .pile .hit-card, .deep .die strong { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; animation: none; pointer-events: none; }
+
+/* Thrown just before the scene takes over: it throws its own. */
+.deep .token, .deep .wave { display: none; }
+
+.deep .round { width: auto; }
+.deep .seat, .deep .centre { inset: 0; width: auto; height: auto; translate: none; }
+.deep .spot { display: contents; }
+.deep .plate { position: absolute; z-index: 12; left: var(--plate-x); top: var(--plate-y); translate: -50% -50%; }
+.deep .seat.active .plate { z-index: 13; }
+.deep .stake, .deep .total { position: absolute; z-index: 12; left: var(--front-x); top: var(--front-y); translate: -50% 0; white-space: nowrap; }
+
+.deep .centre { display: block; pointer-events: none; }
+.deep .centre > .pile, .deep .centre > .die, .deep .centre > .pot { position: absolute; display: block; }
+.deep .centre > .pile { left: var(--deck-x); top: var(--deck-y); }
+.deep .centre > .die { left: var(--die-x); top: var(--die-y); }
+.deep .centre > .pot { left: var(--pot-x); top: var(--pot-y); }
+.deep .pile > small, .deep .die > small, .deep .pot .amount { position: absolute; left: 0; top: 0; bottom: auto; translate: -50% 0; margin: 0; white-space: nowrap; }
+
+@media (min-width: 861px) and (min-height: 501px) {
+  /* Written over the lantern: on the same dark as the round buttons beside them. */
+  .deep .status .link, .deep .status time { padding-inline: 10px; background: #0a0f17d9; border-radius: 99px; }
+  .deep .pile > small, .deep .die > small { margin-top: calc(var(--u) * 2); }
+  .deep .pot .amount { margin-top: calc(var(--u) * 1.2); }
+  .deep .shout { --s: calc(var(--u) * 15); z-index: 14; left: var(--say-at-x); top: 12%; translate: -50% -50%; font-size: calc(var(--u) * 1.55); }
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .deep.settled .centre { visibility: visible; }
+  /* Six names side by side: each keeps to its own share of the screen. */
+  .deep .plate { width: calc(100% / 7); min-width: 48px; max-width: 92px; padding: 0 1px 1px; font-size: 12px; }
+  .deep .plate .chips { font-size: 14px; }
+  .deep .pile > small, .deep .die > small { margin-top: 16px; }
+  .deep .pot .amount { margin-top: 12px; justify-items: center; }
+  .deep .pot small { max-width: none; }
+}

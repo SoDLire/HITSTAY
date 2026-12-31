@@ -1,12 +1,13 @@
 import { RoundedBox } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
 import { use, useMemo, useRef } from "react";
 import { AdditiveBlending, CatmullRomCurve3, Float32BufferAttribute, PlaneGeometry, Vector2, Vector3, type Group, type Points } from "three";
+import { mood } from "@/ui/mood";
 import { Cel } from "./Cel";
 import { Ink } from "./Ink";
 import { BRASS, type Place } from "./Props";
 import { STAGE } from "./stage";
 import { haloTexture, INK, paperTexture, planksTexture, ropeTexture } from "./textures";
+import { useMotion } from "./useMotion";
 
 type Point = [number, number, number];
 const profile = (points: [number, number][]) => points.map(([x, y]) => new Vector2(x, y));
@@ -19,10 +20,11 @@ export function Lantern({ index, position, phase, scale = 1 }: { index: 0 | 1; p
   const halo = use(haloTexture());
   const root = useRef<Group>(null);
   const flame = useRef<Group>(null);
-  useFrame(({ clock }) => {
+  useMotion((time) => {
     if (!root.current || !flame.current) return;
-    const t = clock.elapsedTime + phase;
-    root.current.rotation.set(Math.sin(t * 0.7) * 0.05, 0, Math.sin(t * 0.9) * 0.09);
+    const t = time + phase;
+    const swing = 1 + mood.swell * 1.6;
+    root.current.rotation.set(Math.sin(t * 0.7) * 0.05 * swing, 0, Math.sin(t * 0.9) * 0.09 * swing);
     flame.current.scale.setScalar(1 + Math.sin(t * 7) * 0.012 + Math.sin(t * 11.3) * 0.012);
     flame.current.getWorldPosition(STAGE.uGlows.value[index]);
   });
@@ -102,8 +104,7 @@ const FLAME = profile([[0, -0.06], [0.035, -0.03], [0.042, 0.01], [0.022, 0.07],
 export function Candle(place: Place) {
   const halo = use(haloTexture());
   const flame = useRef<Group>(null);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+  useMotion((t) => {
     flame.current?.scale.set(1 + Math.sin(t * 13) * 0.07, 1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 17) * 0.05, 1);
   });
   return (
@@ -133,8 +134,7 @@ const MOTES = new Float32Array(Array.from({ length: 80 }, (_, i) => [Math.sin(i 
 
 export function Dust() {
   const cloud = useRef<Points>(null);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+  useMotion((t) => {
     cloud.current?.position.set(Math.sin(t * 0.11) * 0.5, Math.sin(t * 0.17) * 0.25, Math.cos(t * 0.09) * 0.4);
   });
   return <points ref={cloud}><bufferGeometry><bufferAttribute attach="attributes-position" args={[MOTES, 3]} /></bufferGeometry><pointsMaterial color="#ffcf8a" size={0.022} transparent opacity={0.55} depthWrite={false} /></points>;

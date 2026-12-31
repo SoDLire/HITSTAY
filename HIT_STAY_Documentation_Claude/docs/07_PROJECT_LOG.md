@@ -423,3 +423,69 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Non testé : vrai téléphone, ordinateur sans carte graphique, Safari et Firefox.
 - Images et film : `presentation/essai-3d/`. Poussé sur `essai/table-3d` à la demande de Sofiaan.
 - Prochaine action concrète : Sofiaan choisit entre ses pirates dessinés et les pirates en 3D, puis on branche la scène sur le vrai jeu.
+
+## 31 décembre 2026 — La table 3D branchée sur le vrai jeu (même branche)
+
+- **Demandé par Sofiaan** : « Pousse et passe à la suite de l'amélioration ». L'essai a été poussé (`5828322`), puis la scène a été branchée sur le jeu. Les pirates gardés sont les **dessinés** : c'est déduit de sa réponse à cette proposition, il ne l'a pas validé mot pour mot. Le style cel-shading reste aussi à valider en jeu.
+- État initial : `5828322`. Règles, moteur et serveur : non touchés. Aucune référence écrasée, aucun téléchargement en plus.
+
+| Sujet | Fait |
+|---|---|
+| Table | La cabine, la mer, la table, les cartes, le dé, les jetons et les capitaines sont dessinés en 3D sous l'écran de jeu. Les mots, les chiffres et les boutons restent ceux d'avant |
+| Capitaines | Les portraits et les poses penchées du jeu, avec la personnalisation du joueur. Caméra fixe. Chaque bras tend vers le centre : Suzu, à six, prend une pose habillée à son image, car son dessin sortait de l'écran à droite |
+| Modes | Seul, en passant l'appareil et en ligne |
+| Secours | Sans WebGL, si la carte graphique lâche ou si l'appareil est trop lent (moins de 15 images par seconde), la table peinte reprend. Le passage de l'une à l'autre se fait entre deux manches, sauf panne |
+| Finesse | Si l'appareil peine, l'image devient un peu moins fine, seulement tant que cela aide |
+| Attente | La scène se prépare dès le menu. « S'asseoir » attend 6 secondes au plus, puis la partie commence sur la table peinte |
+| Effets coupés | La scène est immobile et n'est redessinée que quand quelque chose change |
+
+- Fichiers : `src/table3d/` (nouveau, dont une partie vient de l'essai), `src/essai3d/`, `src/app/{deep.css,layout.tsx}`, `src/ui/{HitStayApp,Table,Seat,Centre,Die,OnlineRoom,Ambience,Sea}.tsx`, `src/ui/{motion,mood,useLocalGame}.ts`, `src/avatar/lean.ts`, `src/i18n/hitstay.ts`, `README.md`.
+- Relecture par un second agent : neuf défauts. Les principaux : scène figée sur le mauvais joueur avec les effets coupés, première manche peinte quand on passe l'appareil, joueur entraîné dans une partie après « Retour », ancienne table visible après avoir quitté une salle. Huit sont corrigés. Le neuvième, la mémoire graphique, l'est pour les dessins et les formes ; les matières des capitaines sont gardées exprès, sinon l'image se figerait au capitaine suivant.
+- Trouvé ensuite en jouant : à 3 ou 5 joueurs, la mise du capitaine du milieu s'écrivait sur le dé. Corrigé, avec un test.
+- Seuls le tri des dessins en mémoire, la place de la mise et le sens des bras ont un test automatique. Les autres corrections ont été vérifiées dans Chrome avec des scripts qui ne sont pas dans le dépôt.
+- Commandes : `tsc --noEmit`, `eslint src`, `vitest run` (261 tests sur 261) et `next build` : réussis.
+- Observé dans Chrome, version compilée :
+  - Parties jouées sans erreur, sur la version finale sauf mention : à 3 et 5 sur PC, à 3 sur petit téléphone simulé (375×667). Juste avant la dernière correction (place de la mise) : à 6 sur PC, à 4 et 6 en format téléphone, dont une avec trois tapis et un pot partagé.
+  - Un arrêt de la page (« Target crashed ») vu une fois sur petit téléphone simulé, dans un test coupé à 28 secondes. Quatre parties rejouées ensuite dans le même format : aucun arrêt. La coupure du test est l'explication probable, pas prouvée.
+  - En ligne, deux navigateurs (PC et format téléphone) jusqu'à l'abattage. Les 48 messages reçus ont tous été contrôlés : avant l'abattage, aucun ne contient une carte cachée de l'adversaire. Un test vérifie aussi que la scène ne reçoit aucune carte cachée, pas même celles du joueur local.
+  - Attente après « S'asseoir », mesurée avant les corrections de la relecture : environ 0,5 s sur PC ; 1,3 s en format téléphone, processeur ralenti quatre fois.
+  - Cadence, mesurée au même moment sur une RTX 3080, un autre jeu ouvert en même temps : environ 160 images par seconde sur PC ; environ 30 en format téléphone, processeur ralenti quatre fois, mais avec cette même carte graphique.
+- Limites :
+  - Au chargement du menu, la page se fige 0,3 à 1 seconde quand la mer animée ouvre WebGL. C'était déjà le cas : même durée sur la version du port 3000 (cinq mesures en tout). Sur un PC très chargé, cette ouverture a pris une fois 23 secondes. La table 3D ajoute, pendant que le menu est affiché, deux ou trois à-coups de 0,2 à 0,4 seconde.
+  - Une main très longue (une dizaine de cartes ou plus) est serrée en bas de l'écran sur téléphone : déjà le cas avant.
+  - Sur téléphone, le total du capitaine du milieu peut frôler le dé. Au début d'une manche, le chiffre du pot reste environ une seconde sur l'ancien montant.
+- Non testé : vrai téléphone, Safari, Firefox, ordinateur sans carte graphique (WebGL seulement coupé dans Chrome), pots secondaires vus en 3D.
+- Images et films : `presentation/table-3d/`.
+- **À valider par Sofiaan** : le style 3D en jeu ; les pirates dessinés plutôt qu'en volume ; à six joueurs, la pose de mise de Suzu, qui n'est plus son dessin d'origine en 3D (la table peinte le garde).
+- Commit : « feat: table 3D dans le vrai jeu, pirates de gauche tournés vers la table », sur `essai/table-3d`, demandé par Sofiaan (« Oui »). `main` non touchée.
+- Prochaine action concrète : Sofiaan joue une partie, puis valide ou corrige le style 3D en jeu.
+
+## 31 décembre 2026 — Pirates de gauche retournés et table plus proche de la référence (même branche)
+
+- **Demandé par Sofiaan** : « Faudrait que les personnages à gauche soit dans le sens inverse ! Et faut passer à la suite graphiques ». Le premier point est fait comme demandé. Le contenu du second est **une proposition**, choisie en comparant le jeu à son image de référence (`presentation/personnages-en-action/reference.jpg`).
+- État initial : le travail de la section précédente, pas encore commité. Règles, moteur et serveur : non touchés. Aucun nouvel asset, aucun téléchargement.
+
+| Sujet | Fait |
+|---|---|
+| Sens des pirates | Un capitaine assis à gauche est retourné en entier : au repos, penché, sur la table 3D, sur la table peinte et dans la vignette « À la table » de l'éditeur. La place du milieu (3 ou 5 joueurs) garde le sens du dessin |
+| Dessins penchés | Un seul sens de dessin, retourné à gauche. Mori et Renji gardent le leur ; Kaito, Akane, Genzo et Suzu prennent le dessin commun habillé à leur image |
+| Tapis | Bleu nuit, vagues au pinceau, filet or mince |
+| Bois et laiton | Bois brun foncé poli par endroits, laiton terni |
+| Lumière | Mer et coins de l'image assombris, halo des lanternes sans disque visible, trait chaud dans le dos des pirates (éteint quand ils sont couchés) |
+| Jetons lancés | Deux traits d'encre derrière chaque jeton |
+
+- Fichiers : `src/avatar/{lean,crew}.ts`, `src/table3d/{Captains,Game,Props,Cabin}.tsx`, `src/table3d/{layout,shapes,stage,textures}.ts`, `src/ui/{Seat,Creator,HitStayApp}.tsx`, `src/app/{scene,home,deep}.css`, tests `lean`, `layout` et `shapes`, docs 03, 04 et 07.
+- Relecture par un second agent : aucun défaut grave. Corrigés : trait de lumière resté orange sur un capitaine couché, trait plus épais quand le pirate se penche, reflet du bois qui pouvait être coupé au raccord, deux tests manquants. Gardé : la traînée d'un jeton est recalculée à chaque changement de la table ; c'est peu de points et rien ne s'accumule en mémoire.
+- Commandes : `tsc --noEmit`, `eslint src`, `vitest run` (268 tests sur 268) et `next build` : réussis.
+- Observé dans Chrome, version compilée finale, sans erreur : parties à 6 sur PC et à 4 en format téléphone ; en ligne, deux navigateurs jusqu'à l'abattage, 48 messages contrôlés, aucune carte cachée de l'adversaire avant l'abattage ; effets coupés, l'image se redessine à chaque changement de joueur ; place du milieu à 3 et 5, en 3D et sur la table peinte ; petit téléphone simulé (375×667) à 3 ; table peinte à 6, sur PC et en format téléphone ; page d'essai ; vignette de l'éditeur pour les places 1, 3, 4 et 6 en se passant l'appareil ; pirate personnalisé à cache-œil assis à gauche.
+- Cadence, mesurée juste avant les corrections de la relecture, à 6, sur une RTX 3080 : 127 images par seconde sur PC ; 63 en format téléphone, processeur ralenti quatre fois, mais avec cette même carte graphique. La méthode de mesure n'est pas celle de la section précédente : l'effet de ce travail sur la fluidité n'est pas mesuré.
+- Limites :
+  - En format téléphone, les étiquettes de nom couvrent encore le bas des visages, et les boutons gardent l'ancien style. C'était déjà le cas avant.
+  - Quand un capitaine se penche, sa main cache un moment son voisin.
+  - Ouvert depuis le menu, l'éditeur montre toujours le pirate comme s'il était assis à gauche. En ligne, le joueur peut être assis à droite : il n'est alors pas retourné à la table.
+  - Les dessins penchés d'origine de Kaito, Akane, Genzo et Suzu, et les dessins communs bras à droite, ne servent plus au jeu. Ils restent dans le dépôt (64 fichiers, 5,5 Mo).
+- Non testé : vrai téléphone, Safari, Firefox.
+- Images et films refaits : `presentation/table-3d/`.
+- **À valider par Sofiaan** : le nouveau tapis, le bois et la lumière ; la pose commune de Kaito, Akane, Genzo et Suzu ; le style 3D en jeu.
+- Commit : « feat: table 3D dans le vrai jeu, pirates de gauche tournés vers la table », sur `essai/table-3d`, demandé par Sofiaan (« Oui »). `main` non touchée.
+- Prochaine action proposée : le format téléphone (visages dégagés, boutons au pinceau comme sur PC).

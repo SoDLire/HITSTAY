@@ -63,6 +63,8 @@ Rooms are stored in PostgreSQL when `DATABASE_URL` is set. Without it, a local d
 | `src/server/` | Rooms. The server deals, checks every action against the secret token of the seat, and plays for absent captains. |
 | `src/avatar/` | Choices of the pirate, order of its layers, component used in the editor, the lobby and at the table. |
 | `src/ui/` | Screens. `Table` is shared by the three modes. |
+| `src/table3d/` | The table in three dimensions, drawn under `Table`, which keeps every word and button. It only receives what the whole table sees. Without WebGL, or if it is too slow, the painted table takes over. |
+| `src/essai3d/` | Trial page of the 3D table (`/essai-3d`). Plays no game. |
 | `tools/table-art/` | Cuts the painted cabin into planes (room, windows, lanterns) and carries the painted table on towards the viewer. Also makes the felt grain and its mask. |
 | `tools/avatar-art/` | Source illustrations and the scripts that cut them ([how to add one](tools/avatar-art/README.md)). |
 

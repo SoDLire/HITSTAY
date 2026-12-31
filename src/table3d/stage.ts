@@ -38,11 +38,11 @@ export const CEL = /* glsl */ `
     float away = length((at.xz - vec2(0.0, 0.2)) * vec2(0.8, 1.0)) + (rough - 0.5) * 0.5;
     float pool = 1.0 - 0.45 * smoothstep(3.7, 3.74, away) - 0.3 * smoothstep(4.9, 4.95, away);
     vec3 colour = mix(base * vec3(0.2, 0.25, 0.46) + vec3(0.002, 0.005, 0.014), base * vec3(1.14, 0.98, 0.78), lit);
-    colour *= mix(vec3(0.3, 0.42, 0.8), vec3(1.0), pool);
+    colour *= mix(vec3(0.1, 0.17, 0.4), vec3(1.0), pool);
     for (int i = 0; i < 2; i++) {
       vec3 to = uGlows[i] - at;
       float near = length(to) + (rough - 0.5) * 0.35;
-      float glow = 0.75 * (1.0 - smoothstep(0.95, 0.99, near)) + 0.42 * (1.0 - smoothstep(1.75, 1.79, near)) + 0.2 * (1.0 - smoothstep(2.9, 2.95, near));
+      float glow = 1.5 * pow(max(0.0, 1.0 - near / 3.4), 2.2);
       colour += base * vec3(1.5, 0.66, 0.2) * glow * smoothstep(-0.05, 0.05, dot(n, normalize(to)));
     }
     float tone = lit * max(1.0 - smoothstep(0.15, 0.55, facing), 0.8 * smoothstep(3.0, 3.7, away) * step(away, 3.72));

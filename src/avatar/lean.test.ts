@@ -28,21 +28,33 @@ describe("captain leaning over the table", () => {
     expect(files).not.toMatch(/body-|cloth-/);
   });
 
-  it("reaches towards the middle of the table", () => {
-    const look = { ...CREW.kaito.look, outfitColor: "teal" } as AvatarConfig;
-    const [left, right] = [leanOf(look, -0.8).pose, leanOf(look, 0.8).pose];
-    expect(left.hand[0]).toBeGreaterThan(left.head[0]);
-    expect(right.hand[0]).toBeLessThan(right.head[0]);
+  const OWN_LOOK = { ...CREW.kaito.look, outfitColor: "teal" } as AvatarConfig;
+  const EVERYONE = [...Object.values(CREW).map(({ look }) => look), OWN_LOOK];
+
+  it("looks and reaches towards the middle of the table, from every seat", () => {
+    for (const look of EVERYONE) for (const side of [-1, -0.6, -0.2, 0, 0.2, 0.6, 1]) {
+      const { isMirrored, pose: { head, hand } } = leanOf(look, side);
+      // Every portrait is drawn looking to the left.
+      expect(isMirrored).toBe(side < 0);
+      expect(hand[0] > head[0]).toBe(side < 0);
+    }
   });
 
-  it("keeps the drawing and the announcement made for each captain of the crew at the seat they were made for", () => {
-    Object.values(CREW).forEach(({ look, pose }, index) => expect(leanOf(look, (2 * index + 1) / 6 - 1).pose).toBe(pose));
+  it("is the same drawing on both sides of the table, turned over", () => {
+    for (const look of EVERYONE) {
+      const [left, right] = [leanOf(look, -0.6), leanOf(look, 0.6)];
+      expect([left.body, left.arm, left.head]).toEqual([right.body, right.arm, right.head]);
+      expect(left.pose.head[0]).toBeCloseTo(1 - right.pose.head[0]);
+      expect(left.pose.hand[0]).toBeCloseTo(1 - right.pose.hand[0]);
+      expect(left.pose.hand[1]).toBe(right.pose.hand[1]);
+      expect(left.say[0]).toBeCloseTo(1 - right.say[0]);
+    }
   });
 
-  it("never lets a captain of the crew reach away from the table anywhere else", () => {
-    for (const { look } of Object.values(CREW)) for (const side of [-1, -0.25, 0, 0.25, 1]) {
-      const { head, hand } = leanOf(look, side).pose;
-      expect(hand[0] > head[0]).toBe(side <= 0);
+  it("keeps the drawing made for a captain of the crew when it reaches where it looks", () => {
+    for (const side of [-0.6, 0.6]) {
+      expect(leanOf(CREW.mori.look, side).body).toEqual(["/assets/avatar/pose/mori-body.webp"]);
+      expect(leanOf(CREW.suzu.look, side).headBox).not.toBeNull();
     }
   });
 });

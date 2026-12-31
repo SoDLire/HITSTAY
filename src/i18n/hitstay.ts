@@ -23,6 +23,7 @@ const en = {
   unmute: "Unmute",
   back: "Back",
   start: "Sit down",
+  setting: "Setting the table…",
   players: "Captains",
   level: "Crew",
   levels: {
@@ -154,6 +155,7 @@ const fr: typeof en = {
   unmute: "Réactiver",
   back: "Retour",
   start: "S'asseoir",
+  setting: "On dresse la table…",
   players: "Capitaines",
   level: "Équipage",
   levels: {

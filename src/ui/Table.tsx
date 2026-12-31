@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { sfx } from "@/audio/table";
 import type { Action, Lang, PublicState } from "@/hitstay/types";
+import { useTable3d } from "@/table3d/useTable3d";
 import { Centre } from "./Centre";
 import { Dock } from "./Dock";
 import { tiedHands } from "./explain";
@@ -51,20 +52,21 @@ export function Table({ lang, view, lastMove, calm: isQuiet, onAct, onHistory, a
   useWeather(scene, view, calm);
   const isPaid = useIsPaid(view, calm);
   const { raise, hasPaid, gesture } = useLastMove(view, lastMove);
+  const spots = useTable3d(scene, view, { gesture, isLate, still: calm });
   const me = view.players.find((p) => p.id === view.you);
   if (!me) return null;
   const tied = tiedHands(view);
   const times = { "--proof": `${proofTimeOf(view)}ms`, "--pay": `${payTimeOf(view)}ms`, "--handoff": `${hasPaid ? HANDOFF_MS : 0}ms`, "--seats": Math.max(view.players.length, 3) } as CSSProperties;
 
   return (
-    <main className={`table${calm ? " calm" : ""}${view.phase === "showdown" ? " settled" : ""}`} data-late={isLate || undefined} style={times}>
+    <main className={`table${calm ? " calm" : ""}${spots ? " deep" : ""}${view.phase === "showdown" ? " settled" : ""}`} data-late={isLate || undefined} style={times}>
       <section className="scene" ref={scene}>
         <div className="stage" ref={stage}>
           <span className="felt" aria-hidden="true" />
           <div className="round">
-            {view.players.map((player, index) => <Seat key={player.id} lang={lang} view={view} player={player} index={index} isAbsent={absent.includes(player.id)} isPaid={isPaid} tied={tied} raisedBy={raise?.id === player.id ? raise.by : null} gesture={gesture?.id === player.id ? gesture : null} />)}
+            {view.players.map((player, index) => <Seat key={player.id} lang={lang} view={view} player={player} index={index} spots={spots?.seats[index]} isAbsent={absent.includes(player.id)} isPaid={isPaid} tied={tied} raisedBy={raise?.id === player.id ? raise.by : null} gesture={gesture?.id === player.id ? gesture : null} />)}
           </div>
-          <Centre lang={lang} view={view} calm={calm} />
+          <Centre lang={lang} view={view} calm={calm} spots={spots?.centre} />
         </div>
         <span className="strike" aria-hidden="true" />
       </section>
