@@ -15,7 +15,7 @@ export function Layers({ layers }: { layers: AvatarLayer[] }) {
 export function PirateAvatar({ look, label, className = "", isLit = false }: { look: AvatarConfig; label: string; className?: string; /** Takes the light of the place it stands in. */ isLit?: boolean }) {
   const layers = avatarLayers(look);
   // The light only falls on the drawing: hair cut by a hat is left out, since the hat covers it.
-  const outline = layers.filter(({ slot, mask }) => ["body", "beard", "headwear"].includes(slot) || (slot === "hair" && !mask)).map(({ file }) => `url(${file})`).join(", ");
+  const outline = layers.filter(({ slot, mask }) => ["body", "face", "beard", "headwear"].includes(slot) || (slot === "hair" && !mask)).map(({ file }) => `url(${file})`).join(", ");
   // An edge is the silhouette minus itself, moved away from the light.
   const edge = `linear-gradient(#000 0 0), ${outline}`;
   return (

@@ -1,28 +1,51 @@
 """Cuts the illustrated edits into the superposable layers of public/assets/avatar/v2.
 
-usage: python busts.py <pictures/v2> <avatar/v2> <male|female> [captain noragi shirt face hair hat v1]
+usage: python busts.py <pictures/v2> <avatar/v2> <male|female> [captain noragi shirt face beard hair hat v1]
 
 Two ideas keep the joints clean. Every drawing is first laid over the same reference head (register.py).
-Then the skin always comes from the same drawing as the clothes: a face only replaces the inside of the
-face, on flat skin, and a cloth colour only repaints the cloth. No neck, collar or shoulder is ever cut.
+Then a face is always a whole head, cut along the ink of its own jaw: skull, ear, cheek and features keep the
+perspective they were drawn in. The dressed bodies have no head, and a cloth colour only repaints the cloth.
 """
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from cutout import difference, is_skin, keep_large, load, luminance, save, saturation, soften, unmix
 from register import fit, warp
 
 HERE = Path(__file__).parent
-V1, OLD = HERE / "../../public/assets/avatar/v1", HERE / "pictures"  # beards, scars, eyepatch and implant still come from there
+V1, OLD = HERE / "../../public/assets/avatar/v1", HERE / "pictures"  # scars, eyepatch and implant still come from there
 ART, OUT, ONLY = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[4:]
 SKINS = {"ivory": (236, 200, 168), "warm": (212, 165, 128), "bronze": (156, 105, 70), "ebony": (98, 64, 46)}
 HAIRS = {"ink": None, "umber": (104, 62, 40), "ash": (150, 151, 154), "gold": (205, 158, 72), "vermilion": (158, 52, 42)}
 CLOTHS = {"indigo": (44, 66, 108), "vermilion": (140, 40, 40), "carbon": (56, 59, 66), "ivory": (214, 203, 174), "teal": (36, 101, 106)}
 # Landmarks of the reference drawing (the captain coat): head box, brow line, jaw line, front of the ear.
-MARKS = {"male": dict(head=(350, 50, 625, 395), face=(375, 185, 590, 395), brow=205, jaw=385, ear=545, chest=(400, 380, 640, 790)),
-         "female": dict(head=(375, 60, 635, 365), face=(390, 170, 610, 365), brow=190, jaw=357, ear=560, chest=(390, 340, 620, 660))}
+MARKS = {"male": dict(head=(350, 50, 625, 395), face=(375, 185, 590, 395), brow=205, jaw=385, ear=545, lobe=290, chest=(400, 380, 640, 790)),
+         "female": dict(head=(375, 60, 635, 365), face=(390, 170, 610, 365), brow=190, jaw=357, ear=560, lobe=278, chest=(390, 340, 620, 660))}
+# Read on each drawn head. `traces`: lines to erase, left by the shaved hair or crossing the wrinkles. `level`: slope to take off the line of the eyes, and where it stops.
+FACES = {
+    "male": {
+        "one-young": dict(traces=[[(372, 142), (420, 141), (497, 124), (516, 136), (517, 180), (545, 205), (549, 250)]]),
+        "two-young": dict(traces=[[(520, 130), (508, 180)], [(522, 176), (540, 196), (552, 225)]]),
+        "three-young": dict(level=(.2, 520)),
+        "four-young": dict(traces=[[(368, 139), (420, 139), (500, 126), (525, 135), (530, 180), (550, 200), (557, 222)], [(518, 138), (508, 190)], [(384, 145), (378, 185)]]),
+        "one-aged": dict(traces=[[(372, 140), (420, 141), (497, 124), (516, 136), (508, 180), (517, 196)], [(512, 178), (540, 200), (548, 228)], [(515, 150), (530, 155)]]),
+        "two-aged": dict(traces=[[(520, 130), (508, 185), (518, 196)], [(532, 128), (527, 182), (550, 220)], [(474, 138), (470, 185)], [(392, 158), (396, 190), (408, 200)]]),
+        "three-aged": dict(traces=[[(521, 130), (510, 172), (520, 196)], [(534, 178), (552, 204)], [(480, 155), (472, 190), (480, 188)], [(386, 145), (390, 180), (400, 204)]]),
+        "four-aged": dict(traces=[[(368, 137), (420, 137), (500, 124), (525, 135), (530, 178), (545, 195), (555, 218)], [(518, 138), (508, 180), (518, 196)], [(384, 140), (378, 180)]]),
+    },
+    "female": {
+        "one-young": dict(level=(.1, 530), traces=[[(398, 141), (460, 118), (500, 115), (522, 125), (527, 165), (550, 185), (561, 222)]]),
+        "two-young": dict(traces=[[(474, 122), (510, 126), (524, 165), (552, 190), (566, 222)]]),
+        "three-young": dict(traces=[[(428, 133), (480, 118)], [(530, 136), (532, 168), (555, 190), (566, 222)]]),
+        "four-young": dict(traces=[[(400, 142), (440, 130), (495, 120), (530, 132), (535, 165), (560, 190), (568, 220)]]),
+        "one-aged": dict(traces=[[(530, 132), (518, 175)], [(561, 198), (561, 215)]]),
+        "two-aged": dict(traces=[[(474, 121), (518, 132)], [(532, 132), (524, 172)]]),
+        "three-aged": dict(traces=[[(428, 133), (478, 119)], [(532, 134), (524, 170)], [(564, 198), (563, 220)]]),
+        "four-aged": dict(traces=[[(400, 142), (440, 130), (495, 120), (530, 132), (535, 165), (560, 190), (568, 220)]]),
+    },
+}
 BODY = {"male": "mbody_201", "female": "fbody_201"}
 rows = np.arange(1024)[:, None] * np.ones((1, 1024)); cols = rows.T
 
@@ -46,6 +69,13 @@ def dye(colour, cover, target):
     fill = target * (.55 + .45 * soften(~deep, .8))[..., None] * (.62 + .38 * np.clip(light / usual, 0, 1.2)) + (255 - target) * np.clip(light - .35, 0, 1) * .7
     edge = soften(nd.binary_erosion(cover > .5, iterations=2), .8)[..., None]
     return np.array([20, 18, 24]) * (1 - edge) + fill * edge
+
+def dye_beard(cover, target, depth):
+    """A beard is drawn in solid ink. In colour it gets one flat shadow, below and away from the light, whose edge repeats its own ragged fringe."""
+    solid = cover > .5; inside = soften(nd.binary_erosion(solid, iterations=2), .8)[..., None]
+    lit = nd.shift(nd.binary_fill_holes(solid).astype(float), (-depth, -depth // 2), order=0) > .5
+    fill = np.array(target, float) * (.62 + .38 * soften(lit, .7))[..., None]
+    return np.array([20, 18, 24]) * (1 - inside) + fill * inside
 
 class Bust:
     def __init__(self, base):
@@ -120,8 +150,9 @@ class Bust:
         scalp = soften(inner | side, 1.2)[..., None]
         flat = colour * (1 - scalp) + tone * scalp
         weight = soften(nd.binary_closing(skin | (inner | side), iterations=2) | skin, .6)[..., None]
+        flat, bodied = self.beheaded(flat, alpha, name != "captain")
         for key, target in SKINS.items():
-            self.write(f"body-{name}-{key}", flat * (1 - weight) + np.clip(flat * (np.array(target) / tone), 0, 255) * weight, alpha)
+            self.write(f"body-{name}-{key}", flat * (1 - weight) + np.clip(flat * (np.array(target) / tone), 0, 255) * weight, bodied)
         cloth = keep_large(cloth_of(colour) & (alpha > .3) & (rows > m["jaw"] - 130), 40)
         cloth &= ~(nd.binary_dilation(keep, iterations=2) | (rows < m["jaw"] - (110 if name == "captain" else 60)) & (cols < m["ear"]))
         if name == "shirt": cloth &= ~((rows > 962) & (cols > (300 if self.base == "male" else 352)) & (cols < 720))
@@ -130,27 +161,84 @@ class Bust:
             if key == native and name != "captain": self.write(f"cloth-{name}-{key}", colour * 0, alpha * 0); continue
             self.write(f"cloth-{name}-{key}", recloth(colour, base, target), np.minimum(alpha, soften(nd.binary_closing(cloth, iterations=1) | cloth, .7)))
 
+    def head(self, alpha, colour):
+        """The whole head: what the ink of the jaw, the ear and the skull encloses, with that ink. Nothing stands behind the chin."""
+        m = self.m; left = m["head"][0]
+        light = nd.gaussian_filter(luminance(colour), .6)
+        free = (alpha > .6) & (light > 70) & (rows < m["jaw"] + 20) & ~((cols > m["ear"] + 12) & (rows > m["lobe"]))
+        patches, _ = nd.label(free)
+        cheek = patches[m["brow"] + 60:m["brow"] + 75, left + 95:left + 150]
+        skull = nd.binary_fill_holes((alpha > .5) & (rows < m["brow"] + 30)) & (rows < m["brow"] + 28)
+        ear = (cols > m["ear"] - 8) & (rows < m["lobe"] - 4); front = (cols < left + 108) & (rows < m["jaw"] - 6)
+        whole = nd.binary_fill_holes((patches == np.bincount(cheek[cheek > 0]).argmax()) | skull | (alpha > .5) & (ear | front))
+        whole = nd.binary_opening(whole, iterations=4)
+        ink = nd.binary_dilation(whole, iterations=7) & (light < 90) & (alpha > .5)
+        return whole | ink & ((rows < m["lobe"] + 4) | (cols < m["ear"] + 10))
+
+    def beheaded(self, colour, alpha, low_collar):
+        """Every face brings its own head: the one of the body goes, or turns to shadow where clothes and neck stand behind it."""
+        gone = nd.binary_dilation(self.head(*unmix(self.body)), iterations=4)
+        if low_collar: gone |= rows < self.m["lobe"]
+        rest = (alpha > .3) & ~gone
+        outer = gone & ((nd.distance_transform_edt(alpha > .3) < nd.distance_transform_edt(~rest)) | (rows < self.m["brow"]))
+        return np.where((gone & ~outer & (cols < self.m["ear"]))[..., None], np.array([20., 18, 24]), colour), alpha * (1 - soften(outer, .7))
+
+    def levelled(self, name, picture):
+        """Some eyes were drawn on a steeper line than the mouth: they come back to the perspective of the face."""
+        if "level" not in FACES[self.base][name]: return picture
+        slope, pivot = FACES[self.base][name]["level"]; brow = self.m["brow"]
+        fade = np.interp(rows, [brow - 45, brow + 5, brow + 70, brow + 130], [0, 1, 1, 0])
+        return np.dstack([nd.map_coordinates(picture[..., i], [rows + slope * np.maximum(0, pivot - cols) * fade, cols], order=1) for i in range(3)])
+
     def face(self, name, picture):
-        m = self.m; alpha, colour = unmix(picture)
-        ref_alpha, _ = unmix(self.body)  # nothing behind the chin there, so its outline is a true border
-        head = inside(np.minimum(alpha, ref_alpha) * (rows < m["jaw"] + 4), 9)
-        # forehead lines belong to the aged faces; on the others these strokes are only traces of the shaved hairline
-        region = head & (rows > m["brow"] - (66 if name.endswith("aged") else 42)) & (cols < m["ear"] - np.where(rows < m["brow"] + 20, 34, 6))
-        slope = m["jaw"] - 14 - np.maximum(0, cols - (m["head"][0] + 125)) * .95  # the jaw climbs to the ear
-        region &= rows < slope
-        region = nd.binary_opening(region, iterations=6)
-        skin = is_skin(colour) & region; tone = typical(colour, skin)
-        eyes = (saturation(colour) < .2) & (luminance(colour) > 150) & region
-        shiny = is_skin(colour) & (luminance(colour) > luminance(tone) * 1.03)  # flat shading: no glossy highlight
-        colour = np.where(soften(shiny, .8)[..., None] > .4, tone, colour)
-        light = luminance(colour) / luminance(tone)
-        plain = (light > .5) & (rows < m["brow"] - 8) | (light > .62) & (cols > m["ear"] - 105) & (rows > m["brow"] + 45)
-        plain = soften(plain, .7) > .5
-        colour = np.where(plain[..., None], tone, colour)  # only the lines of the forehead are kept
-        weight = 1 - soften(eyes, 1)[..., None]; cover = soften(region, 2.2) * nd.binary_dilation(region, iterations=5)
+        m = self.m; spec = FACES[self.base][name]
+        alpha, colour = unmix(self.levelled(name, picture))
+        head = self.head(alpha, colour)
+        skin = is_skin(colour) & head & (rows > m["brow"]) & (cols < m["ear"]); tone = typical(colour, skin); usual = luminance(tone)
+        eyes = (saturation(colour) < .2) & (luminance(colour) > 150) & head & (rows > m["brow"] - 10) & (rows < m["jaw"] - 40) & (cols < m["ear"] - 20)
+        # flat shading: no glossy highlight, except on the lips
+        lips = (rows > m["jaw"] - 78) & (cols < m["head"][0] + 160)
+        shiny = soften(is_skin(colour) & (luminance(colour) > usual * 1.03) & ~lips, .8)[..., None] > .3
+        colour = np.where(shiny, tone, colour)
+        # the shaved scalp takes the tone of the face, and keeps only its shadow
+        flat = nd.median_filter(luminance(colour), 9)
+        scalp = np.median(flat[95:120, m["head"][0] + 110:m["head"][0] + 190])
+        upper = (rows < m["brow"] - 14) | (cols > m["ear"] - 26) & (rows < np.where(cols < m["ear"] + 14, m["lobe"] - 38, m["brow"] + 8))
+        shade = nd.binary_opening((flat < min(scalp, usual) * .84) & (flat > 45), iterations=2) & upper
+        level = 1 - .22 * soften(shade, 1)
+        bare = np.clip((luminance(colour) / np.maximum(np.where(shade, flat, min(scalp, usual)), 1) - .45) / .4, 0, 1) * soften(upper, 6)
+        # traces of the hairline, and strokes that cut across the wrinkles
+        traces = Image.new("L", (1024, 1024))
+        for line in spec.get("traces", []): ImageDraw.Draw(traces).line(line, 255, 15, "curve")
+        bare = np.maximum(bare, nd.gaussian_filter(np.array(traces) / 255. * inside(alpha, 7), 1))[..., None]
+        colour = colour * (1 - bare) + tone * level[..., None] * bare
+        weight = 1 - soften(eyes, 1)[..., None]; cover = np.minimum(alpha, soften(head, .8))
         for key, target in SKINS.items():
             tinted = np.clip(colour * (np.array(target) / tone), 0, 255)
             self.write(f"face-{name}-{key}", colour * (1 - weight) + tinted * weight, cover)
+
+    def beard(self, style, name, shaved):
+        """Drawn on this very face, for both ages: what is dark there and was not on the shaved one."""
+        m = self.m; rgb = load(ART / f"beard_{style}_{name}_young.webp"); l, t, r, b = m["head"]
+        s, dx, dy, score = fit(rgb, shaved, (l, t, r, m["brow"] + 65), [self.pose[0] * k for k in (.96, 1, 1.04)], self.pose[1:3]); print("beard", style, name, round(s, 3), dx, dy, round(score, 2), flush=True)
+        alpha, colour = unmix(self.levelled(f"{name}-young", warp(rgb, s, dx, dy))); before, plain = unmix(self.levelled(f"{name}-young", shaved))
+        dark = (luminance(colour) < 62) & (alpha > .3); was_dark = nd.binary_dilation((luminance(plain) < 62) & (before > .3), iterations=1 if style == "goatee" else 3)  # a thin moustache follows the lines of the mouth
+        zone = (rows > m["brow"] + np.where(cols > m["ear"] - 60, 12 if style == "goatee" else -45, 45)) & (cols < m["ear"] + np.where(rows > m["lobe"] + 12, 60, 14)) & (rows < m["jaw"] + 130)
+        new = keep_large(nd.binary_opening(dark & ~was_dark & zone, iterations=1), 25 if style == "goatee" else 60)
+        solid = nd.binary_opening(dark, iterations=3) & zone  # not the thin lines of the jaw and of the mouth
+        if style == "goatee":  # nor the thick ones under the chin, which it touches
+            tall = np.flatnonzero(nd.binary_opening(new, iterations=2).any(1)); wide = np.flatnonzero((new & (rows < m["jaw"] - 25)).any(0))
+            new &= (rows < tall[-1] + 14) & (cols < wide[-1] + 6); solid &= nd.binary_dilation(new, iterations=7) & (cols < wide[-1] + 6)
+        mask = nd.binary_propagation(new, mask=solid | new)
+        mask = keep_large(nd.binary_closing(mask, iterations=2) & dark, 40 if style == "goatee" else 5000)
+        if style == "full":
+            mask &= nd.binary_dilation(nd.binary_opening(mask, iterations=4), iterations=9)  # not the edge of the collar that it touches
+            # Drawn cut off square: in front of the ear it ends in a ragged point.
+            side = mask & (cols > m["ear"] - 90); edge = np.where(side, cols, 0).max(1, keepdims=True); top = m["brow"] + 28
+            width = np.where(side & (abs(rows - m["lobe"]) < 6), edge - cols, 0).max()
+            mask &= ~side | (rows > m["lobe"]) | (edge - cols < width * (rows - top) / (m["lobe"] - top) + 5 * (rows % 15 / 15 - .5)) & (rows > top)
+        cover = np.minimum(alpha, soften(nd.binary_dilation(mask, iterations=1), .8)); ink = np.where(mask[..., None], colour, np.array([22., 19, 24]))
+        for key, target in HAIRS.items(): self.write(f"beard-{style}-{name}-{key}", ink if target is None else dye_beard(cover, target, 44 if style == "full" else 12), cover)
 
     def hair(self, name, picture):
         m = self.m; alpha, colour = unmix(picture); body_alpha, body = unmix(self.body)
@@ -206,7 +294,16 @@ class Bust:
             if self.base == "male":  # the picture ends before the tail does: bring it to a point
                 end = np.flatnonzero(mask.any(0))[-1]; edge = np.flatnonzero(mask[:, end - 34]); left = (end - cols) / 34
                 mask &= (cols < end - 34) | (np.abs(rows - edge.mean() - (1 - left) * 8) < left * (edge[-1] - edge[0]) / 2)
-        self.write(f"headwear-{name}", colour, np.minimum(alpha, soften(mask)))
+        if name == "tricorne":  # what is left of the drawn forehead becomes the shadow under the brim
+            below = np.cumsum(mask[::-1], 0)[::-1] < 30
+            shade = mask & below & (luminance(colour) > 30) & (cols > m["head"][0] - 10) & (cols < m["head"][2])
+            colour = np.where(nd.binary_dilation(shade, iterations=2)[..., None], np.array([6.0, 6, 9]), colour)
+        alpha = np.minimum(alpha, soften(mask))
+        if (self.base, name) == ("female", "tricorne"):  # her drawing caught locks of hair: she wears the same hat as the men, at her size
+            s, dx, dy = .9555, 32.4, -1.3
+            his = np.array(Image.open(OUT / "male/headwear-tricorne.webp").convert("RGBA").transform((1024, 1024), Image.AFFINE, (1/s, 0, -dx/s, 0, 1/s, -dy/s), Image.BICUBIC)).astype("float32")
+            colour, alpha = his[..., :3], his[..., 3] / 255; mask = alpha > .5
+        self.write(f"headwear-{name}", colour, alpha)
         if name == "bandana": mask &= cols < m["ear"] + 45  # hair passes behind the knot, not behind its tails
         columns = np.flatnonzero(mask.any(0)); every = np.arange(1024)
         beyond = np.maximum(columns[0] - every, 0) + np.maximum(every - columns[-1], 0)
@@ -214,20 +311,14 @@ class Bust:
         self.write(f"mask-{name}", colour * 0, soften(rows >= middle, 1.5))
 
     def heritage(self):
-        """Scars, beards, eyepatch and implant were drawn on the first bust: they follow its head."""
+        """Scars, eyepatch and implant were drawn on the first bust: they follow its head."""
         old = load(OLD / f"{self.base}_body.webp")
         s, dx, dy, score = fit(old, self.ref, self.m["head"], [.95, 1, 1.05, 1.12, 1.18, 1.24]); print("v1", s, dx, dy, score)
         for path in (V1 / self.base).glob("*.webp"):
-            if not path.stem.startswith(("beard", "mark-", "eyepatch", "implant")): continue
+            if not path.stem.startswith(("mark-", "eyepatch", "implant")): continue
             im = Image.open(path).convert("RGBA").transform((1024, 1024), Image.AFFINE, (1/s, 0, -dx/s, 0, 1/s, -dy/s), Image.BICUBIC)
-            a = np.array(im).astype("float32"); a[..., 3] *= rows < self.m["jaw"] + (130 if path.stem.startswith("beard") else 0)
+            a = np.array(im).astype("float32"); a[..., 3] *= rows < self.m["jaw"]
             colour, alpha = a[..., :3], a[..., 3] / 255
-            if path.stem.startswith("beard-goatee"): alpha *= nd.binary_dilation(keep_large(alpha > .3, 3000), iterations=2)  # not the shadow of the neck
-            if path.stem.startswith("beard-full"):
-                alpha *= (cols < np.where(rows > 285, 572 + rows % 14, 588)) & (rows < 446 + cols % 12)  # the locks behind the ear and the neck belonged to the first head
-                gap = nd.binary_closing(alpha > .5, iterations=26) & (alpha < .95) & (rows > 338) & (rows < 400) & (cols > 490) & (cols < 545)
-                gap = nd.binary_dilation(gap, iterations=4); colour = np.where(gap[..., None], typical(colour, alpha > .95), colour)
-                alpha = np.maximum(alpha, soften(gap, .7))
             if path.stem == "eyepatch" and self.base == "male":
                 patch = nd.binary_dilation(nd.binary_opening(alpha > .5, iterations=12), iterations=2)
                 alpha *= patch | (cols < 490) & (rows < 330) | (rows < 222)  # no loose strings on the cheek
@@ -243,7 +334,11 @@ if __name__ == "__main__":
     for number, face in zip(("one", "two", "three", "four"), ("north", "levant", "east", "south")):
         for age, tail in (("young", ""), ("aged", "_old")):
             file = BODY[base] if face == first and not tail else f"{k}_{face}{tail}"
-            if want("face") and (p := b.picture(file)) is not None: b.face(f"{number}-{age}", p)
+            if not (want("face") or want("beard")): continue
+            p = b.picture(file, True)
+            if want("face"): b.face(f"{number}-{age}", p)
+            if want("beard") and base == "male" and age == "young":
+                for style in ("goatee", "full"): b.beard(style, number, p)
     for name in ("signature", "second", "locs"):
         if want("hair") and (p := b.picture(f"{k}_{name}")) is not None: b.hair(name, p)
     for name in ("tricorne", "bandana"):

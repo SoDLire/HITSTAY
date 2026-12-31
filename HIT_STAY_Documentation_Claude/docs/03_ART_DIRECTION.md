@@ -27,6 +27,12 @@ Intention d'origine : le plan large reste la vue principale. Gros plan de manga 
 ## Menu d'accueil
 Kit transmis par Sofiaan le 30 décembre 2026, intégré et **à valider** : on voit d'abord son pirate, puis le nom du jeu, puis comment jouer. Le pirate est le vrai personnage du joueur (calques de l'éditeur), jamais un héros peint. Il est retourné pour regarder le menu : cache-œil et cicatrices passent donc de l'autre côté par rapport à l'éditeur et à la table. Un seul choix en rouge, au pinceau ; les autres en encre bleu nuit.
 
+Demande de Sofiaan, 31 décembre 2026 : pendant la personnalisation, le pirate garde la place, la taille et l'angle du menu. Les deux écrans partagent le même dessin (`Hero`) ; seul le panneau prend la place des modes. Les vignettes de choix sont tournées dans le même sens que lui ; la vignette « À la table » garde le sens réel de la table.
+
+Visages, 31 décembre 2026, **à valider** : un visage est toujours une tête entière tirée d'un seul dessin (crâne, oreille, mâchoire et traits), jamais des traits posés dans le contour d'un autre. L'éditeur parle la même langue que le menu : bleu nuit, laiton, et le rouge du pinceau pour l'onglet choisi et « Valider ».
+
+Mouvement, 31 décembre 2026, **à valider** : deux courbes pour tout le jeu, l'une qui se pose (`--settle`), l'autre qui rebondit (`--spring`). D'un dessin à l'autre, le relais se fait tête sur tête, sans fondu entre deux corps.
+
 ## Références à ajouter au dépôt (images originales communiquées par Sofiaan)
 - V2 table : image(20261224-110244).png — composition améliorée, mais caractères trop génériques et tenues insuffisamment pirates.
 - V2 éditeur : image(20261224-110245).png — organisation des catégories intéressante.

@@ -22,6 +22,7 @@ const SWATCHES: Record<string, string> = {
 
 type Props = { lang: Lang; look: AvatarConfig; name: string; /** What the captain is called without a name. */ placeholder: string; onLook: (look: AvatarConfig) => void; onName: (name: string) => void; onDone: () => void };
 
+/** Everything but the captain itself: "Hero" keeps it where the menu shows it. */
 export function Creator({ lang, look, name, placeholder, onLook, onName, onDone }: Props) {
   const c = COPY[lang];
   const labels = AVATAR_LABELS[lang];
@@ -29,11 +30,8 @@ export function Creator({ lang, look, name, placeholder, onLook, onName, onDone 
 
   return (
     <main className="creator">
-      <section className="creator-stage">
-        <PirateAvatar look={look} label={name || c.avatar} />
-        <div className="creator-seat"><PirateAvatar look={look} label={c.atTable} /><span>{c.atTable}</span></div>
-      </section>
-      <section className="paper creator-panel">
+      <div className="creator-seat"><PirateAvatar look={look} label="" /><span>{c.atTable}</span></div>
+      <section className="creator-panel">
         <label className="field">{c.name}<input value={name} maxLength={18} placeholder={placeholder} onChange={(event) => onName(event.target.value)} /></label>
         <div className="tabs" role="tablist">
           {TABS.map((entry) => (
@@ -73,7 +71,7 @@ function Choices({ title, field, look, names, onPick }: { title: string; field: 
             <button key={value} type="button" className={swatch ? "option swatch" : "option"} aria-pressed={look[field] === value} onClick={() => onPick(value)}>
               {swatch
                 ? <i style={{ background: swatch }} />
-                : <PirateAvatar look={parseAvatar({ ...look, ...(CROP[field]?.includes("features") && { headwear: "none" }), [field]: value })} label="" className={CROP[field] ?? "face"} />}
+                : <PirateAvatar look={parseAvatar({ ...look, ...(CROP[field]?.includes("features") && { headwear: "none", eyepatch: "off" }), [field]: value })} label="" className={CROP[field] ?? "face"} />}
               <span>{names[value]}</span>
             </button>
           );

@@ -1,5 +1,6 @@
 :root {
   --carbon: #131a23; --night: #0b1017; --indigo: #24334d; --ivory: #eee1c0; --vermilion: #bb4539; --turquoise: #37b9ba; --brass: #b78f57;
+  /* Two ways to move, everywhere: what arrives settles, what is said or thrown springs. */ --settle: cubic-bezier(0.22, 0.75, 0.22, 1); --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
   --ink: #14110f; --paper: #e8dbb9; --shade: #cbbd98;
   --line: 3px solid var(--ink);
 }
@@ -57,15 +58,10 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 
 .avatar.face img { inset: auto; left: -60%; top: -3%; width: 230%; height: 230%; max-width: none; }
 .avatar.features img { left: -118%; top: -35%; width: 330%; height: 330%; }
-.creator { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 520px); gap: 20px; padding: 16px 20px 0; max-width: 1240px; width: 100%; margin: 0 auto; }
-.creator-stage { position: relative; align-self: end; }
-.creator-stage > .avatar { width: min(100%, calc(100dvh - 90px)); margin: 0 auto; }
-.creator-seat { position: absolute; left: 0; top: 0; width: 108px; background: var(--indigo); border: var(--line); text-align: center; font-size: 13px; }
-.creator-panel { align-self: center; margin-bottom: 20px; padding: 16px; display: grid; gap: 14px; }
 .field { display: grid; gap: 4px; font-weight: 700; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tabs button { flex: 1; padding: 6px 8px; font-size: 14px; }
-.choices { display: grid; gap: 12px; height: clamp(260px, calc(100dvh - 330px), 440px); overflow-y: auto; align-content: start; padding: 2px 6px 6px 2px; }
+.choices { display: grid; gap: 12px; overflow-y: auto; align-content: start; padding: 2px 6px 6px 2px; }
 .choices fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .choices legend { font-weight: 700; padding: 0 0 6px; }
 .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; }
@@ -84,9 +80,9 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 /* The grain keeps its own size whatever the board does, and runs under your hand. Above the board: .stage::after comes last on its own level. */
 .felt { position: absolute; z-index: 6; left: 50%; top: calc(100% - var(--rim)); translate: -50% 0; width: var(--board); height: calc(var(--board) * 0.807); background: url(/assets/table/felt.webp); mask: url(/assets/table/cloth.webp) top center / 100% auto no-repeat; pointer-events: none; }
 .round { position: absolute; inset: 0; width: var(--round); margin: 0 auto; }
-.seat { --w: min(calc(var(--round) * 0.96 / var(--seats)), 48cqh, 300px); position: absolute; left: calc(var(--x) - var(--w) / 2); bottom: calc(var(--rim) - var(--arc) * var(--drop) - 3cqh); width: var(--w); }
-/* Sunk behind the wood, more at both ends where it slopes away: no sleeve ends in the air. */
-.seat > .avatar { z-index: 1; width: 100%; top: calc(var(--w) * (0.04 + 0.08 * var(--drop))); }
+.seat { --w: min(calc(var(--round) * 0.96 / var(--seats)), 48cqh, 300px); --b: var(--w); --top: calc(var(--w) * (0.04 + 0.08 * var(--drop))); position: absolute; left: calc(var(--x) - var(--w) / 2); bottom: calc(var(--rim) - var(--arc) * var(--drop) - 3cqh); width: var(--w); }
+/* --b, --top: width of the bust and where it starts. Sunk behind the wood, more at both ends where it slopes away: no sleeve ends in the air. */
+.seat > .avatar { z-index: 1; width: var(--b); top: var(--top); }
 .spot { position: absolute; z-index: 12; top: calc(100% - 14px); left: 0; right: 0; display: grid; grid-template-columns: 100%; justify-items: center; gap: 3px; }
 .seat.dim > .avatar { filter: grayscale(0.8) brightness(0.55); }
 .plate { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; max-width: 100%; background: #0b1420; color: var(--ivory); border: 1px solid #b78f57a6; box-shadow: 0 2px 0 var(--ink), 0 5px 8px #0008; padding: 1px 9px; font-size: 14px; }
@@ -131,7 +127,7 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .hit-card { width: 74px; aspect-ratio: 11 / 16; padding: 0; min-height: 0; flex: none; display: block; position: relative; color: var(--ink); background: none; border: 0; box-shadow: none; perspective: 600px; font-family: var(--font-display), serif; }
 .flip { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)); transition: transform 0.12s; }
 .hit-card.back .flip { transform: rotateY(180deg); }
-.hit-card:not(.back) .flip { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.hit-card:not(.back) .flip { transition: transform 0.45s var(--spring); }
 .flip > * { position: absolute; inset: 0; backface-visibility: hidden; border: var(--line); border-radius: 0.5em; box-shadow: 0 3px 0 #0007, 0 8px 14px #0005; }
 .reverse { transform: rotateY(180deg); background: url(/assets/table/cardback.webp) center / cover, var(--indigo); }
 .face-up { display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, #fff8e2, #f1e4c0 55%, #dccb9f); }
@@ -172,7 +168,7 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 /* Always one row, so that a long hand does not push the table up. */
 .hand { --most: 148px; --card: min(var(--most), calc(100cqw / (var(--cards) * 0.84 + 0.5))); container-type: inline-size; flex: 1; max-width: calc(var(--most) * (var(--cards) * 0.84 + 0.5)); display: flex; justify-content: center; min-width: 0; min-height: 270px; align-items: center; }
 /* Overlapping by a sixth: the values printed in both corners stay visible. */
-.hand .hit-card { width: var(--card); margin-inline: calc(var(--card) * -0.08); font-size: calc(var(--card) * 0.216); transform-origin: 50% 100%; rotate: calc(var(--fan) * min(7.5deg, 26deg / var(--cards))); translate: 0 calc(var(--fan) * var(--fan) * 14px / var(--cards)); transition: --lift 0.2s cubic-bezier(0.2, 1.4, 0.4, 1), rotate 0.18s; }
+.hand .hit-card { width: var(--card); margin-inline: calc(var(--card) * -0.08); font-size: calc(var(--card) * 0.216); transform-origin: 50% 100%; rotate: calc(var(--fan) * min(7.5deg, 26deg / var(--cards))); translate: 0 calc(var(--fan) * var(--fan) * 14px / var(--cards)); transition: --lift 0.2s var(--spring), rotate 0.18s; }
 .hand .hit-card:hover, .hand .hit-card:focus-visible { --lift: 1; rotate: 0deg; z-index: 2; }
 .hand .hit-card:focus-visible { outline: none; }
 .hand .hit-card:focus-visible .flip { outline: 3px solid var(--turquoise); outline-offset: 2px; border-radius: 10px; }
@@ -287,8 +283,6 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
   .plate:has(.you) { flex-wrap: nowrap; width: max-content; max-width: 150%; }
 }
 @media (max-width: 860px), (max-height: 500px) {
-  .creator { grid-template-columns: 1fr; padding: 8px 12px 0; }
-  .creator-stage > .avatar { width: min(78vw, 38dvh); }
   .dock { grid-template-columns: 1fr; padding: 6px 10px 12px; }
   .hand { --most: 68px; min-height: 124px; }
   .hand .flip > * { --edge: 0 1px 0 #dccda1, 0 2.5px 0 #a08e63, 0 3.5px 0 var(--ink); }
@@ -329,8 +323,8 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
   .topbar button { font-size: 12px; padding: 4px 6px; min-width: 38px; }
   /* The table starts just high enough for a name, two rows of cards and a stake above the die: captains take all the rest. */
   .scene { --board: max(130cqw, 220cqh); --arc: 12cqh; --w: min(calc(var(--round) * 0.96 / var(--seats)), max(52px, 30cqh)); --card: min(calc(var(--w) * 0.385), 32px); --bust: calc(var(--w) * 1.85); --centre: 112px; --need: calc(var(--card) * 2.91 + 46px + var(--centre) + 3cqh); --rim: max(var(--need), 100cqh - var(--bust) - 12px); }
-  .seat { --w: inherit; }
-  .seat > .avatar { top: calc(var(--w) * (0.1 + 0.54 * var(--drop))); width: min(var(--bust), 100cqh - var(--rim) + 3cqh + var(--w) * 0.08); margin-left: 50%; translate: -50% 0; }
+  .seat { --w: inherit; --b: min(var(--bust), 100cqh - var(--rim) + 3cqh + var(--w) * 0.08); --top: calc(var(--w) * (0.1 + 0.54 * var(--drop))); }
+  .seat > .avatar { margin-left: 50%; translate: -50% 0; }
   /* Narrow and tall: only the cloth fills the screen, further down than the picture goes. */
   .stage::after { height: calc(var(--rim) + 100vh); background: linear-gradient(#0000 calc(var(--board) * 0.45), #324761 calc(var(--board) * 0.78)), url(/assets/table/board.webp) top center / 100% auto no-repeat, linear-gradient(#0000 calc(var(--board) * 0.6), #324761 calc(var(--board) * 0.6)); }
   .felt { opacity: 0.7; background-size: 180px; height: calc(var(--rim) + 100vh); mask: url(/assets/table/cloth.webp) top center / 100% auto no-repeat, linear-gradient(#0000 calc(var(--board) * 0.8065), #000 calc(var(--board) * 0.8065)); }
@@ -395,7 +389,6 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 @media (max-height: 500px) and (orientation: landscape) {
   /* When the dock needs more, the page scrolls: every button stays within reach. */
   .sea:has(.table) { height: auto; min-height: 100dvh; }
-  .creator { grid-template-columns: minmax(0, 1fr) minmax(320px, 55%); }
   .table { grid-template: minmax(min-content, 1fr) / minmax(0, 1fr) minmax(300px, 40%); }
   .dock { align-content: start; padding: 2px 12px 6px; }
   .dock::before { inset: 0 -12px 0 -24px; background: linear-gradient(90deg, #0b142000, #0b1420e6 32px); }

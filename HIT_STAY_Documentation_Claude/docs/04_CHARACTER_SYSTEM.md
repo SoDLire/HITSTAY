@@ -33,8 +33,9 @@ Dessiner des visages géométriques en SVG pour remplacer des assets manquants ;
 ## État au 28 décembre 2026 (calques v2)
 - Demandé par Sofiaan : homme plus musclé, pectoraux visibles ; femme à la silhouette plus féminine, sans être sexy ; quatre types de visage par base (caucasien, arabe, asiatique, afro), chacun jeune ou vieilli.
 - Dans l'éditeur, les visages s'appellent « Visage 1 à 4 ». La teinte de peau reste un choix séparé.
-- Le buste habillé est un seul dessin : cou, col et épaules ne sont jamais découpés. Le visage ne remplace que l'intérieur du visage, une couleur ne repeint que le tissu.
-- Barbes, cicatrices, cache-œil et implant viennent encore des premiers calques, replacés sur la nouvelle tête.
+- Le buste habillé est un seul dessin : cou, col et épaules ne sont jamais découpés. Une couleur ne repeint que le tissu.
+- **Chaque visage est une tête entière** (31 décembre 2026) : crâne, oreille, joue, mâchoire et traits viennent du même dessin et gardent sa perspective. Avant, les traits étaient posés dans le contour d'une autre tête : c'était la cause des visages de travers. Ne plus jamais mélanger deux têtes.
+- Bouc et barbe pleine sont dessinés sur chacun des quatre visages d'homme ; les deux âges portent la même. Cicatrices, cache-œil et implant viennent encore des premiers calques, replacés sur la nouvelle tête.
 - **Esthétique validée par Sofiaan le 28 décembre 2026** : `personnages-v2.png`.
 
 ## Capitaine penché sur la table (30 décembre 2026)

@@ -492,5 +492,73 @@
   ],
   "seed": 41,
   "prompt": "Tie the dark red bandana of picture 2 on the head of the woman, knotted at the back: it covers the whole scalp and forehead down to just above the eyebrows, no bare scalp visible. Keep exactly the same face, eyes, expression, skull, ear, neck, body, clothes, head size and position, pose and camera framing. Hand-inked manga line art, expressive black outlines, flat two-tone shading, sparse hatching. Same flat green background."
+ },
+ {
+  "name": "v2/beard_goatee_one_young",
+  "images": [
+   "pictures/v2/m_north.webp"
+  ],
+  "seed": 31,
+  "prompt": "Draw a small Van Dyke goatee on this man: a thin black moustache whose two ends go down around the corners of the mouth and join a small pointed tuft of black hair on the chin only. The cheeks, the jaw line, the sideburns and the neck stay bare smooth skin, without any hair. Lips stay visible. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The goatee follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, the tuft on the point of the chin. Hand-inked manga line art, solid black hair, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/beard_goatee_two_young",
+  "images": [
+   "pictures/v2/m_levant.webp"
+  ],
+  "seed": 31,
+  "prompt": "Draw a small Van Dyke goatee on this man: a thin black moustache whose two ends go down around the corners of the mouth and join a small pointed tuft of black hair on the chin only. The cheeks, the jaw line, the sideburns and the neck stay bare smooth skin, without any hair. Lips stay visible. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The goatee follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, the tuft on the point of the chin. Hand-inked manga line art, solid black hair, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/beard_goatee_three_young",
+  "images": [
+   "pictures/v2/mbody_201.webp"
+  ],
+  "seed": 31,
+  "prompt": "Draw a small Van Dyke goatee on this man: a thin black moustache whose two ends go down around the corners of the mouth and join a small pointed tuft of black hair on the chin only. The cheeks, the jaw line, the sideburns and the neck stay bare smooth skin, without any hair. Lips stay visible. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The goatee follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, the tuft on the point of the chin. Hand-inked manga line art, solid black hair, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/beard_goatee_four_young",
+  "images": [
+   "pictures/v2/m_south.webp"
+  ],
+  "seed": 31,
+  "prompt": "Draw a small Van Dyke goatee on this man: a thin black moustache whose two ends go down around the corners of the mouth and join a small pointed tuft of black hair on the chin only. The cheeks, the jaw line, the sideburns and the neck stay bare smooth skin, without any hair. Lips stay visible. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The goatee follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, the tuft on the point of the chin. Hand-inked manga line art, solid black hair, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/beard_full_one_young",
+  "images": [
+   "pictures/v2/m_north.webp",
+   "pictures/male_beard2.webp"
+  ],
+  "seed": 31,
+  "prompt": "Add to the man of image 1 the full beard of the man of image 2: a thick black pirate beard with a moustache, from the sideburns in front of the ear along the jaw to below the chin. The lower lip stays visible, cheekbones stay clear. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The beard follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, and the beard wraps the chin and the jaw. Hand-inked manga line art, solid black hair with a few fine ragged strands at the edges, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/beard_full_two_young",
+  "images": [
+   "pictures/v2/m_levant.webp",
+   "pictures/male_beard2.webp"
+  ],
+  "seed": 31,
+  "prompt": "Add to the man of image 1 the full beard of the man of image 2: a thick black pirate beard with a moustache, from the sideburns in front of the ear along the jaw to below the chin. The lower lip stays visible, cheekbones stay clear. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The beard follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, and the beard wraps the chin and the jaw. Hand-inked manga line art, solid black hair with a few fine ragged strands at the edges, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/beard_full_three_young",
+  "images": [
+   "pictures/v2/mbody_201.webp",
+   "pictures/male_beard2.webp"
+  ],
+  "seed": 31,
+  "prompt": "Add to the man of image 1 the full beard of the man of image 2: a thick black pirate beard with a moustache, from the sideburns in front of the ear along the jaw to below the chin. The lower lip stays visible, cheekbones stay clear. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The beard follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, and the beard wraps the chin and the jaw. Hand-inked manga line art, solid black hair with a few fine ragged strands at the edges, flat two-tone shading. Same flat green background."
+ },
+ {
+  "name": "v2/beard_full_four_young",
+  "images": [
+   "pictures/v2/m_south.webp",
+   "pictures/male_beard2.webp"
+  ],
+  "seed": 31,
+  "prompt": "Add to the man of image 1 the full beard of the man of image 2: a thick black pirate beard with a moustache, from the sideburns in front of the ear along the jaw to below the chin. The lower lip stays visible, cheekbones stay clear. Keep exactly the same man: same eyes, eyebrows, nose, mouth shape and expression, same bald scalp, ear, head size and position, same three-quarter head angle, neck, body, framing. The beard follows the perspective of this face: the moustache sits right under the nose, centred on the mouth, and the beard wraps the chin and the jaw. Hand-inked manga line art, solid black hair with a few fine ragged strands at the edges, flat two-tone shading. Same flat green background."
  }
 ]

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sfx } from "@/audio/table";
 import { PirateAvatar } from "@/avatar/PirateAvatar";
+import type { AvatarConfig } from "@/avatar/config";
+import { avatarLayers } from "@/avatar/layers";
 import type { Lang } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
 import { Arrow, Icon, Logo } from "./HomeArt";
@@ -28,6 +30,42 @@ type HomeProps = {
   onLang: () => void;
   onMute: () => void;
 };
+
+/** The last look fades out over the new one: `.hero .before` in home.css. */
+const FADE_MS = 280;
+
+/** The captain at the bow. The menu and the editor share this one figure: going from one to the other, it neither moves nor turns. */
+export function Hero({ look, label = "" }: { look: AvatarConfig; label?: string }) {
+  const { now, before } = useDressed(look);
+  return (
+    <div className="bow" aria-hidden={!label}>
+      <div className="hero">
+        <PirateAvatar look={now} label={label} isLit />
+        {before && <span className="before" aria-hidden="true" key={JSON.stringify([before, now])}><PirateAvatar look={before} label="" isLit /></span>}
+      </div>
+    </div>
+  );
+}
+
+/** A new look is put on in one go, once all its drawings are there: never a head without its skin, or a hat before its hair. */
+function useDressed(look: AvatarConfig): { now: AvatarConfig; before: AvatarConfig | null } {
+  const [worn, setWorn] = useState<{ now: AvatarConfig; before: AvatarConfig | null }>({ now: look, before: null });
+  useEffect(() => {
+    let isLatest = true;
+    const files = avatarLayers(look).flatMap(({ file, mask }) => (mask ? [file, mask] : [file]));
+    // A drawing that fails to load must not keep the others from showing.
+    void Promise.allSettled(files.map((file) => Object.assign(new Image(), { src: file }).decode?.())).then(() => {
+      if (isLatest) setWorn((last) => (last.now === look ? last : { now: look, before: last.now }));
+    });
+    return () => { isLatest = false; };
+  }, [look]);
+  useEffect(() => {
+    if (!worn.before) return;
+    const id = setTimeout(() => setWorn((last) => ({ ...last, before: null })), FADE_MS);
+    return () => clearTimeout(id);
+  }, [worn]);
+  return worn;
+}
 
 /** The way in: who you are, the name of the game, how to play. */
 export function Home({ lang, profile, from, settings, onOpen, onRules, onLang, onMute }: HomeProps) {
@@ -75,7 +113,6 @@ export function Home({ lang, profile, from, settings, onOpen, onRules, onLang, o
 
   return (
     <main className="deck">
-      <div className="hero" aria-hidden="true"><PirateAvatar look={profile.look} label="" isLit /></div>
       <nav className="utility" aria-label={c.settings}>
         <button type="button" onClick={onLang} aria-label={c.switchLang} title={c.switchLang}><Icon name="globe" /><span lang={lang}>{lang.toUpperCase()}</span></button>
         <button type="button" onClick={onMute} aria-label={profile.muted ? c.soundOn : c.soundOff} title={profile.muted ? c.soundOn : c.soundOff}><Icon name={profile.muted ? "muted" : "volume"} /></button>

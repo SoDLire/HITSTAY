@@ -44,7 +44,7 @@ const cardsLayout = (count: number) => ({ "--cards": Math.max(count, 4), "--row"
 /** Chips or a card cross the table: an arm goes with them. Checking, staying or folding only moves the captain. */
 const REACHING: Gesture["act"][] = ["REVEAL", "CALL", "RAISE", "ALL-IN", "HIT"];
 
-const poseStyle = ({ head, hand, say }: Pose) => ({ "--head-x": head[0], "--hand-x": hand[0], "--hand-y": hand[1], "--say-x": say[0], "--say-y": say[1], "--speaks": say[0] > head[0] ? 1 : -1 }) as CSSProperties;
+const poseStyle = ({ head, hand, say }: Pose) => ({ "--head-x": head[0], "--head-y": head[1], "--hand-x": hand[0], "--hand-y": hand[1], "--say-x": say[0], "--say-y": say[1], "--speaks": say[0] > head[0] ? 1 : -1 }) as CSSProperties;
 
 /** The two halves of the leaning captain: the body behind the rail, the arm over it. */
 function Leaning({ lean: { body, arm, armMask, head, headBox } }: { lean: Lean }) {

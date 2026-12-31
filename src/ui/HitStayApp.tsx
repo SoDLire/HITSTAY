@@ -9,7 +9,7 @@ import { Ambience } from "./Ambience";
 import { Creator } from "./Creator";
 import { Drawer, History } from "./Drawer";
 import { End } from "./End";
-import { Home, type Destination } from "./Home";
+import { Hero, Home, type Destination } from "./Home";
 import { OnlineRoom } from "./OnlineRoom";
 import { DEFAULT_PROFILE, loadProfile, loadSession, saveProfile, type Captain, type Profile } from "./storage";
 import { Table } from "./Table";
@@ -19,6 +19,8 @@ type Screen = "menu" | "avatar" | "solo" | "local" | "table" | "online";
 
 export function HitStayApp() {
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
+  /** Until the profile is read, nobody stands at the bow: never someone else's captain. */
+  const [isLoaded, setIsLoaded] = useState(false);
   const [screen, setScreen] = useState<Screen>("menu");
   const [count, setCount] = useState(4);
   /** Whose captain is in the editor, by seat, and where it was opened from. */
@@ -37,6 +39,7 @@ export function HitStayApp() {
   const [gameCount, setGameCount] = useState(0);
   useEffect(() => {
     setProfile(loadProfile());
+    setIsLoaded(true);
     if (!loadSession()) return;
     setLastOpened("online");
     setScreen("online");
@@ -88,6 +91,7 @@ export function HitStayApp() {
   return (
     <div className={calm ? "sea calm" : "sea"} onPointerDown={unlockAudio}>
       <Ambience calm={calm} />
+      {isLoaded && (screen === "menu" || screen === "avatar") && <Hero look={screen === "menu" ? look : edited.look} label={screen === "menu" ? "" : edited.name || c.avatar} />}
       {screen !== "menu" && <header className="topbar">
         <strong><span>Kuroshio</span> <i>HIT, STAY</i></strong>
         {isAtSea && <button type="button" className="icon" popoverTarget="settings" aria-label={c.settings} title={c.settings}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM10.4 2.5h3.2l.5 2.7 1.9.8 2.3-1.6 2.2 2.3-1.5 2.2.8 1.9 2.7.5v3.3l-2.7.5-.8 1.9 1.5 2.2-2.2 2.3-2.3-1.6-1.9.8-.5 2.7h-3.2l-.5-2.7-1.9-.8-2.3 1.6-2.2-2.3L4.9 17l-.8-1.9-2.7-.5v-3.3l2.7-.5.8-1.9-1.5-2.2 2.2-2.3L8 6l1.9-.8z" /></svg></button>}

@@ -350,3 +350,44 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Commit final : « feat: menu d'accueil avec le pirate du joueur ». Le 2026-12-31, Sofiaan a demandé de vérifier et de pousser la branche `feat/moteur-fiable-et-avatars` (pas `main`).
 - Contrôle avant l'envoi public (observé) : aucune image ni vidéo ne contient de workflow, de chemin local ou d'EXIF ; ni secret ni e-mail trouvé dans les fichiers envoyés. `tsc`, `eslint src` et 155 tests repassés sans erreur.
 - Prochaine action concrète : Sofiaan valide le menu, en particulier le pirate retourné vers les modes.
+
+### 2026-12-31 — Le pirate reste en place pendant la personnalisation
+
+- Demande de Sofiaan : garder la position et l'angle du pirate lors de la personnalisation.
+- Avant : l'éditeur redessinait le pirate plus petit, ailleurs et tourné dans l'autre sens.
+- Fait : un seul pirate (`Hero`) pour le menu et l'éditeur, y compris pour les autres capitaines de « Passer le pont ». Le panneau défile seul ; sur téléphone, il occupe le bas de l'écran, avec les onglets et « Valider » toujours visibles.
+- Fichiers : `src/ui/{Home,HitStayApp,Creator}.tsx`, `src/ui/Home.test.tsx`, `src/app/{home,globals}.css`.
+- Observé, en simulation : place, taille et angle identiques à l'aller, pendant et au retour sur onze formats dans Chrome, et sur deux formats dans le moteur de Safari (WebKit). Clavier : aucun choix caché sous les barres. Parcours du menu : 30 contrôles réussis. `tsc`, `eslint src`, 155 tests et `next build` : réussis. Relecture par un second agent : un défaut de défilement au clavier, corrigé et testé.
+- Limites : la vignette « À la table » et la table gardent le sens d'origine, donc le cache-œil y est de l'autre côté. En 568×320, il reste peu de hauteur pour les choix.
+- Non testé : vrai téléphone, vrai Safari, Firefox, lecteur d'écran.
+- Commit final : « feat: visages en perspective, éditeur et animations refaits », poussé sur `feat/moteur-fiable-et-avatars` à la demande de Sofiaan (pas `main`).
+- Prochaine action concrète : Sofiaan essaie la personnalisation.
+
+### 2026-12-31 — Visages, éditeur et animations
+
+- Demande de Sofiaan : animations et effets plus fluides et cohérents, visages dans la bonne perspective, personnalisation plus belle.
+- Cause des visages faux : les traits d'un dessin étaient collés dans le contour d'une autre tête. Le crâne, l'oreille et la mâchoire n'avaient pas la même perspective que les yeux et la bouche.
+
+| Sujet | Fait |
+|---|---|
+| Visages | Les 16 (4 visages, 2 âges, 2 bases) sont des têtes entières, chacune découpée dans son propre dessin. Les noms et les choix ne changent pas |
+| Barbes | Le bouc et la barbe pleine sont redessinés sur chacun des 4 visages masculins, dans les 5 couleurs ; la patte finit en pointe devant l'oreille |
+| Tricorne | Plus de bandeau de peau claire sous le bord. La femme porte le même chapeau que l'homme, sans mèches coupées |
+| Capitaines penchés | Les 12 dessins reçoivent la vraie tête du personnage ; aucune tête n'y est plus peinte. L'homme en chemise a retrouvé sa nuque, prolongée par le code (peau dans l'ombre et contour) |
+| Éditeur | Même langage que le menu : bleu nuit, laiton, coup de pinceau rouge, portraits à la lanterne, pastilles rondes. Une nouvelle tenue apparaît d'un coup, une fois tous ses dessins chargés |
+| Se pencher | Le buste et le dessin penché se relaient quand leurs yeux coïncident ; ce point est calculé pour chaque place et chaque écran, sans réglage à la main |
+| Mouvements | Deux courbes communes à tout le jeu. Le personnage respire sans se déformer. Sur téléphone, un capitaine qui dit « Parole » ne sort plus du cadre |
+
+- Fichiers : `tools/avatar-art/{busts,leans}.py`, `jobs.json`, `README.md` ; `src/avatar/{layers.ts,PirateAvatar.tsx,avatar.test.ts}` ; `src/ui/{Home,Creator,HitStayApp,Seat}.tsx` ; `src/app/{home,globals,scene,effects}.css` ; `public/assets/avatar/{v2,pose}`. Les 10 anciennes barbes sont supprimées. Aucune règle modifiée, aucune référence écrasée.
+- Dessins faits en local avec ComfyUI, sans service payant.
+- Observé, en simulation dans Chrome :
+  - `tsc`, `eslint src`, 155 tests et `next build` : réussis. Parcours du menu : aucun échec.
+  - Une manche jouée jusqu'au résultat en 1440×810 et en 390×844, sans erreur ni fichier manquant.
+  - Relais mesuré à 2, 4 et 6 joueurs, à toutes les places, sur cinq formats : l'écart entre les yeux des deux dessins est inférieur à 2,5 % de la largeur du buste (5 % en 320×568, où un capitaine peut ne faire que 10 px). Avant ce calcul, il allait jusqu'à 22 % sur téléphone. Quatre capitaines regardés image par image, en 1440×810 et 390×844 : pas de seconde tête.
+  - Éditeur regardé sur cinq formats, de 320 à 1440 px.
+  - Relecture par un second agent : une seconde tête possible au moment du résultat, l'ancienne tenue qui pouvait réapparaître, le pirate par défaut visible au chargement. Corrigés, sans test dédié.
+- Limites : en 320×568, les capitaines disparaissent presque derrière leurs plaques (déjà le cas avant, non corrigé). Sur téléphone, un chapeau ou une coiffure haute peut passer sous la barre du haut quand un capitaine du milieu s'avance. Pendant le retour, les deux dessins se fondent environ 50 ms. Les images de `presentation/personnages-personnalises/` et les images 0 à 4 de `presentation/menu/` montrent encore les anciens visages. Les visages jeune et âgé partagent la même barbe. La fluidité en images par seconde n'a pas été mesurée.
+- Non testé : vrai téléphone, Safari et Firefox pour ces changements, partie en ligne.
+- **À valider par Sofiaan** : `presentation/personnages/` (visages et éditeur, avant et après), et le tricorne de l'homme repris pour la femme.
+- Commit final : « feat: visages en perspective, éditeur et animations refaits », poussé sur `feat/moteur-fiable-et-avatars` à la demande de Sofiaan (pas `main`).
+- Prochaine action concrète : Sofiaan valide les visages et le tricorne dans le jeu.

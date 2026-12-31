@@ -4,7 +4,7 @@
 
 Reads pictures/lean/<base>-<outfit>-<side>.webp (drawn by draw_leans.py from the bald bust of the same base and outfit) and
 writes public/assets/avatar/pose/<name>-{skin,cloth-colour,arm}.webp, and src/avatar/leans.json: where the eyes, the
-hand and the head are. The drawn head is replaced by the one of the bust, so that every layer of the editor fits.
+hand and the head are. The drawn head is taken away: the game lays the one of the bust there, with every layer of the editor.
 """
 import json
 import os
@@ -58,18 +58,17 @@ def skin_in(colour, alpha, cloth, spec):
     return skin, toned
 
 
-def bust_head(base, skin, place):
-    """The bald head of the bust with its outline and its ear, in the right skin, laid over the drawing. The noragi has no collar near it."""
-    m = MARKS[base]
-    image = np.array(Image.open(PUBLIC / "v2" / base / f"body-noragi-{skin}.webp").convert("RGBA")).astype("float32")
-    y, x = np.mgrid[:1024, :1024]
-    jaw = m["jaw"] + 14 - np.maximum(0, x - (m["head"][0] + 125)) * 0.95
-    head = (y < jaw) & (x < m["ear"] - 14) | (y < m["brow"] + EAR)
-    image[..., 3] *= soften(head, 1.5)
+# From the lobe to under the collar, on the bust: it goes on from the two lines that the head leaves under its ear.
+NECK = {"male": [(500, 280), (592, 280), (596, 325), (612, 385), (500, 385)], "female": [(500, 270), (596, 270), (600, 310), (612, 350), (500, 350)]}
+SHADE = 0.8
+
+
+def under_head(base, place):
+    """Where any head of the bust will be laid over the drawing."""
     s, dx, dy = place
-    laid = Image.fromarray(image.astype("uint8")).transform((W, H), Image.AFFINE, (1 / s, 0, -dx / s, 0, 1 / s, -dy / s), Image.BICUBIC)
-    laid = np.array(laid).astype("float32")
-    return laid[..., :3], laid[..., 3:] / 255
+    heads = [Image.open(PUBLIC / "v2" / base / f"face-{face}-young-warm.webp").getchannel("A") for face in ("one", "two", "three", "four")]
+    laid = [np.array(head.transform((W, H), Image.AFFINE, (1 / s, 0, -dx / s, 0, 1 / s, -dy / s), Image.BICUBIC)) for head in heads]
+    return np.max(laid, axis=0) > 127
 
 
 def round_off(colour, alpha):
@@ -110,11 +109,11 @@ def cut(name):
         colour = colour * (1 - weight) + np.clip(colour * (IVORY / typical(colour, cloth)), 0, 255) * weight
     m = MARKS[base]
     chin, ear = m["jaw"] * s + dy, m["ear"] * s + dx
-    covered = bust_head(base, "warm", place)[1][..., 0] > 0.5
+    covered = under_head(base, place)
     cloth &= (rows > m["brow"] * s + dy) & ~covered  # a pale scalp is not linen
     skin, toned = skin_in(colour, alpha, cloth, spec)
     cloth = keep_large(cloth & ~nd.binary_dilation(skin, iterations=2), 40)
-    # The head that was drawn goes away with its outline, wherever the one of the bust does not cover it.
+    # The head that was drawn goes away with its outline, also under the one of the bust: some are narrower than others.
     # In front of the clothes it leaves a shadow, not a hole.
     around = (cols > (m["head"][0] - 60) * s + dx) & (cols < (m["head"][2] + 60) * s + dx)
     face, _ = nd.label(nd.binary_closing(skin & around & (rows < chin), iterations=6))
@@ -123,7 +122,8 @@ def cut(name):
     drawn = nd.binary_dilation(nd.binary_fill_holes((face == sizes.argmax()) | skin & around & (rows < chin - 70 * s)), iterations=14) & ~nd.binary_dilation(cloth, iterations=5)
     line = chin - 10 - np.maximum(0, cols - ((m["head"][0] + 125) * s + dx)) * 0.95
     drawn &= (rows < line + 24) & (cols < ear - 14) | (rows < (m["brow"] + EAR) * s + dy - 6)
-    clothes = keep_large((alpha > 0.3) & ~drawn & ~covered, 3000)  # not the scraps of an outline
+    drawn |= covered
+    clothes = keep_large((alpha > 0.3) & ~drawn, 3000)  # not the scraps of an outline
     to_air = nd.distance_transform_edt(alpha > 0.3)
     to_clothes = nd.distance_transform_edt(~clothes)
     outside = (to_air < to_clothes) | (rows < m["brow"] * s + dy)
@@ -137,16 +137,20 @@ def cut(name):
         line = soften(nd.binary_dilation(gone, iterations=4) & ~gone, 0.7)[..., None]
         colour = colour * (1 - line) + np.array([20.0, 18, 24]) * line
         kept = kept * (1 - soften(gone, 0.7))
+    # Behind the jaw the bust goes on into its neck. Where the head that went away hid it, there is only air: down to the collar, it is skin in the shade.
+    shape = Image.new("L", (W, H))
+    ImageDraw.Draw(shape).polygon([(x * s + dx, y * s + dy) for x, y in NECK[base]], fill=255)
+    neck = np.array(shape) > 0
+    inner = soften(nd.binary_erosion(neck, iterations=5), 0.7)[..., None]
+    drawn_neck = toned * SHADE * inner + np.array([20.0, 18, 24]) * (1 - inner)
+    under = kept[..., None]
+    colour = np.where((neck & (kept < 0.98))[..., None], colour * under + drawn_neck * (1 - under), colour)
     weight = soften(skin, 0.6)[..., None]
+    weight = np.maximum(weight, inner * (1 - under))
+    kept = kept + soften(neck, 0.7) * (1 - kept)
     for key, target in SKINS.items():
         tinted = np.clip(colour * (np.array(target) / toned), 0, 255)
-        full = colour * (1 - weight) + tinted * weight
-        head, cover = bust_head(base, key, place)
-        cover = cover[..., 0]
-        total = cover + kept * (1 - cover)
-        total = total * keep_large(total > 0.05, 3000)
-        mixed = (head * cover[..., None] + full * (kept * (1 - cover))[..., None]) / np.maximum(total, 0.01)[..., None]
-        write(f"{name}-{key}", mixed, total)
+        write(f"{name}-{key}", colour * (1 - weight) + tinted * weight, kept * keep_large(kept > 0.05, 3000))
     natural = typical(colour, cloth)
     for key, target in CLOTHS.items():
         if NATIVE.get(outfit) != key:
