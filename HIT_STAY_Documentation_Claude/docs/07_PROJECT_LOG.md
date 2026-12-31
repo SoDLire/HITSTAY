@@ -391,3 +391,35 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - **À valider par Sofiaan** : `presentation/personnages/` (visages et éditeur, avant et après), et le tricorne de l'homme repris pour la femme.
 - Commit final : « feat: visages en perspective, éditeur et animations refaits », poussé sur `feat/moteur-fiable-et-avatars` à la demande de Sofiaan (pas `main`).
 - Prochaine action concrète : Sofiaan valide les visages et le tricorne dans le jeu.
+
+## 31 décembre 2026 — Essai de la table en 3D (branche `essai/table-3d`)
+
+- **Demandé par Sofiaan** : passer à la 3D. Remplace sa consigne précédente « Reste en 2D ». Il a accepté l'installation de three.js, React Three Fiber et drei, et un essai sur une branche séparée. Le choix entre les deux voies ci-dessous reste à faire.
+- **Proposition, à jeter ou à reprendre** : une page à part, `/essai-3d`. Elle ne joue pas de partie et ne touche ni au moteur, ni aux règles, ni à l'écran de jeu.
+- Contenu : cabine, tempête, lanternes qui se balancent, table, cartes, dé, jetons, plaques. Cinq capitaines dessinés, et Genzo une seconde fois en volume à côté de son dessin. Boutons : miser, lancer le dé, abattre les cartes. Glisser pour tourner.
+- Genzo en volume : tiré de son dessin en local (ComfyUI, modèle Pixal3D), gratuit. Le modèle Trellis 2, essayé aussi, abîmait les couleurs.
+- Observé, en simulation dans Chrome, en 1440×810 et 390×844 : `tsc`, `eslint` sur les fichiers de l'essai, 155 tests et `next build` réussis ; aucune erreur dans la console ; environ 128 images par seconde sur une RTX 3080 ; 4,6 Mo à charger, dont 2,4 Mo pour le seul Genzo.
+- Corrigé pendant l'essai : la scène devenait noire un instant au premier « Miser », puis au premier « Abattre les cartes ». Mesuré image par image, processeur ralenti six fois : elle reste allumée sur les trois boutons.
+- Limites sur téléphone à six : les cartes des deux capitaines du milieu se chevauchent, Kaito et Suzu sont coupés au bord, les plaques sont minuscules. La mise en page du téléphone n'est pas résolue.
+- Limite du dé : le résultat est sur la face du dessus (8), mais la grande face tournée vers le joueur montre un autre chiffre (9). À corriger avant tout usage en jeu.
+- Comparaison inégale : quand il mise, le Genzo dessiné ne fait que grandir un peu ; les dessins penchés du jeu actuel feraient mieux.
+- Limites : un capitaine dessiné reste une image plate tournée vers la caméra. Genzo en volume a des traits moins nets que son dessin, pas de mains et pas de gestes des bras. La personnalisation en volume (cheveux, tenues, accessoires) n'est pas commencée. Les poses penchées du jeu ne sont pas branchées.
+- Non testé : vrai téléphone, ordinateur sans carte graphique, Safari et Firefox.
+- Images de cette première version : remplacées par celles de la deuxième, ci-dessous.
+
+## 31 décembre 2026 — Essai de la table en 3D, deuxième version (même branche)
+
+- **Demandé par Sofiaan** : un test complet, dans le meilleur rendu possible, en cel-shading (« délire selshading »). Le style montré ici est une **proposition** : il ne l'a pas encore validé.
+- Toujours une page à part, `/essai-3d`, qui ne joue pas de partie. Moteur, règles et écran de jeu : non touchés.
+- Rendu : deux tons à coupe franche, hachures dans les ombres, contours à l'encre, bois et drap repeints en aplats, bleu nuit, deux lanternes et une bougie. La pluie tombe, la mer bouge ; un éclair passe toutes les 11 secondes environ. Prévu dans le code, non testé : pas d'éclair si le système demande moins d'animations.
+- Pirates dessinés : les portraits et les poses penchées du jeu, sans retouche. Le bras passe par-dessus la table et jette une ombre ; le pirate se rassoit après 2,3 secondes. La plaque du voisin que le bras recouvre s'efface pendant le geste. Les six gestes ont été regardés un par un sur PC.
+- Pirates en 3D : les six, faits en local et gratuitement (Pixal3D dans ComfyUI) à partir des dessins. Le dessin d'origine est reposé sur le volume partout où il le montrait ; le reste est recolorié d'après lui. Un bouton passe de l'un à l'autre.
+- Dé : il se pose dans une coupelle, le résultat tourné vers le joueur ; un autre chiffre reste visible, à l'envers et dans l'ombre, sur la face du dessous.
+- Téléphone : table allongée, trois pirates par côté, têtes entières et cartes visibles pour les six, dessinés ou en 3D (l'épaule de Kaito touche le bord en 3D).
+- Place à table : Suzu et Mori sont échangés par rapport à l'ordre de l'équipage, parce que la main de Suzu part vers la droite et sortait de l'écran.
+- Observé dans Chrome, version compilée : `tsc`, `eslint`, 155 tests et `next build` réussis ; aucune erreur dans la console ; aucune image noire en cliquant sur chaque bouton. Sur une RTX 3080, cadence non limitée : plus de 200 images par seconde. En format téléphone simulé avec le processeur ralenti quatre fois, mais cette même carte graphique : 36 à 97 selon la mesure.
+- Chargement : 3,7 Mo, puis 7,2 Mo de plus au premier passage en 3D. Première image entre 3,3 et 5,5 secondes sur ce PC, 8 à 15 secondes en téléphone simulé (un jeu tournait en même temps sur le PC) ; un message d'attente s'affiche. Au premier passage en 3D, l'image se fige entre un quart et une demi-seconde.
+- Limites des pirates en 3D : pas de mains ni de geste de mise, traits moins propres dans les cheveux et au cou, un seul côté du visage bien dessiné. La personnalisation (cheveux, tenues, accessoires) n'existe pas en 3D : chaque combinaison demanderait son propre modèle.
+- Non testé : vrai téléphone, ordinateur sans carte graphique, Safari et Firefox.
+- Images et film : `presentation/essai-3d/`. Poussé sur `essai/table-3d` à la demande de Sofiaan.
+- Prochaine action concrète : Sofiaan choisit entre ses pirates dessinés et les pirates en 3D, puis on branche la scène sur le vrai jeu.

@@ -1,0 +1,14 @@
+.trial { position: fixed; inset: 0; background: var(--night); }
+.trial::before { content: "On largue les amarres…"; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-capitals), serif; font-size: 22px; }
+.trial canvas { position: relative; touch-action: none; cursor: grab; }
+/* The corners sink into ink dots, like a printed page. */
+.trial::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, #05080f 38%, #0000 42%) 0 0 / 6px 6px; mask-image: radial-gradient(120% 105% at 50% 48%, #0000 62%, #000 100%); }
+.trial header, .trial nav { z-index: 1; }
+.trial header { position: absolute; inset: 0 0 auto; padding: 12px 18px 28px; display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; pointer-events: none; background: linear-gradient(#070b14d9, #070b1400); }
+.trial header strong { font-family: var(--font-capitals), serif; font-size: 24px; letter-spacing: 0.06em; }
+.trial header span { font-size: 14px; }
+.trial nav { position: absolute; inset: auto 0 max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; padding: 0 12px; flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .trial header span { display: none; }
+  .trial nav { display: grid; grid-template-columns: 1fr 1fr; }
+}
