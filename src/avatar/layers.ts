@@ -11,7 +11,7 @@ export type AvatarLayer = {
 };
 
 /** The colour each outfit was drawn in: it needs no layer of its own. */
-export const DRAWN_CLOTH: Partial<Record<AvatarConfig["outfit"], AvatarConfig["outfitColor"]>> = { noragi: "indigo", shirt: "ivory" };
+const DRAWN_CLOTH: Partial<Record<AvatarConfig["outfit"], AvatarConfig["outfitColor"]>> = { noragi: "indigo", shirt: "ivory" };
 
 /**
  * The only place that knows how an avatar is stacked, from back to front. Every file is a 1024x1024

@@ -38,11 +38,10 @@ Status initial : aucun de ces tests n'a été exécuté sur le dépôt par Dot. 
 - [ ] Six avatars à l'écran maximum, joueur local compris ; cartes et pseudos lisibles.
 - [ ] Table en vue croupier, pas de septième avatar ; main privée locale distincte.
 - [x] Caméra verrouillée (décision du 30 décembre 2026, remplace le gros plan d'hésitation) : de la mise à la victoire, chacun garde sa place ; seul le capitaine qui agit s'avance, puis reprend sa taille.
-- [x] Un personnage créé dans l'éditeur se penche avec le bras, sa coiffure et ses accessoires, à toutes les places (six personnages, deux ordres de places, 1920×1080, 30 décembre 2026).
+- [x] Le capitaine qui agit s'avance sans bras ni main au-dessus de la table, à toutes les places (table 3D 1600×900, 390×844 et 844×390 ; table peinte 1600×900 ; 1er janvier 2027). Remplace les deux tests du capitaine penché.
 - [x] En passant l'appareil, chaque joueur crée son personnage ; aucun n'est tiré au hasard (30 décembre 2026).
 - [ ] Les 16 visages respectent une seule perspective, avec barbes, cicatrices, cache-œil, implant et chapeaux (regardés sur planches le 31 décembre 2026, à valider par Sofiaan).
-- [x] Quand un capitaine se penche et revient, on ne voit pas deux têtes (quatre capitaines image par image, 1440×810 et 390×844, Chrome, 31 décembre 2026).
-- [ ] La même chose dans une partie en ligne à plusieurs.
+- [ ] Le capitaine qui agit s'avance de la même façon dans une partie en ligne à plus de deux joueurs.
 - [ ] Le rendu ressemble à l'image de référence du 30 décembre 2026 (à valider par Sofiaan).
 - [ ] Les vraies illustrations ne sont pas remplacées par une maquette géométrique.
 

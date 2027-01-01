@@ -1,8 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { CREW } from "@/avatar/crew";
-import { leanOf } from "@/avatar/lean";
-import { BUST, CARD, DIE_HIGH, EYES, layHand, onLeaning, openingOf, projector, seatsOf, shapeOf, sideOf, writtenAt, type Frame, type Laid, type Seat } from "./layout";
+import { BUST, CARD, DIE_HIGH, EYES, FORWARD, isTurnedOver, layHand, openingOf, projector, seatsOf, shapeOf, sideOf, writtenAt, type Frame, type Laid, type Seat } from "./layout";
 
 const DESKTOP: Frame = { x: 0, y: 0, width: 1440, height: 810, isUnderHud: true };
 /** As phone.css frames the table above the hand, or beside it. */
@@ -79,17 +77,19 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
   });
 
   /** From the brows to the mouth. */
-  const faceOf = ({ chair: [x, , z] }: Seat, side: number): Spot[] => {
-    const { scale } = shape.captain;
-    const eyes: readonly [number, number, number] = [x + EYES.x * scale * (side < 0 ? -1 : 1), EYES.y * scale, z];
+  const faceOf = ({ chair: [x, , z] }: Seat, side: number, forward = 0): Spot[] => {
+    const scale = shape.captain.scale * (1 + (FORWARD.scale - 1) * forward);
+    const middle = BUST.below + BUST.size / 2;
+    const up = (middle + FORWARD.up * forward) * shape.captain.scale + (EYES.y - middle) * scale;
+    const eyes: readonly [number, number, number] = [x + EYES.x * scale * (side < 0 ? -1 : 1), up, z + FORWARD.near * forward * shape.captain.scale];
     const [left, top] = seen(eyes);
     const size = BUST.size * scale * (seen([eyes[0] + 1, eyes[1], z])[0] - left);
     return box(left, top, size * 0.08, size * 0.05, size * 0.1);
   };
 
-  it.each(SEATED)("lays none of %i names over a face, and keeps faces in the frame", (count) => {
+  it.each(SEATED)("lays none of %i names over a face, standing forward or not, and keeps faces in the frame", (count) => {
     const seats = seatsOf(shape, count);
-    const faces = seats.map((seat, i) => faceOf(seat, sideOf(i, count)));
+    const faces = [0, 1].flatMap((forward) => seats.map((seat, i) => faceOf(seat, sideOf(i, count), forward)));
     faces.forEach((face) => {
       expect(Math.min(...face.map(([x]) => x))).toBeGreaterThan(4);
       expect(Math.max(...face.map(([x]) => x))).toBeLessThan(frame.width - 4);
@@ -176,20 +176,11 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
       expect(Math.min(...gaps)).toBeGreaterThan(-1);
     }
   });
+});
 
-  it("keeps the eyes of a captain where they are when they lean, turned over or not", () => {
-    for (const [side, way] of [[-0.6, -1], [0.6, 1]]) {
-      const lean = leanOf(CREW.kaito.look, side);
-      const [x, y] = onLeaning(lean, lean.pose.head, [0, 0, 0], 1);
-      expect(x).toBeCloseTo(EYES.x * way);
-      expect(y).toBeCloseTo(EYES.y);
-    }
-  });
-
-  it("throws chips from the hand that is drawn: towards the middle on both sides", () => {
-    const [left, right] = [-0.6, 0.6].map((side) => { const lean = leanOf(CREW.kaito.look, side); return onLeaning(lean, lean.pose.hand, [0, 0, 0], 1); });
-    expect(left[0]).toBeGreaterThan(0.5);
-    expect(right[0]).toBeCloseTo(-left[0]);
-    expect(right[1]).toBeCloseTo(left[1]);
+describe("which way captains look", () => {
+  it("turns over those on the left only: everyone faces the middle of the table", () => {
+    expect([0, 1, 2, 3, 4, 5].map((i) => isTurnedOver(i, 6))).toEqual([true, true, true, false, false, false]);
+    expect([0, 1, 2].map((i) => isTurnedOver(i, 3))).toEqual([true, false, false]);
   });
 });

@@ -1,16 +1,13 @@
 import type { AvatarConfig } from "@/avatar/config";
 import { CREW } from "@/avatar/crew";
-import { leanOf, type Lean } from "@/avatar/lean";
 import type { Lens } from "./ModelCaptain";
 
-export type Seated = { name: string; look: AvatarConfig; lean: Lean; cards: [number, number, number]; chips: number; model: string; lens: Lens };
+export type Seated = { name: string; look: AvatarConfig; cards: [number, number, number]; chips: number; model: string; lens: Lens };
 
-/** Each captain leans the way their own drawing was made. */
-const homeOf = (id: keyof typeof CREW) => (2 * Object.keys(CREW).indexOf(id) + 1) / 6 - 1;
 const seated = (id: keyof typeof CREW, chips: number, cards: Seated["cards"], lens: Lens): Seated =>
-  ({ name: id[0].toUpperCase() + id.slice(1), look: CREW[id].look, lean: leanOf(CREW[id].look, homeOf(id)), chips, cards, model: `/assets/essai-3d/${id}.glb`, lens });
+  ({ name: id[0].toUpperCase() + id.slice(1), look: CREW[id].look, chips, cards, model: `/assets/essai-3d/${id}.glb`, lens });
 
-/** From left to right. Suzu reaches to the right: next to the middle, her hand stays over the table. */
+/** From left to right. */
 export const SEATS: Seated[] = [
   seated("kaito", 31, [1, 4, 3], [1.5, 1.6373, -0.025, 0.0017]),
   seated("akane", 24, [5, 2, 1], [1.5, 1.6075, 0.0089, 0.015]),

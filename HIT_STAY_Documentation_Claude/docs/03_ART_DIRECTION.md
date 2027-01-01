@@ -20,6 +20,8 @@ Main privée au premier plan sur le client local : 3 cartes de départ plus éve
 ## Mise en scène
 **Décision de Sofiaan du 30 décembre 2026 (image de référence `presentation/personnages-en-action/reference.jpg`), qui remplace toutes les suivantes :** le rendu de la table doit ressembler à cette image. Cabine dans la tempête, lanternes orange, rambarde de bois peinte, cartes le long de la rambarde, annonce à l'encre, bouton principal au pinceau rouge. La caméra reste verrouillée et tout le monde reste à l'image, à sa place ; **seul le capitaine qui agit s'avance** : plus grand, penché au-dessus de la table, le bras vers nous.
 
+**Décision de Sofiaan du 1er janvier 2027, qui remplace le geste du bras de l'image de référence :** « On va retirer la main des perso quand c'est leur tour c'est pas beau ». Plus aucun bras ni main au-dessus de la table, en 3D comme sur la table peinte. Le capitaine qui agit garde son portrait : il s'avance, grandit et reste éclairé pendant que les autres sont dans l'ombre. Ses jetons partent de devant lui.
+
 Décision précédente du même jour, remplacée sur l'échelle : tout le monde à la même taille, un seul geste près du siège.
 
 Intention d'origine : le plan large reste la vue principale. Gros plan de manga bref sur le personnage concerné lors d'une hésitation d'environ 8 secondes, relance, dévoilement, victoire ou élimination. Effets de zoom, changement d'expression et lignes graphiques plutôt qu'un rig complexe. Pas d'interruption de la partie ni d'information cachée révélée. Ne jamais masquer l'action active. Option animations réduites.

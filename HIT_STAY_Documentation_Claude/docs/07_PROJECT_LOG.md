@@ -519,9 +519,40 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Limites :
   - Téléphone debout, table 3D : « Suit », « Hit » et « +5 » ne restent plus au-dessus du nom. L'encre les annonce, et les jetons et cartes posés les montrent. « Stay », « Couché », « Tapis » et le gain restent affichés. Sur PC, « Stay » ne reste pas affiché : c'était déjà le cas, non touché.
   - Un nom long est coupé (« Maximil… »).
-  - Quand un capitaine se penche, sa main cache un moment les cartes voisines.
+  - Quand un capitaine se penchait, sa main cachait un moment les cartes voisines : réglé plus bas, la main est retirée.
 - Non testé : vrai téléphone, Safari, Firefox.
 - Images et film : `presentation/table-3d/` (`0-film-telephone`, `3-avant-maintenant-telephone`, `7-telephone-couche`, `8-telephone-une-manche`).
 - **À valider par Sofiaan** : la disposition téléphone, debout et couché ; les étiquettes gardées ou non au-dessus des noms ; et toujours le style 3D en jeu.
 - Commit : « feat: format téléphone de la table », sur `essai/table-3d`, demandé par Sofiaan (« Oui tu peux »). `main` non touchée.
 - Prochaine action concrète : Sofiaan essaie sur son vrai téléphone, puis valide ou corrige la disposition.
+
+## 1er janvier 2027 — Main des capitaines retirée (même branche)
+
+- **Décision de Sofiaan** : « On va retirer la main des perso quand c'est leur tour c'est pas beau ». Elle remplace le bras tendu de l'image de référence du 30 décembre 2026.
+- État initial : commit `4b4a708` et le format téléphone ci-dessus, pas encore committé. Règles, moteur et serveur : non touchés. Aucun nouvel asset dans le jeu, aucun téléchargement.
+
+| Sujet | Fait |
+|---|---|
+| Capitaine qui agit | Plus de bras ni de main, en 3D comme sur la table peinte. Son portrait s'avance et grandit : de 18 % en 3D, de 34 % sur la table peinte en PC, de 10 % sur la table peinte du téléphone ; les autres restent dans l'ombre |
+| Personnage créé | Exactement le même dessin au repos et quand il joue |
+| Jetons | Ils partent de devant le capitaine, plus de sa main |
+| Annonces | Sur la table peinte, l'encre se pose à côté de celui qui parle, sans couvrir un visage. En 3D, elle est un peu plus haute et plus loin des cheveux |
+| Chargement | Le jeu ne charge plus aucun des 124 dessins penchés (11 Mo) |
+
+- Fichiers : supprimés `src/avatar/{lean.ts,lean.test.ts,leans.json}` ; simplifiés `src/avatar/{crew,layers}.ts`, `src/avatar/PirateAvatar.tsx`, `src/table3d/{Captains,Game,Props,World}.tsx`, `src/table3d/{layout,link,textures,useTable3d}.ts`, `src/ui/{HitStayApp,Seat}.tsx`, `src/ui/{motion,useStaging}.ts`, `src/essai3d/`, `src/app/{scene,deep,effects}.css` ; test `layout` ; docs 03, 04, 06 et 07 ; `tools/avatar-art/README.md`.
+- Laissés sur le disque, plus utilisés par le jeu : `public/assets/avatar/pose/` et les outils de dessin de `tools/avatar-art/`. Les supprimer reste un choix de Sofiaan.
+- Commandes, sur la version finale : `tsc --noEmit`, `eslint src`, `vitest run` (540 tests sur 540 ; les tests du dessin penché sont partis avec lui) et `next build` : réussis.
+- Observé dans Chrome, parties à 6, sans erreur et sans aucune demande de dessin penché :
+  - Version finale : table 3D en 1600×900 (une manche entière, jusqu'au gagnant qui s'avance), 390×844 et 844×390 ; table peinte en 1600×900 et 1100×560 ; table 3D en 1600×900 avec les animations réduites du système.
+  - Compilation juste avant, qui ne diffère que par la hauteur d'une annonce de la table peinte, une transition inutile et un commentaire : table 3D en 320×568, table peinte en 390×844, page `/essai-3d`, film du téléphone.
+  - Même compilation juste avant, en ligne, PC et téléphone, deux personnages créés, jusqu'à l'abattage : 48 messages contrôlés, aucune carte secrète.
+  - Même compilation, cadence, téléphone à 6, processeur ralenti quatre fois : 40 images par seconde, une seule mesure, à lire avec les réserves de la section précédente.
+- Relecture par un second agent : aucun défaut grave ni moyen, cinq détails mineurs, tous corrigés.
+- Limites :
+  - Table peinte de secours seulement : un capitaine qui gagne ne s'avance pas, c'était déjà le cas.
+  - Fenêtre PC de moins de 600 px de haut : le bas de la main du joueur est coupé. Hauteur minimale de la page déjà présente, non touchée.
+- Non testé : vrai téléphone, Safari, Firefox.
+- Images et films refaits : `presentation/table-3d/` (les deux films et les images `2` à `8`) ; nouvelle `9-avant-maintenant-main-telephone`. L'image `1` compare les couleurs de la table, sans main : non refaite.
+- **À valider par Sofiaan** : la façon dont le capitaine qui agit s'avance.
+- Commit : « feat: retirer la main des capitaines », sur `essai/table-3d`, demandé par Sofiaan (« Oui tu peux »). `main` non touchée.
+- Prochaine action concrète : Sofiaan joue une partie, sur PC puis sur son vrai téléphone, et valide ou corrige ; décision à prendre sur les dessins penchés inutilisés.

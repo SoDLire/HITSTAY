@@ -3,7 +3,7 @@ import type { AvatarConfig } from "./config";
 import { avatarLayers, type AvatarLayer } from "./layers";
 
 /** Laid over each other, all in the same square. */
-export function Layers({ layers }: { layers: AvatarLayer[] }) {
+function Layers({ layers }: { layers: AvatarLayer[] }) {
   return layers.map(({ slot, file, mask }) => {
     const style: CSSProperties | undefined = mask ? { maskImage: `url(${mask})`, WebkitMaskImage: `url(${mask})` } : undefined;
     // eslint-disable-next-line @next/next/no-img-element -- fixed-size stacked layers, already optimised

@@ -1,5 +1,3 @@
-import { LEAN_HEIGHT, LEAN_WIDTH, type Lean } from "@/avatar/lean";
-
 /**
  * Where everything stands around the table, and where the eye sees it. The scene places its objects with it and the
  * page lays names and numbers over them, before the scene is even loaded: nothing here may import three.js.
@@ -50,9 +48,11 @@ export function shapeOf({ width, height, isUnderHud }: Frame): Shape {
 }
 
 /** From 0, the left end of the table, to 1: the same place for everyone, in playing order. */
-export const seatAt = (index: number, count: number): number => 0.5 + ((index + 0.5) / count - 0.5) * 0.96;
+const seatAt = (index: number, count: number): number => 0.5 + ((index + 0.5) / count - 0.5) * 0.96;
 /** From -1, the left end of the table, to 1. */
 export const sideOf = (index: number, count: number): number => 2 * seatAt(index, count) - 1;
+/** Every portrait is drawn looking to the left: on that side of the table, it would turn its back on everyone. It is shown turned over. */
+export const isTurnedOver = (index: number, count: number): boolean => sideOf(index, count) < 0;
 
 /** At equal distances from left to right, both ends of the table are as readable as its middle. */
 const SPREAD = 1.12;
@@ -115,14 +115,8 @@ export function layHand({ cards: { scale, room, tilt, peek } }: Shape, { hand, t
 export const BUST = { size: 1.9, below: -0.62 };
 /** Between the eyes, in that square: the drawings all share it. Turned over, they are on the other side of its middle. */
 export const EYES = { x: (0.459 - 0.5) * BUST.size, y: BUST.below + BUST.size * (1 - 0.22) };
-/** The leaning drawings are 1.75 times as wide, as in the painted table: at `REST` both heads have the same size. */
-export const LEAN = { width: BUST.size * 1.75, height: (BUST.size * 1.75 * LEAN_HEIGHT) / LEAN_WIDTH };
-export const REST = 0.88;
-
-/** A place of the leaning drawing (from 0 to 1, across and down), once the captain leans. */
-export function onLeaning({ isMirrored, pose: { head } }: Lean, [x, y]: readonly [number, number], chair: Point, scale: number): Point {
-  return [chair[0] + ((isMirrored ? -EYES.x : EYES.x) + (x - head[0]) * LEAN.width) * scale, chair[1] + (EYES.y - (y - head[1]) * LEAN.height) * scale, chair[2] + 0.3 * scale];
-}
+/** A captain who acts, or wins, stands forward: how far up and towards the eye, and how much larger. */
+export const FORWARD = { up: 0.1, near: 0.2, scale: 1.18 };
 
 const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
 const dot = (p: Point, q: Point): number => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];

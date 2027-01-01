@@ -50,7 +50,7 @@
 .settled .seat:not(.dim) .mini .hit-card { animation: unveil 0.5s calc(var(--order) * 150ms) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
 .settled .mini .flip { transition-delay: calc(var(--order) * 150ms); }
 .total { animation: pop 0.35s calc(var(--order) * 150ms + 350ms) backwards; }
-.settled .seat:not(.winner, .dim) > .avatar { filter: brightness(0.76) saturate(0.75); transition: filter 0.8s var(--pay), scale 0.3s var(--settle), opacity 0.04s 0.17s; }
+.settled .seat:not(.winner, .dim) > .avatar { filter: brightness(0.76) saturate(0.75); transition: filter 0.8s var(--pay), scale 0.3s var(--settle); }
 .settled .winner .plate { animation: crown 0.5s var(--proof) backwards; }
 .seat.winner .total::after, .hit-card.extra::after { transform-origin: 0 50%; animation: underline 0.3s var(--proof) ease-out backwards; }
 .verdict { animation: rise 0.45s var(--proof) backwards; }

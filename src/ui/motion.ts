@@ -87,10 +87,7 @@ export function hasAnyonePaid(before: { players: { id: string; chips: number }[]
 /** What a captain just did, in front of everyone. `amount`: chips added to the bet by a raise, or else chips paid. */
 export type Gesture = { id: string; act: NonNullable<PublicPlayer["badge"]>; amount: number | null };
 
-/** Chips or a card cross the table: an arm goes with them. Checking, staying or folding only moves the captain. */
-export const REACHING: Gesture["act"][] = ["REVEAL", "CALL", "RAISE", "ALL-IN", "HIT"];
-
-/** Online, several moves may arrive together: the last one is shown. Hands are read alone: nobody leans over them at the showdown. */
+/** Online, several moves may arrive together: the last one is shown. Hands are read alone: nobody stands forward at the showdown. */
 export function gestureOf(before: PublicState, now: PublicState): Gesture | null {
   if (before.round !== now.round || now.phase === "showdown" || now.phase === "over") return null;
   const next = Math.max(0, now.players.findIndex((p) => p.id === before.toAct));
@@ -232,8 +229,8 @@ export function useChipFlights(stage: RefObject<HTMLElement | null>, view: Publi
     // In three dimensions, the scene throws its own chips.
     if (!root || !pot || isStill(root) || root.closest(".deep")) return;
     const chipsOf = (id: string) => root.querySelector(`[data-seat="${id}"] .chips`);
-    /** Chips leave the open hand of the captain, or else what is written on the cloth in front of them. */
-    const stakeOf = (id: string) => root.querySelector(`[data-seat="${id}"].reaching .grip`) ?? root.querySelector(`[data-seat="${id}"] .stake`) ?? chipsOf(id);
+    /** Chips leave what is written on the cloth in front of the captain. */
+    const stakeOf = (id: string) => root.querySelector(`[data-seat="${id}"] .stake`) ?? chipsOf(id);
     const isNewRound = before?.round !== view.round;
     // The player went on before the pot was paid: nothing of the last round may cross the new one, or the final screen.
     if (isNewRound || before?.phase === "showdown") root.querySelectorAll(PROPS).forEach((prop) => prop.remove());

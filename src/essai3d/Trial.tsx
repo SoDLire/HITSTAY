@@ -21,7 +21,7 @@ export function Trial() {
   const [isOpen, setIsOpen] = useState(false);
   const [isModelled, setIsModelled] = useState(false);
   const [rested, setRested] = useState(0);
-  // Leaning is a gesture: once the chip is thrown, everyone sits back.
+  // Standing forward is a gesture: once the chip is thrown, everyone sits back.
   useEffect(() => {
     const timer = setTimeout(() => setRested(bets), GESTURE);
     return () => clearTimeout(timer);

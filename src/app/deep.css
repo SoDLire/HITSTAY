@@ -6,7 +6,7 @@
 .world::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 74% 82% at 50% 46%, #0000 62%, #03060ca6 100%); }
 
 /* What the scene draws in its place. Cards, deck and die stay for screen readers. */
-.deep .stage::before, .deep .stage::after, .deep .felt, .deep .pose, .deep .grip, .deep .seat::before, .deep .chip-pile, .deep .die canvas, .deep .die::before { display: none; }
+.deep .stage::before, .deep .stage::after, .deep .felt, .deep .seat::before, .deep .chip-pile, .deep .die canvas, .deep .die::before { display: none; }
 .deep .seat > .avatar, .deep .mini, .deep .pile .hit-card, .deep .die strong { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; animation: none; pointer-events: none; }
 
 /* Thrown just before the scene takes over: it throws its own. */
@@ -32,7 +32,7 @@
 @media (min-width: 861px) and (min-height: 501px) {
   .deep .pile > small, .deep .die > small { margin-top: calc(var(--u) * 2); }
   .deep .pot .amount { margin-top: calc(var(--u) * 1.2); }
-  .deep .shout { --s: calc(var(--u) * 15); z-index: 14; left: var(--say-at-x); top: 12%; translate: -50% -50%; font-size: calc(var(--u) * 1.55); }
+  .deep .shout { --s: calc(var(--u) * 15); z-index: 14; left: var(--say-at-x); top: 10.5%; translate: -50% -50%; font-size: calc(var(--u) * 1.55); }
 }
 @media (max-width: 860px), (max-height: 500px) {
   .deep.settled .centre { visibility: visible; }

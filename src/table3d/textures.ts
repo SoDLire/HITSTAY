@@ -1,7 +1,6 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import type { AvatarConfig } from "@/avatar/config";
 import { avatarLayers, type AvatarLayer } from "@/avatar/layers";
-import { LEAN_HEIGHT, LEAN_WIDTH, type Lean } from "@/avatar/lean";
 import { VALUES } from "@/ui/dieShape";
 
 export const INK = "#14110f";
@@ -26,8 +25,8 @@ function once(key: string, make: () => Promise<HTMLCanvasElement>, isTiled = fal
   return made;
 }
 
-/** Drawings of captains kept, three for each: a full table, and two more looks. The editor makes a new one at every change. */
-export const DRAWINGS_KEPT = 24;
+/** Drawings of captains kept: a full table, and two more looks. The editor makes a new one at every change. */
+export const DRAWINGS_KEPT = 8;
 const drawings = new Map<string, Promise<CanvasTexture>>();
 /** As `once`, but lets go of the drawings asked for the longest ago: each weighs several megabytes. */
 export function recent(key: string, make: () => Promise<HTMLCanvasElement>): Promise<CanvasTexture> {
@@ -101,19 +100,6 @@ async function flatten(layers: AvatarLayer[]): Promise<HTMLCanvasElement> {
 
 /** The captain as the editor shows it. */
 export const captainTexture = (look: AvatarConfig) => recent(JSON.stringify(look), () => flatten(avatarLayers(look)));
-
-/** One half of a captain leaning over the table: the body, or the arm that goes over the rail. Dressed as `Leaning` does it in the painted table. */
-export const leanTexture = ({ head, headBox, armMask, ...lean }: Lean, part: "body" | "arm") => recent(JSON.stringify([part, lean[part], head, armMask]), async () => {
-  const [wide, high] = [LEAN_WIDTH * detail(), LEAN_HEIGHT * detail()];
-  const [canvas, g] = sheet(wide, high);
-  for (const image of await Promise.all(lean[part].map(picture))) stamp(g, image, wide, high);
-  if (headBox) {
-    const [left, top, width] = headBox.map((percent) => percent / 100);
-    g.drawImage(await flatten(head), left * wide, top * high, width * wide, width * wide);
-  }
-  if (part === "arm" && armMask) cut(g, await picture(armMask));
-  return canvas;
-});
 
 /** The same strokes at every visit. */
 function dice(seed: number): () => number {

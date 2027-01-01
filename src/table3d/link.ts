@@ -2,12 +2,12 @@ import { useSyncExternalStore } from "react";
 import type { AvatarConfig } from "@/avatar/config";
 import type { PublicState } from "@/hitstay/types";
 import { tiedHands } from "@/ui/explain";
-import { payTimeOf, REACHING, type Flight, type Gesture } from "@/ui/motion";
+import { payTimeOf, type Flight, type Gesture } from "@/ui/motion";
 import type { Frame } from "./layout";
 
 /** `order`: its rank in the deal, null when it was already on the table. */
 export type ShownCard = { key: string; value: number | null; order: number | null; isExtra: boolean };
-export type ShownSeat = { id: string; look: AvatarConfig; cards: ShownCard[]; isOut: boolean; isActive: boolean; isWinner: boolean; isActing: boolean; isReaching: boolean };
+export type ShownSeat = { id: string; look: AvatarConfig; cards: ShownCard[]; isOut: boolean; isActive: boolean; isWinner: boolean; isActing: boolean };
 /** What the scene draws. Only what the whole table sees: the private cards of the viewer never come here. */
 export type Shown = {
   /** Changes each time cards are dealt. 0: nobody plays yet. */
@@ -83,7 +83,6 @@ export function toShown(view: PublicState, { gesture, isLate, still, frame, isLi
       isActive: view.toAct === player.id || (view.phase === "reveal" && !player.revealed && !player.eliminated),
       isWinner: won > 0,
       isActing,
-      isReaching: isActing && REACHING.includes(gesture.act),
     };
   });
   const paid = Object.values(view.lastPayouts).reduce((sum, amount) => sum + amount, 0);

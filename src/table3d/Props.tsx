@@ -123,7 +123,7 @@ export function ChipPile({ amount }: { amount: number }) {
 
 type Throw = {
   from: Point; to: Point;
-  /** How far the hand that throws is drawn between the eye (0) and its place (1). */
+  /** Where the flight starts, between the eye (0) and `from` (1). */
   near?: number;
   /** Seconds. */
   delay: number; duration: number;

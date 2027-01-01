@@ -1,4 +1,4 @@
-/* The painted scene: what lies on the table, the captain who leans over it and, on wide screens, the framing of the reference picture. */
+/* The painted scene: what lies on the table, the captain who acts and, on wide screens, the framing of the reference picture. */
 @property --u { syntax: "<length>"; inherits: true; initial-value: 0px; }
 
 /* Things on the cloth, drawn once and for every screen. */
@@ -21,33 +21,14 @@
 .wave:not(.gold) { transform-origin: 0 0; height: auto; aspect-ratio: 5.5; background: none; mask: none; -webkit-mask: none; border: solid #f4ecd9; border-width: 2.5px 0 0; border-radius: 50% / 100% 100% 0 0; }
 .wave:not(.gold)::after { content: ""; position: absolute; inset: 14% 9% 0 5%; border: solid #f4ecd98c; border-width: 1.5px 0 0; border-radius: inherit; }
 
-/* The captain who acts comes towards us. --p: width of the drawing. --sink: how far its foot goes below the edge of the rail. */
-.seat { --eyes: -0.041; --stand: 1.1; --rest: 0.88; --foot: var(--b); --mid: calc(var(--w) / 2); --p: min(var(--bust) * 1.75, 80cqw, (100cqh - var(--rim)) * 1.65); --sink: calc(var(--p) * 0.25); --at: calc(50cqw + var(--side) * var(--round) / 2 - var(--w) / 2);
-  --pose-x: clamp(var(--at) * -1 - var(--p) * 0.04, var(--w) / 2 - var(--p) * var(--head-x, 0.5), 100cqw - var(--at) - var(--p) * 0.96); --pose-y: calc(var(--foot) + var(--sink) - var(--p) * 0.8205);
-  --meet: calc(var(--mid) + var(--b) * var(--eyes) - var(--pose-x) - var(--p) * var(--head-x, 0.5)) calc(var(--top) + var(--b) * 0.22 - var(--pose-y) - var(--p) * 0.8205 * var(--head-y, 0.25)); }
-.pose, .grip { position: absolute; pointer-events: none; }
-/* Pose to pose: at rest (--rest, --meet) the leaning drawing has its eyes right over the eyes of the bust, wherever the seat is. They change places there, so no second head shows. */
-.pose { width: var(--p); scale: var(--rest); translate: var(--meet); transition: scale 0.24s var(--settle), translate 0.24s var(--settle), opacity 0.05s 0.2s; aspect-ratio: 1248 / 1024; left: var(--pose-x); top: var(--pose-y); opacity: 0; transform-origin: calc(var(--head-x) * 100%) calc(var(--head-y) * 100%); }
-.pose.body { z-index: 3; }
-.pose.arm { z-index: 9; filter: drop-shadow(0 calc(var(--p) * 0.02) calc(var(--p) * 0.012) #000b); }
-.grip { left: calc(var(--pose-x) + var(--hand-x) * var(--p)); top: calc(var(--pose-y) + var(--hand-y) * var(--p) * 0.8205); width: 0; height: 0; }
-.pose img, .pose .head { position: absolute; }
-.pose > div > img { inset: 0; width: 100%; height: 100%; }
-.pose .head img { inset: 0; width: 100%; height: 100%; max-width: none; }
-.pose .head { aspect-ratio: 1; }
-.pose > div { position: absolute; inset: 0; }
-.pose.arm > div, .pose .head img { mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
-.seat.reaching > .pose { opacity: 1; scale: 1; translate: 0 0; transition: scale 0.42s var(--spring) 0.06s, translate 0.42s var(--spring) 0.06s, opacity 0.04s; }
-.seat > .avatar { transition: filter 0.4s, scale 0.3s var(--settle), opacity 0.04s 0.17s; }
-.seat.acting > .avatar { transition: filter 0.4s, scale 0.42s var(--spring), opacity 0.04s 0.17s; }
-.seat.reaching > .avatar { opacity: 0; transition: filter 0.4s, opacity 0.04s 0.03s; }
-.seat.acting:not(.reaching) > .avatar { z-index: 3; scale: var(--stand); }
+/* The captain who acts comes towards us. */
+.seat { --stand: 1.1; }
+.seat > .avatar { transition: filter 0.4s, scale 0.3s var(--settle); }
+.seat.acting > .avatar { z-index: 3; scale: var(--stand); transition: filter 0.4s, scale 0.42s var(--spring); }
 .round:has(.acting) .seat:not(.acting) > .avatar { filter: brightness(0.74) saturate(0.9); }
 .round:has(.acting) .seat.dim:not(.acting) > .avatar { filter: grayscale(0.8) brightness(0.5); }
 /* Drawn looking to the left: on that side of the table, a captain is turned over to face it. The light stays where it is. */
-.seat.mirrored { --eyes: 0.041; }
 .seat.mirrored > .avatar { --side: var(--away); --lamp: -1; rotate: y 180deg; }
-.seat.mirrored > .pose > div { transform: scaleX(-1); }
 .shout { display: none; }
 
 .topbar .icon, .icon { min-width: 44px; padding: 6px; background: none; border: 0; box-shadow: none; }
@@ -140,9 +121,7 @@
   .felt { display: none; }
   .round { width: 100%; }
 
-  .seat { --stand: 1.34; --rest: 0.72; --foot: 0px; --mid: 0px; --w: calc(var(--u) * 18); --b: var(--w); --top: calc(var(--u) * 4.6 - var(--w)); --p: calc(var(--u) * 34); --sink: calc(var(--u) * 8.4); --at: calc(50vw + var(--side) * 47.2vw);
-    /* The drawing slides inwards rather than losing a hand past the edge of the screen. */
-    --pose-x: clamp(var(--at) * -1 - var(--p) * 0.04, var(--p) * -1 * var(--head-x, 0.5), 100vw - var(--at) - var(--p) * 0.96);
+  .seat { --stand: 1.34; --w: calc(var(--u) * 18); --b: var(--w); --at: calc(50vw + var(--side) * 47.2vw);
     left: var(--at); top: calc(var(--edge) * 1%); bottom: auto; width: 0; height: 0; }
   .seat > .avatar { position: absolute; left: calc(var(--w) / -2); top: auto; bottom: calc(var(--u) * -4.6); }
   .seat::before { width: calc(var(--u) * 26); left: calc(var(--u) * -13); bottom: calc(var(--u) * -4); translate: 0 0; }
@@ -162,7 +141,8 @@
   .mini .flip > * { border-width: 0; }
   .stake, .total { font: 700 max(14px, var(--u) * 1.25) / 1.4 var(--font-display), serif; }
   .seat.raiser .stake { font-size: calc(var(--u) * 1.5); }
-  .shout { left: clamp(var(--at) * -1 + 1vw, var(--pose-x) + var(--say-x) * var(--p) - var(--s) / 2, 99vw - var(--at) - var(--s)); top: calc(var(--pose-y) + var(--say-y) * var(--p) * 0.8205 - var(--s) * 0.332); }
+  /* Beside the head, at the same height for everyone: under the title, over the faces. */
+  .shout { left: clamp(var(--at) * -1 + 1vw, var(--speaks) * var(--u) * 13 - var(--s) / 2, 99vw - var(--at) - var(--s)); top: calc(var(--u) * 9 - var(--edge) * 1cqh - var(--s) * 0.332); }
 
   .centre { left: 47.2%; bottom: 25.4%; gap: calc(var(--u) * 1.8); }
   .centre > .pile, .die { position: relative; }

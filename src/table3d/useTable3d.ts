@@ -14,7 +14,7 @@ function measure(scene: HTMLElement): Frame | null {
 }
 
 /** In percent of the width: from a head to what it says, and how close to the title that may come. */
-const SAY = { beside: 8, last: 35 };
+const SAY = { beside: 10, last: 35 };
 
 type Spots = { seats: CSSProperties[]; centre: CSSProperties };
 

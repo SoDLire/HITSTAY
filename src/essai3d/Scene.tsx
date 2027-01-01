@@ -5,7 +5,7 @@ import { PerspectiveCamera, Vector3, type Group } from "three";
 import { Cabin } from "@/table3d/Cabin";
 import { DrawnCaptain } from "@/table3d/Captains";
 import { Candle } from "@/table3d/Decor";
-import { onLeaning, type Point } from "@/table3d/layout";
+import { isTurnedOver, type Point } from "@/table3d/layout";
 import { Burst, Card, Chip, ChipPile, Deck, Die, TableTop, ThrownChip, type Place } from "@/table3d/Props";
 import { STAGE } from "@/table3d/stage";
 import { burstTexture, cardTexture, plateTexture } from "@/table3d/textures";
@@ -82,31 +82,27 @@ function Game({ bets, acting, roll, limit, isOpen, isModelled }: Props) {
   }), [stage]);
   const pot = useMemo((): Point => [POT[0] * small + middle[0], middle[1], POT[2] * small + middle[2]], [middle, small]);
   const thrower = acting === null ? null : seats[acting];
-  const throwing = acting === null || isModelled ? null : SEATS[acting].lean.pose;
   const from = useMemo((): Point | null => {
     if (acting === null) return null;
     const { x, y, z } = seats[acting].chair;
-    // A volume has no hand to show and throws from the chest.
-    return isModelled ? [x, y + 0.45 * captain.scale, z + 0.5 * captain.scale] : onLeaning(SEATS[acting].lean, SEATS[acting].lean.pose.hand, [x, y, z], captain.scale);
-  }, [acting, isModelled, seats, captain.scale]);
-  /** The arm passes over the plate of whoever sits on that side. */
-  const reached = throwing && acting! + Math.sign(throwing.hand[0] - throwing.head[0]);
+    // From the chest.
+    return [x, y + 0.45 * captain.scale, z + 0.5 * captain.scale];
+  }, [acting, seats, captain.scale]);
   return (
     <>
       <TableTop a={a} b={b} />
-      {SEATS.map(({ name, look, lean, chips, cards, model, lens }, i) => {
+      {SEATS.map(({ name, look, chips, cards, model, lens }, i) => {
         const { chair, back, plate, nearPlate, cards: spot, stake, facing } = seats[i];
         const isActing = acting === i;
-        const isUnderArm = reached === i && Math.abs(chair.z - thrower!.chair.z) < 1;
         const target = thrower?.chair ?? new Vector3(0, 0, 4);
         const shared = { look, order: i, position: chair, scale: captain.scale, isActing, isAside: acting !== null && !isActing };
-        const drawn = <DrawnCaptain look={look} lean={lean} order={i} position={[chair.x, chair.y, chair.z]} scale={captain.scale} isReaching={isActing} tone={shared.isAside ? 0.56 : 1} />;
+        const drawn = <DrawnCaptain look={look} isTurnedOver={isTurnedOver(i, SEATS.length)} order={i} position={[chair.x, chair.y, chair.z]} scale={captain.scale} isForward={isActing} tone={shared.isAside ? 0.56 : 1} />;
         return (
           <group key={name}>
             {isModelled
               ? <Suspense fallback={drawn}><ModelCaptain {...shared} position={back} model={model} lens={lens} facing={facing * 0.55 + 0.12} gaze={isActing ? 0 : Math.atan2(target.x - chair.x, target.z - chair.z)} /></Suspense>
               : drawn}
-            {!isUnderArm && <Plate name={name} chips={chips} isActive={isActing} position={isModelled || isActing ? nearPlate : plate} rotation={[-0.42, facing * 0.3, 0]} scale={stage.plate.scale} />}
+            <Plate name={name} chips={chips} isActive={isActing} position={isModelled || isActing ? nearPlate : plate} rotation={[-0.42, facing * 0.3, 0]} scale={stage.plate.scale} />
             <group position={spot} rotation-y={facing * 0.5} scale={stage.cards.scale}>
               {cards.map((value, card) => <Card key={card} value={card === 0 || isOpen ? value : null} delay={(i * 3 + card) * 0.05} position={[(card - 1) * 0.36, 0.004 + card * 0.014, 0]} rotation={[-Math.PI / 2, 0, (1 - card) * 0.07]} />)}
             </group>
@@ -119,7 +115,7 @@ function Game({ bets, acting, roll, limit, isOpen, isModelled }: Props) {
         <Die key={roll} value={limit} isThrown={roll > 0} />
         <group position={POT}><ChipPile amount={8 + landed} /></group>
       </group>
-      {from && landed < bets && <ThrownChip key={bets} from={from} near={isModelled ? 0.9 : 0.61} to={pot} delay={0.38} duration={0.75} onLanded={onLanded} />}
+      {from && landed < bets && <ThrownChip key={bets} from={from} near={0.9} to={pot} delay={0.38} duration={0.75} onLanded={onLanded} />}
       {landed > 0 && <Burst key={landed} position={[pot[0], 0.05, pot[2]]} size={1.5 * small} />}
       {candle && <Candle position={candle} />}
       <group position={stage.hand} rotation-x={-0.75} scale={stage.held}>

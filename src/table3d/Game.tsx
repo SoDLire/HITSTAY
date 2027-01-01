@@ -1,14 +1,13 @@
 import { useThree } from "@react-three/fiber";
 import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdditiveBlending, MathUtils, Vector3, type Group, type Sprite, type SpriteMaterial } from "three";
-import { leanOf } from "@/avatar/lean";
 import { CARD_COUNTS } from "@/hitstay/deck";
 import { BET, PAYMENT, useLanded, type Flight } from "@/ui/motion";
-import { DrawnCaptain, drawingsOf } from "./Captains";
-import { layHand, onLeaning, seatsOf, shapeOf, sideOf, type Laid, type Point } from "./layout";
+import { DrawnCaptain } from "./Captains";
+import { isTurnedOver, layHand, seatsOf, shapeOf, type Laid, type Point } from "./layout";
 import type { Shown, ShownCard } from "./link";
 import { Burst, Card, ChipPile, Deck, Die, TableTop, ThrownChip } from "./Props";
-import { burstTexture, cardTexture, chipTexture, haloTexture } from "./textures";
+import { burstTexture, captainTexture, cardTexture, chipTexture, haloTexture } from "./textures";
 import { useMotion } from "./useMotion";
 
 /** Asked for at once: a picture first drawn when a card turns or a chip lands would blank the whole scene. */
@@ -18,8 +17,6 @@ const chips = () => (["red", "teal", "brass"] as const).flatMap((kind) => [chipT
 /** From one captain to the next when hands turn over (effects.css has the same). */
 const TURN_S = 0.15;
 const DEAL = { step: 0.07, duration: 0.5 };
-/** Drawings of an arm are pulled towards the eye that much: see `Captains.tsx`. */
-const NEAR_HAND = 0.61;
 
 /** Comes from the deck, face down, then follows its place when the hand grows. */
 function DealtCard({ card, laid, deck, turn, tilt, delay }: { card: ShownCard; laid: Laid; deck: Point; turn: number; tilt: number; delay: number }) {
@@ -98,17 +95,13 @@ function useAfter(delay: number | null, still: boolean): boolean {
   return isOver;
 }
 
-/** An arm that stays over the table hides the cards behind it: it goes back once its gesture is read. */
-const REACH_MS = 1_300;
-
 /** How lit a captain is while someone else acts, and once their hand has lost. */
 const TONE = { aside: 0.62, lost: 0.6, out: 0.42 };
 
 /** The table as everyone sees it. `isRehearsal`: nothing is played yet, but all of it gets ready together. */
 export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean }) {
   const { seats: captains, frame, deal, turn, flights, still, isSettled } = view;
-  const leans = captains.map(({ look }, i) => leanOf(look, sideOf(i, captains.length)));
-  captains.forEach(({ look }, i) => drawingsOf(look, leans[i]));
+  captains.forEach(({ look }) => captainTexture(look));
   [...SOON, burstTexture(), ...chips()].forEach((picture) => use(picture));
   // With the effects off, a picture is only drawn when it is asked for: whose turn it is changes no object by itself.
   const invalidate = useThree((state) => state.invalidate);
@@ -116,12 +109,6 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
   const shape = useMemo(() => shapeOf(frame), [frame]);
   const seats = useMemo(() => seatsOf(shape, captains.length), [shape, captains.length]);
   const isPaidOut = useAfter(isSettled ? view.payTime : null, still);
-  const [rested, setRested] = useState(turn);
-  useEffect(() => {
-    const timer = setTimeout(() => setRested(turn), REACH_MS);
-    return () => clearTimeout(timer);
-  }, [turn]);
-  const isReached = still || rested === turn;
   const isSomeoneActing = captains.some(({ isActing }) => isActing);
   const toneOf = ({ isOut, isActing, isWinner }: Shown["seats"][number]) => {
     if (isOut) return TONE.out;
@@ -133,11 +120,10 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
     const i = captains.findIndex((captain) => captain.id === id);
     if (i < 0) return null;
     const pace = isPayment ? PAYMENT : BET;
-    const isHeld = !isPayment && captains[i].isReaching;
-    const seat = isHeld ? onLeaning(leans[i], leans[i].pose.hand, seats[i].chair, shape.captain.scale) : seats[i].plate;
+    const seat = seats[i].plate;
     return Array.from({ length: Math.min(pace.most, Math.max(1, Math.ceil(amount / 3))) }, (_, n) => {
       const pot: Point = [shape.pot[0] + Math.sin(n * 5) * 0.16, 0.1, shape.pot[2] + Math.cos(n * 7) * 0.12];
-      return <ThrownChip key={`${turn} ${id} ${isPayment} ${n}`} from={isPayment ? pot : seat} to={isPayment ? seat : pot} near={isHeld ? NEAR_HAND : 1} scale={shape.small} delay={((isPayment ? view.payTime : 0) + pace.first + n * pace.step) / 1000} duration={pace.duration / 1000} />;
+      return <ThrownChip key={`${turn} ${id} ${isPayment} ${n}`} from={isPayment ? pot : seat} to={isPayment ? seat : pot} scale={shape.small} delay={((isPayment ? view.payTime : 0) + pace.first + n * pace.step) / 1000} duration={pace.duration / 1000} />;
     });
   }
 
@@ -147,7 +133,7 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
       {captains.map((captain, i) => {
         const seat = seats[i];
         const { cards } = layHand(shape, seat, captain.cards.map(({ value }) => value === null));
-        const drawn = <DrawnCaptain look={captain.look} lean={leans[i]} order={i} position={seat.chair} scale={shape.captain.scale} isReaching={captain.isReaching && !isReached} isForward={captain.isActing || (isPaidOut && captain.isWinner)} isOut={captain.isOut} tone={toneOf(captain)} />;
+        const drawn = <DrawnCaptain look={captain.look} isTurnedOver={isTurnedOver(i, captains.length)} order={i} position={seat.chair} scale={shape.captain.scale} isForward={captain.isActing || (isPaidOut && captain.isWinner)} isOut={captain.isOut} tone={toneOf(captain)} />;
         return (
           <group key={captain.id}>
             {/* Someone may join with a look nobody has seen yet: the table does not wait for it. */}

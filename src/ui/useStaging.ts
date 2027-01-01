@@ -3,7 +3,7 @@ import { sfx } from "@/audio/table";
 import type { PublicState } from "@/hitstay/types";
 import { mood, swellOf } from "./mood";
 
-/* The view never moves: every captain is a real player, always in frame, at the same place. Only the captain who acts leans forward; light and sea answer the game. */
+/* The view never moves: every captain is a real player, always in frame, at the same place. Only the captain who acts stands forward; light and sea answer the game. */
 
 /** The sea follows the pot, a raise is answered by lightning far away, and an all-in strikes the ship. */
 export function useWeather(scene: RefObject<HTMLElement | null>, view: PublicState, still: boolean) {

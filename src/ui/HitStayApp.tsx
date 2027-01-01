@@ -6,7 +6,7 @@ import { PirateAvatar } from "@/avatar/PirateAvatar";
 import { LEVELS } from "@/hitstay/ai";
 import { COPY } from "@/i18n/hitstay";
 import { Curtain } from "@/table3d/Curtain";
-import { sideOf } from "@/table3d/layout";
+import { isTurnedOver } from "@/table3d/layout";
 import { whenSet } from "@/table3d/link";
 import { Ambience } from "./Ambience";
 import { Creator } from "./Creator";
@@ -126,7 +126,7 @@ export function HitStayApp() {
       </header>}
 
       {screen === "menu" && <Home lang={lang} profile={profile} from={lastOpened} settings={settings} onOpen={openFromMenu} onRules={() => setDrawer("rules")} onLang={switchLang} onMute={switchSound} />}
-      {screen === "avatar" && <Creator lang={lang} look={edited.look} name={edited.name} placeholder={nameOf(editor.seat)} isMirrored={sideOf(editor.seat, count) < 0} onLook={(next) => dress({ look: next })} onName={(next) => dress({ name: next })} onDone={() => setScreen(editor.from)} />}
+      {screen === "avatar" && <Creator lang={lang} look={edited.look} name={edited.name} placeholder={nameOf(editor.seat)} isMirrored={isTurnedOver(editor.seat, count)} onLook={(next) => dress({ look: next })} onName={(next) => dress({ name: next })} onDone={() => setScreen(editor.from)} />}
       {(screen === "solo" || screen === "local") && (
         <main className="menu">
           <div className="paper panel">
