@@ -30,7 +30,9 @@
 /* What the captain wore a moment ago, fading over what it wears now. */
 .hero .before { position: absolute; inset: 0; opacity: 0; animation: fade 0.28s ease-out; }
 .hero .light::after { content: none; }
-.hero .light { opacity: 0.7; background: linear-gradient(270deg, #ffb257e6, #ffb25700 62%), linear-gradient(90deg, #6fa8d9b3, #6fa8d900 34%), #8c8c8c; }
+.hero .light { opacity: 0.7; }
+.hero .night { filter: url(#light-sky); mask: linear-gradient(90deg, #000000b3, #0000 34%); }
+.hero .lamp { mask: linear-gradient(270deg, #000000e6, #0000 62%); }
 /* Seen this close, an edge as wide as at the table would be a stain. */
 .hero .rim { --near-w: calc(var(--w) * 0.4); --x: calc(var(--near-w) * var(--lamp)); }
 /* Under a hat the outline breaks at the brim and leaves out the hair: its lit edge would run across them. */

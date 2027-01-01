@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMute, sfx, unlockAudio } from "@/audio/table";
-import { PirateAvatar } from "@/avatar/PirateAvatar";
+import { Lights, PirateAvatar } from "@/avatar/PirateAvatar";
 import { COPY } from "@/i18n/hitstay";
 import { Curtain } from "@/table3d/Curtain";
 import { isTurnedOver } from "@/table3d/layout";
@@ -123,6 +123,7 @@ export function HitStayApp() {
 
   return (
     <div className={calm ? "sea calm" : "sea"} onPointerDown={unlockAudio}>
+      <Lights />
       <Ambience calm={calm} />
       <Curtain isOn={isAtSea} looks={looks} />
       {isLoaded && !isPlaying && <Hero look={screen === "avatar" ? edited.look : look} label={screen === "avatar" ? edited.name || c.avatar : ""} />}

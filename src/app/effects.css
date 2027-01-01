@@ -20,8 +20,11 @@
 .lantern i { position: absolute; left: 50%; top: 36%; width: 420%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(circle, #ff8a2433, #ff8a246b 17%, #ff7a1c2e 44%, #0000 70%); mix-blend-mode: screen; animation: flicker 5.2s ease-in-out infinite; }
 .dust { position: absolute; bottom: -10px; border-radius: 50%; background: #ffd79a; box-shadow: 0 0 8px 2px #ffb45a80; opacity: 0; animation: drift 16s linear infinite; }
 
-/* Warm on the side of the nearest lantern, night blue elsewhere, the lamp of the table from below. "overlay" leaves the ink black. */
-.light { position: absolute; inset: 0; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; pointer-events: none; mix-blend-mode: overlay; opacity: 0.85; background: linear-gradient(0deg, #d2914f8c, #d2914f00 36%), linear-gradient(90deg, #ffb257d9, #ffb25700 55%) no-repeat 0 0 / calc(50% - var(--side) * 62%) 100%, linear-gradient(270deg, #ffb257d9, #ffb25700 55%) no-repeat 100% 0 / calc(50% + var(--side) * 62%) 100%, #6f7a90; }
+/* Warm on the side of the nearest lantern, night blue elsewhere, the lamp of the table from below. The same drawing again, in the colours of each light (PirateAvatar.tsx): the ink stays black. */
+.light { position: absolute; inset: 0; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; pointer-events: none; opacity: 0.85; }
+.light > span { position: absolute; inset: 0; }
+.night { filter: url(#light-night); }
+.lamp { filter: url(#light-lamp); mask: linear-gradient(0deg, #0006, #0000 36%), linear-gradient(90deg, #000000d9, #0000 55%) no-repeat 0 0 / calc(50% - var(--side) * 62%) 100%, linear-gradient(270deg, #000000d9, #0000 55%) no-repeat 100% 0 / calc(50% + var(--side) * 62%) 100%; }
 .seat.active .light { opacity: 1; }
 /* Two hard-edged lights on the drawing, as an inker would leave them: the lantern on the outer contour, the night on the shoulders. The table shades what sits right behind it. */
 .rim { --x: calc(var(--w) * var(--lamp)); position: absolute; inset: 0; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; pointer-events: none; }

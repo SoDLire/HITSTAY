@@ -635,7 +635,7 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
   - Annonces placées entre la lanterne et le titre : la limite « l'annonce de Renji cache la lanterne », notée plus haut, est levée.
 - **Silhouette sans couleurs** : ne peut plus venir du chargement des dessins. À confirmer sur le portable de la photo.
   - Mécanisme reproduit sur la version en ligne : chaque dessin était demandé deux fois, une pour l'image et une pour la lumière (19 fichiers, 34 demandes). Sur la table peinte, des dessins retardés de 2,5 secondes suffisent à faire apparaître une silhouette. Celle de l'éditeur, qui reste, a été obtenue en faisant échouer les images seules : le navigateur ne les redemande jamais.
-  - Supposé : c'est ce qui s'est passé sur ce portable. Une coupure totale du réseau, elle, laissait une place vide et pas une silhouette. Si la silhouette y revient après mise en ligne, les dessins sont chargés mais pas peints par cette machine : regarder alors l'accélération graphique de Chrome.
+  - Supposé à ce moment-là, et démenti ensuite (voir « La lumière n'efface plus les pirates ») : c'est ce qui s'est passé sur ce portable. Une coupure totale du réseau, elle, laissait une place vide et pas une silhouette. Si la silhouette y revient après mise en ligne, les dessins sont chargés mais pas peints par cette machine : regarder alors l'accélération graphique de Chrome.
   - Correction dans `src/avatar/pictures.ts` : une seule demande par dessin (27 fichiers, 27 demandes), répétée jusqu'à ce qu'elle aboutisse. Un capitaine s'affiche entier ou pas encore, et la lumière jamais sans lui. La table 3D redemande aussi ses dessins, trois fois, avant de laisser la place à la table peinte.
   - Vérifié : réseau coupé 4 secondes à l'ouverture, 5 secondes à l'entrée en partie (47 demandes ratées), dessins retardés de 2,5 secondes : aucun fantôme, tous les capitaines reviennent. 40 changements d'option dans l'éditeur sans que le grand pirate ne clignote. Demande unique mesurée dans Chrome seulement.
 - Aucune règle, aucun dessin de pirate, aucune donnée envoyée aux joueurs n'a changé. Aucune image générée, aucun crédit dépensé.
@@ -653,3 +653,36 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Non testé : vrai téléphone, Safari, Firefox, le portable de la photo ; gain réparti entre plusieurs pots, observé à l'écran.
 - Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
 - Prochaine action concrète : Sofiaan regarde les écrans et le gain, puis valide ou corrige ; il contrôle la silhouette sur le portable de la photo, une fois cette version en ligne.
+
+## 1er janvier 2027 — Mise en ligne des écrans et du correctif de la silhouette
+
+- **Demandé par Sofiaan** : « Pousse et commit que je puisse tester sur le site vercel stp ».
+- Code en ligne : commit `e97bdcf`, avec les mêmes `vercel.json` et `.vercelignore` que les fois précédentes, toujours pas commités. Commande : `vercel deploy --prod --yes`, compilation réussie.
+- Observé sur le site, dans Chrome :
+  - Réseau coupé 2,5 secondes à l'ouverture : le pirate revient entier dans l'éditeur, et la table 3D s'ouvre.
+  - Dessins retardés de 2,5 secondes, sur la table peinte : aucune silhouette ; 27 fichiers, 27 demandes.
+  - À deux, un PC et un téléphone simulé : salle créée, table 3D des deux côtés, une manche jouée jusqu'au gain, aucune erreur.
+- Non testé : le portable de la photo, vrai téléphone, Safari, Firefox.
+- Résultat : la silhouette est revenue sur ce portable, au menu comme en partie. Suite dans la section suivante.
+
+## 1er janvier 2027 — La lumière n'efface plus les pirates
+
+- **Demandé par Sofiaan** : « Toujours pareil ça s'affiche pas », puis « Même en partie », avec deux photos du portable.
+- Démenti : la silhouette ne venait pas du chargement. Cette version n'allume un pirate qu'une fois tous ses dessins arrivés, et elle y était encore.
+- Observé sur les photos : les vignettes sans lumière s'affichent, les pirates éclairés jamais ; on voit le décor à travers, et pas un pirate pâle. Le dessin est donc effacé, pas recouvert.
+- Supposé : la lumière était posée en `mix-blend-mode: overlay`, qui fait relire par la carte graphique ce qu'elle vient de peindre ; celle de ce portable n'y arrive pas. Jamais reproduit ici : douze réglages de Chrome essayés (moteurs de rendu, sans carte graphique, profils de couleur), tous corrects, mais tous sur la même carte ou sans carte.
+- Fait :
+  - La lumière est faite de deux copies du dessin, teintées par des courbes (`Lights` dans `PirateAvatar.tsx`) et posées normalement au-dessus du dessin, qui reste entier dessous.
+  - L'éclair d'un tapis passe de `soft-light` à `screen`, pour la même raison.
+  - Un test interdit tout autre mode de fusion que `screen` dans les feuilles de style.
+- Observé :
+  - Même instant, ancienne lumière contre nouvelle : écart moyen de 1,5 sur 255 au menu et 0,3 à la table.
+  - Lumière cassée exprès (copies cachées, puis courbes retirées) : le pirate reste entier, au menu, avec un chapeau, à la table et en téléphone simulé.
+  - Table peinte à six : 128 images par seconde, et 46 sans carte graphique, comme avant.
+  - Coupures réseau, 40 changements dans l'éditeur et partie en ligne à deux rejoués : aucun pirate absent, aucune erreur. 569 tests sur 569.
+- Relecture par un second agent : rien de grave. Ajouté à la suite : les navigateurs plus anciens reçoivent aussi la découpe du liseré de lumière, sans quoi il peindrait tout le pirate (non testé sur un tel navigateur).
+- Firefox : menu seul, vérifié sur une image, pirate éclairé et entier.
+- Non testé : le portable des photos, vrai téléphone, Safari, une partie dans Firefox.
+- Ouvert : ce portable joue encore sur la table peinte à la deuxième manche. La table 3D n'y a donc pas pris le relais, sans que la raison soit connue.
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
+- Prochaine action concrète : mettre en ligne, puis Sofiaan regarde le menu et une partie sur ce portable.
