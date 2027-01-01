@@ -3,20 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMute, sfx, unlockAudio } from "@/audio/table";
 import { PirateAvatar } from "@/avatar/PirateAvatar";
-import { LEVELS } from "@/hitstay/ai";
 import { COPY } from "@/i18n/hitstay";
 import { Curtain } from "@/table3d/Curtain";
 import { isTurnedOver } from "@/table3d/layout";
 import { whenSet } from "@/table3d/link";
 import { Ambience } from "./Ambience";
 import { Creator } from "./Creator";
-import { Drawer, History } from "./Drawer";
+import { History, Rules } from "./Drawer";
 import { End } from "./End";
 import { Hero, Home, type Destination } from "./Home";
 import { OnlineRoom } from "./OnlineRoom";
+import { Setup } from "./Setup";
 import { DEFAULT_PROFILE, loadProfile, loadSession, saveProfile, type Captain, type Profile } from "./storage";
 import { Table } from "./Table";
 import { lineUp, useLocalGame, type LocalMode } from "./useLocalGame";
+import { Bar } from "./Utility";
 
 type Screen = "menu" | "avatar" | "solo" | "local" | "table" | "online";
 
@@ -40,6 +41,9 @@ export function HitStayApp() {
   const edited = captains[editor.seat];
   const c = COPY[lang];
   const isAtSea = screen === "table" || screen === "online";
+  /** A table stands on the screen: the menus and their captain are gone. */
+  const [isRoomPlaying, setIsRoomPlaying] = useState(false);
+  const isPlaying = screen === "table" || isRoomPlaying;
   /** Who is about to sit down: the table gets ready behind the menus, from the first one on. Not while a captain is being drawn: every click would set it again. */
   const looks = useMemo(() => {
     if (!isLoaded || screen === "table" || screen === "avatar") return null;
@@ -110,59 +114,39 @@ export function HitStayApp() {
     </>
   );
 
+  const utility = { lang, isMuted: muted, settings, onRules: () => setDrawer("rules"), onLang: switchLang, onMute: switchSound };
+
+  function goBack() {
+    setScreen(screen === "avatar" ? editor.from : "menu");
+    local.quit();
+  }
+
   return (
     <div className={calm ? "sea calm" : "sea"} onPointerDown={unlockAudio}>
       <Ambience calm={calm} />
       <Curtain isOn={isAtSea} looks={looks} />
-      {isLoaded && (screen === "menu" || screen === "avatar") && <Hero look={screen === "menu" ? look : edited.look} label={screen === "menu" ? "" : edited.name || c.avatar} />}
-      {screen !== "menu" && <header className="topbar">
-        <strong><span>Kuroshio</span> <i>HIT, STAY</i></strong>
-        {isAtSea && <button type="button" className="icon" popoverTarget="settings" aria-label={c.settings} title={c.settings}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM10.4 2.5h3.2l.5 2.7 1.9.8 2.3-1.6 2.2 2.3-1.5 2.2.8 1.9 2.7.5v3.3l-2.7.5-.8 1.9 1.5 2.2-2.2 2.3-2.3-1.6-1.9.8-.5 2.7h-3.2l-.5-2.7-1.9-.8-2.3 1.6-2.2-2.3L4.9 17l-.8-1.9-2.7-.5v-3.3l2.7-.5.8-1.9-1.5-2.2 2.2-2.3L8 6l1.9-.8z" /></svg></button>}
-        <nav id="settings" popover={isAtSea ? "auto" : undefined}>
+      {isLoaded && !isPlaying && <Hero look={screen === "avatar" ? edited.look : look} label={screen === "avatar" ? edited.name || c.avatar : ""} />}
+      {isPlaying && <header className="topbar">
+        <strong>Kuroshio</strong>
+        <button type="button" className="icon" popoverTarget="settings" aria-label={c.settings} title={c.settings}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM10.4 2.5h3.2l.5 2.7 1.9.8 2.3-1.6 2.2 2.3-1.5 2.2.8 1.9 2.7.5v3.3l-2.7.5-.8 1.9 1.5 2.2-2.2 2.3-2.3-1.6-1.9.8-.5 2.7h-3.2l-.5-2.7-1.9-.8-2.3 1.6-2.2-2.3L4.9 17l-.8-1.9-2.7-.5v-3.3l2.7-.5.8-1.9-1.5-2.2 2.2-2.3L8 6l1.9-.8z" /></svg></button>
+        <nav id="settings" popover="auto">
           {settings}
           <button type="button" onClick={() => setDrawer("rules")}>{c.rules}</button>
-          <button type="button" onClick={() => { setScreen(screen === "avatar" ? editor.from : "menu"); local.quit(); }}>{c.back}</button>
+          <button type="button" onClick={goBack}>{c.back}</button>
         </nav>
       </header>}
+      {!isPlaying && screen !== "menu" && <Bar {...utility} onBack={goBack} />}
 
-      {screen === "menu" && <Home lang={lang} profile={profile} from={lastOpened} settings={settings} onOpen={openFromMenu} onRules={() => setDrawer("rules")} onLang={switchLang} onMute={switchSound} />}
+      {screen === "menu" && <Home profile={profile} from={lastOpened} onOpen={openFromMenu} {...utility} />}
       {screen === "avatar" && <Creator lang={lang} look={edited.look} name={edited.name} placeholder={nameOf(editor.seat)} isMirrored={isTurnedOver(editor.seat, count)} onLook={(next) => dress({ look: next })} onName={(next) => dress({ name: next })} onDone={() => setScreen(editor.from)} />}
       {(screen === "solo" || screen === "local") && (
-        <main className="menu">
-          <div className="paper panel">
-            <h2>{c[screen]}</h2>
-            <p id="count">{c.players}</p>
-            <div className="row" role="group" aria-labelledby="count">
-              {[2, 3, 4, 5, 6].map((n) => <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)}>{n}</button>)}
-            </div>
-            {screen === "solo" && (
-              <>
-                <p id="level">{c.level}</p>
-                <div className="levels" role="group" aria-labelledby="level">
-                  {LEVELS.map((id) => <button key={id} type="button" aria-pressed={level === id} onClick={() => update({ level: id })}><b>{c.levels[id].name}</b><span>{c.levels[id].about}</span></button>)}
-                </div>
-              </>
-            )}
-            {screen === "local" && (
-              <>
-                <p>{c.makeYours}</p>
-                <div className="mates">
-                  {captains.slice(0, count).map((captain, seat) => (
-                    <button key={seat} type="button" onClick={() => openEditor(seat, "local")}>
-                      <PirateAvatar look={captain.look} label="" /><b>{nameOf(seat)}</b><span>{c.customize}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            <button type="button" className="primary" aria-disabled={isSetting} onClick={() => void start(screen)}>{isSetting ? c.setting : c.start}</button>
-          </div>
-        </main>
+        <Setup lang={lang} mode={screen} count={count} level={level} captains={captains} nameOf={nameOf} isSetting={isSetting} onCount={setCount} onLevel={(next) => update({ level: next })} onEdit={(seat) => openEditor(seat, "local")} onStart={() => void start(screen)} />
       )}
-      {screen === "online" && <OnlineRoom profile={profile} />}
+      {screen === "online" && <OnlineRoom profile={profile} onPlaying={setIsRoomPlaying} />}
       {screen === "table" && local.passTo && (
-        <main className="menu">
-          <div className="paper panel">
+        <main className="menu pass">
+          <div className="panel">
+            <PirateAvatar look={local.passTo.avatar} label="" />
             <p>{c.pass}</p>
             <h2>{local.passTo.name}</h2>
             <button type="button" className="primary" onClick={local.sit}>{c.ready}</button>
@@ -176,7 +160,7 @@ export function HitStayApp() {
       )}
 
       {drawer === "history" && local.view && <History lang={lang} view={local.view} onClose={() => setDrawer(null)} />}
-      {drawer === "rules" && <Drawer lang={lang} title={c.rules} onClose={() => setDrawer(null)}><p>{c.rulesBody}</p><p>{c.fictional}</p></Drawer>}
+      {drawer === "rules" && <Rules lang={lang} onClose={() => setDrawer(null)} />}
     </div>
   );
 }

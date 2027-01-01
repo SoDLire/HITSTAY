@@ -8,11 +8,24 @@ export function Drawer({ lang, title, onClose, children }: { lang: Lang; title: 
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   return (
-    <dialog ref={dialog} className="paper drawer" aria-label={title} onClose={onClose}>
+    <dialog ref={dialog} className="drawer" aria-label={title} onClose={onClose}>
       <button type="button" onClick={() => dialog.current?.close()}>{COPY[lang].close}</button>
       <h2>{title}</h2>
       {children}
     </dialog>
+  );
+}
+
+/** One rule a line: a wall of text is not read. */
+export const sentencesOf = (text: string): string[] => (text.match(/[^.]+\.?/g) ?? []).map((sentence) => sentence.trim());
+
+export function Rules({ lang, onClose }: { lang: Lang; onClose: () => void }) {
+  const c = COPY[lang];
+  return (
+    <Drawer lang={lang} title={c.rules} onClose={onClose}>
+      <ul className="rules">{sentencesOf(c.rulesBody).map((sentence) => <li key={sentence}>{sentence}</li>)}</ul>
+      <p>{c.fictional}</p>
+    </Drawer>
   );
 }
 

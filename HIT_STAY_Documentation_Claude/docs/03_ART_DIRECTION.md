@@ -41,6 +41,10 @@ Mouvement, 31 décembre 2026, **à valider** : deux courbes pour tout le jeu, l'
 
 Format téléphone, 1er janvier 2027, **à valider** : mêmes codes que sur PC. Phase en haut, action principale au pinceau rouge, autres boutons bleu nuit à filet laiton, consigne sur une trace d'encre, main du joueur tout en bas. Une étiquette de nom se pose sous le visage, jamais dessus. Les annonces à l'encre tombent dans le vide sous la table. Une carte lisible n'est jamais recouverte par une carte cachée.
 
+Écrans avant la table, 1er janvier 2027, **à valider** (demande de Sofiaan : « passe à la suite des améliorations graphiques ») : table solo, salles, salle d'attente, « Passer le pont », passage de l'appareil, règles et historique parlent la langue du menu et de l'éditeur : panneau bleu nuit à filet laiton, titres à empattements, rouge du pinceau pour le choix fait et pour l'action principale. Plus aucune boîte beige à ombre noire. Le pirate du joueur reste à l'avant, à la même place et sous le même angle, du menu jusqu'à la table. En solo, on choisit le nombre de joueurs sur les visages de l'équipage : éclairés s'ils jouent, dans le noir sinon. Trois losanges disent la force de l'équipage. En salle d'attente, une place libre est un cadre vide à l'ancre.
+
+Gain d'une manche, 1er janvier 2027, **à valider** : quand le pot part, la pièce s'assombrit et le gagnant s'avance dans un rayonnement de traits d'encre dorés, posé contre les fenêtres, derrière tout le monde. Il ne couvre ni visage ni carte. À la fin de la partie, le dernier capitaine en lice garde cette lumière. Une annonce tombe entre la lanterne et le titre, sans cacher ni l'une ni l'autre.
+
 ## Références à ajouter au dépôt (images originales communiquées par Sofiaan)
 - V2 table : image(20261224-110244).png — composition améliorée, mais caractères trop génériques et tenues insuffisamment pirates.
 - V2 éditeur : image(20261224-110245).png — organisation des catégories intéressante.

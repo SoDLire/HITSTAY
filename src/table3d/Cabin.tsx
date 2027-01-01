@@ -56,7 +56,7 @@ const SEA_VERTEX = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Posi
 /** The painted sea breathes, the rain falls, and the painted lightning only shows when it strikes. */
 const SEA_FRAGMENT = /* glsl */ `
   uniform sampler2D uCalm, uBolt;
-  uniform float uTime, uFlash;
+  uniform float uTime, uFlash, uHush;
   varying vec2 vUv;
   float dice(float n) { return fract(sin(n * 91.7) * 4375.5); }
   /** Long thin strokes, each at its own pace; the seed tells one curtain of rain from another. */
@@ -78,7 +78,7 @@ const SEA_FRAGMENT = /* glsl */ `
     colour += vec3(0.05, 0.09, 0.16) * uFlash;
     float drops = rain(vUv * vec2(330.0, 30.0), 1.0) * 0.35 + rain(vUv * vec2(210.0, 21.0), 5.0) * 0.55 + rain(vUv * vec2(120.0, 13.0), 9.0) * 0.8;
     colour = mix(colour, vec3(0.5, 0.68, 0.92), min(1.0, drops) * 0.5);
-    gl_FragColor = vec4(colour, 1.0);
+    gl_FragColor = vec4(colour * (1.0 - 0.45 * uHush), 1.0);
     #include <colorspace_fragment>
   }`;
 
@@ -96,7 +96,7 @@ function Sea({ height }: { height: number }) {
   const [calm, bolt] = [use(stormTexture(false)), use(stormTexture(true))];
   const root = useRef<Group>(null);
   const water = useRef<ShaderMaterial>(null);
-  const uniforms = useMemo(() => ({ uCalm: { value: calm }, uBolt: { value: bolt }, uTime: { value: 0 }, uFlash: { value: 0 } }), [calm, bolt]);
+  const uniforms = useMemo(() => ({ uCalm: { value: calm }, uBolt: { value: bolt }, uTime: { value: 0 }, uFlash: { value: 0 }, uHush: { value: 0 } }), [calm, bolt]);
   const swell = useRef(0);
   useMotion((t, delta) => {
     if (!root.current || !water.current) return;
@@ -105,6 +105,7 @@ function Sea({ height }: { height: number }) {
     STAGE.uFlash.value = t === 0 ? 0 : Math.max(strike(t), answerAt(performance.now()));
     water.current.uniforms.uTime.value = t;
     water.current.uniforms.uFlash.value = STAGE.uFlash.value;
+    water.current.uniforms.uHush.value = STAGE.uHush.value;
     root.current.rotation.z = Math.sin(t * 0.45) * (0.014 + swell.current * 0.03);
     root.current.position.y = height + Math.sin(t * 0.6) * (0.06 + swell.current * 0.12);
   });

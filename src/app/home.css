@@ -1,8 +1,8 @@
-/* The way in and the editor. Everything hangs from ".deck", ".bow" or ".creator": nothing here reaches the table. */
+/* The way in, the editor and every screen before the table. Everything hangs from ".deck", ".bow", ".bar", ".creator", ".menu" or ".drawer": nothing here reaches the table. */
+.deck, .bar, .creator, .menu, .drawer { --book: Georgia, var(--font-display), serif; --gold: #e8c488; }
 .sea:has(.deck) { display: block; }
 .deck {
   --u: min(1vw, 1.82vh, 21px); --mw: calc(35.65 * var(--u)); --axis: 73.9%;
-  --book: Georgia, var(--font-display), serif; --gold: #e8c488;
   position: relative; isolation: isolate; overflow: hidden; min-height: 100dvh; display: grid; align-items: center;
   padding: clamp(72px, 10svh, 148px) 0 clamp(80px, 11svh, 155px); color: #fff3d4;
 }
@@ -10,11 +10,11 @@
 .bow { --w: 118vh; --eye-x: 27vw; --eye-y: 30vh; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 /* Night on the side of the choices, so that they read on any weather. */
 .bow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #030a1300 35%, #030a1326 44%, #030a13b8 61%, #030a13cc 84%, #030a13a6), linear-gradient(0deg, #02070de0, #02070d08 24%, #02070d00 77%, #02070d59); }
-.deck svg { display: block; flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.deck button { min-height: 44px; padding: 0; color: inherit; background: none; border: 0; box-shadow: none; touch-action: manipulation; }
-.deck button:hover:not(:disabled) { filter: none; }
-.deck button:active:not(:disabled) { box-shadow: none; }
-.deck :focus-visible { outline: 3px solid #8df4ef; outline-offset: 4px; }
+:is(.deck, .bar, .panel) svg { display: block; flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+:is(.deck, .bar) button { min-height: 44px; padding: 0; color: inherit; background: none; border: 0; box-shadow: none; touch-action: manipulation; }
+:is(.deck, .bar) button:hover:not(:disabled) { filter: none; }
+:is(.deck, .bar) button:active:not(:disabled) { box-shadow: none; }
+:is(.deck, .bar) :focus-visible { outline: 3px solid #8df4ef; outline-offset: 4px; }
 
 /* The cabin slides aside: one lantern behind the captain, the moon between them and the choices. */
 .sea:has(.bow) .cabin { --wide: max(126vw, 215vh); left: calc(50vw - var(--wide) * 0.585); top: -1.5vh; width: var(--wide); translate: none; }
@@ -37,12 +37,17 @@
 .hero .avatar:has([data-slot="headwear"]) .rim { display: none; }
 .hero .rim i { --near: calc(var(--x) * 0.019) calc(var(--near-w) * 0.014); }
 
+/* Above the screens that follow: as tall as its buttons, which never leave the place they have in the menu. */
+.bar { position: relative; z-index: 25; height: calc(max(2.7vh, env(safe-area-inset-top)) + 52px); color: #fff3d4; }
+.bar .back { position: absolute; left: max(4.4vw, env(safe-area-inset-left)); top: max(2.7vh, env(safe-area-inset-top)); padding: 0 1.1em 0 0.9em; gap: 0.7em; font: 600 clamp(15px, 1.15vw, 23px) / 1.2 var(--book); background: linear-gradient(105deg, #071222f5, #0b1720ec); border: 1px solid #efc789bb; box-shadow: 0 4px 14px #0006; }
+.back .arrow { transform: scaleX(-1); transition: translate 180ms var(--settle); }
+.back:hover .arrow { translate: -3px 0; }
 .utility { position: absolute; z-index: 4; top: max(2.7vh, env(safe-area-inset-top)); right: max(3.2vw, env(safe-area-inset-right)); display: flex; align-items: center; }
 .utility button { position: relative; min-width: 44px; padding: 0 clamp(8px, 0.95vw, 20px); gap: 0.56em; font-size: clamp(14px, 1.04vw, 21px); font-weight: 500; letter-spacing: 0.025em; }
 .utility button + button::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 14px; translate: 0 -50%; background: #edd3a55e; }
-.utility button:hover, .my-pirate:hover { color: #ffd27f; }
+.utility button:hover, .my-pirate:hover, .back:hover { color: #ffd27f; }
 .settings:popover-open { position: fixed; inset: calc(max(2.7vh, env(safe-area-inset-top)) + 52px) max(3.2vw, env(safe-area-inset-right)) auto auto; margin: 0; padding: 8px; display: grid; color: #fff3d4; background: #0a0f17f5; border: 1px solid var(--brass); }
-.deck .settings button { justify-content: flex-start; min-width: 190px; padding: 4px 12px; font-size: 15px; }
+:is(.deck, .bar) .settings button { justify-content: flex-start; min-width: 190px; padding: 4px 12px; font-size: 15px; }
 .settings button[aria-pressed="true"] { text-decoration: underline 2px var(--brass); text-underline-offset: 6px; }
 
 .deck .my-pirate { position: absolute; z-index: 3; left: max(4.4vw, env(safe-area-inset-left)); bottom: max(7.5vh, env(safe-area-inset-bottom)); max-width: 40vw; min-height: 48px; padding: 0.67em 1.3em; gap: 0.85em; font: 600 clamp(16px, 1.24vw, 27px) / 1.22 var(--book); background: linear-gradient(105deg, #071222f5, #0b1720ec); border: 1px solid #efc789bb; box-shadow: 0 4px 14px #0006; }
@@ -85,29 +90,30 @@
 .calm .logo g { filter: none; }
 
 /* The editor takes the place of the choices, and scrolls on its own: the captain never leaves the screen. */
-.sea:has(.creator) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
-.creator { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); align-items: center; padding: 14px 0 20px; }
-.creator { --book: Georgia, var(--font-display), serif; --gold: #e8c488; --night: #0b1a29; }
-.creator-panel { --pw: min(540px, 48vw); width: var(--pw); height: min(100%, 700px); margin-left: calc(73.5% - var(--pw) / 2); padding: 20px 22px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 14px; color: #f3e6ca; background: linear-gradient(160deg, #122737f7, #0b1a29fa 60%); border: 1px solid #d9ba8480; box-shadow: 0 18px 50px #0009; }
+.sea:has(.creator, .menu) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+.creator, .menu { --night: #0b1a29; position: relative; display: grid; grid-template-rows: minmax(0, 1fr); align-items: center; padding: 14px 0 20px; }
+.creator-panel, .panel { --pw: min(540px, 48vw); width: var(--pw); margin-left: calc(73.5% - var(--pw) / 2); padding: 20px 22px; display: grid; gap: 14px; color: #f3e6ca; background: linear-gradient(160deg, #122737f7, #0b1a29fa 60%); border: 1px solid #d9ba8480; box-shadow: 0 18px 50px #0009; animation: rise 0.34s var(--settle); }
+.creator-panel { height: min(100%, 700px); grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .creator-seat { position: absolute; left: max(4.4vw, env(safe-area-inset-left)); bottom: 7.5vh; width: 108px; color: #f3e6ca; background: linear-gradient(#1c3a50, #0b1a29); border: 1px solid #d9ba8480; text-align: center; font: 500 13px / 1.9 var(--book); }
-.creator button { font-family: var(--book); color: inherit; background: none; border: 0; box-shadow: none; }
-.creator button:hover:not(:disabled) { filter: none; }
-.creator :focus-visible { outline: 3px solid #8df4ef; outline-offset: 2px; }
+:is(.creator, .menu, .drawer) button { font-family: var(--book); color: inherit; background: none; border: 0; box-shadow: none; }
+:is(.creator, .menu, .drawer) button:hover:not(:disabled) { filter: none; }
+:is(.creator, .menu, .drawer) :focus-visible { outline: 3px solid #8df4ef; outline-offset: 2px; }
 .creator .field { font: 600 15px / 1.3 var(--book); color: var(--gold); }
-.creator .field input { min-height: 44px; padding: 4px 2px; font: 600 21px / 1.3 var(--book); color: #fff3d4; background: none; border: 0; border-bottom: 1px solid #d9ba84a6; }
-.creator .field input::placeholder { color: #a3adb5; opacity: 1; }
+:is(.field, .join) input { min-height: 44px; padding: 4px 2px; font: 600 21px / 1.3 var(--book); color: #fff3d4; background: none; border: 0; border-bottom: 1px solid #d9ba84a6; }
+:is(.field, .join) input::placeholder { color: #a3adb5; opacity: 1; }
 /* The same stroke of red as in the menu marks what is chosen. */
 .creator .tabs { flex-wrap: nowrap; gap: 0; border-bottom: 1px solid #d9ba8440; }
 .creator .tabs button { position: relative; isolation: isolate; flex: 1 1 auto; min-height: 44px; padding: 6px 4px; font-size: 16px; font-weight: 600; color: #c4cdd4; }
-.creator .tabs button::before, .creator .row .primary::before { content: ""; position: absolute; z-index: -1; inset: -2px -6px; background: url(/assets/table/brush-red.webp) center / 100% 100%; }
-.creator .tabs button::before { scale: 0 1; transform-origin: 0 50%; transition: scale 0.26s var(--settle); }
+.creator .tabs button::before, :is(.creator, .menu) .primary::before, .numbers button::before, .levels button::before { content: ""; position: absolute; z-index: -1; inset: -2px -6px; background: url(/assets/table/brush-red.webp) center / 100% 100%; }
+.levels button::before { inset: -5px -14px; }
+.creator .tabs button::before, .numbers button::before, .levels button::before { scale: 0 1; transform-origin: 0 50%; transition: scale 0.26s var(--settle); }
 .creator .tabs [aria-selected="true"] { color: #fff7e2; }
-.creator .tabs [aria-selected="true"]::before { scale: 1; }
+.creator .tabs [aria-selected="true"]::before, .numbers [aria-pressed="true"]::before, .levels [aria-pressed="true"]::before { scale: 1; }
 .creator .choices { gap: 18px; padding: 4px 8px 8px 4px; scrollbar-color: #d9ba8480 #0000; scrollbar-width: thin; }
 .creator .choices legend { padding: 0 0 8px; font: 600 17px / 1.2 var(--book); color: var(--gold); }
 .creator .options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 /* Each portrait stands in the light of the lantern, against the night. */
-.creator .option .avatar { background: radial-gradient(circle at 24% 34%, #d08a4a, #6d5a55 38%, #2b4a62 78%); }
+.creator .option .avatar, .numbers .avatar, .mates .avatar, .lobby .avatar, .pass .avatar { background: radial-gradient(circle at 24% 34%, #d08a4a, #6d5a55 38%, #2b4a62 78%); }
 .creator .option { position: relative; border: 1px solid #d9ba8455; background: var(--night); }
 .creator .option .avatar img { transition: scale 0.3s var(--settle); }
 .creator .option:hover .avatar img { scale: 1.05; }
@@ -119,13 +125,98 @@
 .creator .swatch[aria-pressed="true"] { background: none; border-color: #0000; box-shadow: none; }
 .creator .swatch[aria-pressed="true"] i { scale: 1.12; box-shadow: inset -6px -6px 0 #0003, 0 0 0 3px #0b1a29, 0 0 0 5px #f0cf96; }
 .creator .swatch[aria-pressed="true"] span { text-decoration: underline; text-decoration-color: #f0cf96; text-underline-offset: 4px; }
-.creator .row button { min-height: 50px; font-size: 18px; font-weight: 700; border: 1px solid #d9ba8480; }
-.creator .row .primary { position: relative; isolation: isolate; overflow: visible; color: #fff7e2; border-color: #0000; }
-.creator .row .primary::after { content: none; }
-.creator .row .primary::before { inset: -6px -10px; }
-.creator button:active:not(:disabled) { translate: 0 1px; box-shadow: none; }
+.creator .row button { min-height: 50px; font-size: 18px; font-weight: 700; }
+.creator .row button:not(.primary) { border: 1px solid #d9ba8480; }
+:is(.creator, .menu) .primary { position: relative; isolation: isolate; overflow: visible; color: #fff7e2; border-color: #0000; }
+:is(.creator, .menu) .primary::after { content: none; }
+:is(.creator, .menu) .primary::before { inset: -6px -10px; }
+:is(.creator, .menu, .drawer) button:active:not(:disabled) { translate: 0 1px; transform: none; box-shadow: none; }
 /* Each choice is worn on the same side as on the captain. */
 .option .avatar, .creator-seat.mirrored .avatar { transform: scaleX(-1); }
+
+/* Who plays, in which room, and whose turn it is to hold the device: the panel of the editor, as tall as what it says. */
+.panel { max-height: 100%; overflow-y: auto; align-content: start; gap: 12px; scrollbar-color: #d9ba8480 #0000; scrollbar-width: thin; }
+.panel h2 { display: flex; align-items: center; gap: 0.5em; padding-bottom: 12px; font: 700 30px / 1.15 var(--book); color: #fff3d4; border-bottom: 1px solid #d9ba8440; }
+.panel h2 svg { --cover: #101d2a; width: 1.5em; height: 1.5em; color: #eac48b; }
+.panel p { font: 600 16px / 1.35 var(--book); color: var(--gold); }
+.panel .primary { min-height: 58px; margin: 10px 8px 6px; font-size: 21px; font-weight: 700; }
+.panel .primary:disabled, .panel [aria-disabled="true"] { opacity: 0.6; cursor: default; }
+.panel .link { justify-self: center; font-size: 15px; color: #c4cdd4; }
+.panel .notice { font: 600 15px / 1.35 var(--font-ui), sans-serif; color: #fff6e0; border: 1px solid #f3a28f; }
+
+/* A captain by seat: whoever plays is in the light of the lantern, the others wait in the dark. */
+.numbers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; padding: 0 6px; }
+.numbers button { position: relative; isolation: isolate; min-width: 0; padding: 0; color: #c4cdd4; }
+.numbers [aria-pressed="true"] { color: #fff7e2; background: none; }
+.numbers b { font: 700 19px / 30px var(--book); }
+.crew { padding: 0; }
+.crew > * { display: grid; grid-template-columns: 100%; align-content: start; justify-items: center; gap: 0; }
+.crew > span b { font-size: 15px; color: #f3e6ca; }
+.crew .avatar { width: 100%; border: 1px solid #d9ba8455; }
+.crew button:not(.seated) .avatar { filter: grayscale(0.9) brightness(0.34); }
+.crew .avatar, .crew button:not(.seated) .avatar { transition: filter 0.3s; }
+.crew button:hover .avatar { filter: none; }
+.crew .seated .avatar, .crew > span .avatar { border-color: #f0cf96; }
+.crew button::before { inset: auto -3px -2px; height: 34px; }
+/* You face them, as at the bow. */
+.crew > span .avatar { transform: scaleX(-1); }
+
+.levels { display: grid; gap: 6px; padding: 0 6px; }
+.levels button { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-items: start; gap: 0 12px; min-height: 58px; padding: 7px 14px; text-align: left; border: solid #d9ba8433; border-width: 0 0 1px; }
+.levels b { font-size: 19px; line-height: 1.25; }
+.levels span { grid-column: 1 / -1; font: 400 14px / 1.35 var(--font-ui), sans-serif; color: #c4cdd4; }
+.levels [aria-pressed="true"] { color: #fff7e2; background: none; border-color: #0000; }
+.levels [aria-pressed="true"] span { color: #fff5da; }
+/* One, two or three diamonds: how hard the crew plays. */
+.levels button::after { grid-area: 1 / 2; align-self: center; font-size: 13px; letter-spacing: 0.25em; color: var(--gold); content: "◆◇◇" / ""; }
+.levels button:nth-child(2)::after { content: "◆◆◇" / ""; }
+.levels button:nth-child(3)::after { content: "◆◆◆" / ""; }
+.levels [aria-pressed="true"]::after { color: #ffe3b0; }
+
+.mates, .lobby { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mates button, .lobby li { display: grid; grid-template-columns: 100%; align-content: start; justify-items: center; gap: 0; min-width: 0; padding: 0 0 6px; overflow: hidden; text-align: center; background: var(--night); border: 1px solid #d9ba8455; }
+.mates button:hover { border-color: #f0cf96; }
+.mates .avatar, .lobby .avatar { width: 100%; aspect-ratio: 1.25; }
+.mates .avatar img, .lobby .avatar img { height: auto; aspect-ratio: 1; }
+.mates b, .lobby b { max-width: 100%; padding: 4px 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px / 1.3 var(--book); }
+.mates span { font: 400 13px / 1.3 var(--font-ui), sans-serif; color: #c4cdd4; }
+.mates button:hover span { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+
+.join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; padding-top: 16px; border-top: 1px solid #d9ba8440; }
+.join input { text-align: center; font-size: 26px; letter-spacing: 0.24em; }
+.join input::placeholder { font-size: 18px; letter-spacing: 0; }
+.join button { min-height: 50px; padding-inline: 22px; font-size: 18px; border: 1px solid #d9ba84; }
+.panel .code { padding: 0 0 10px; font: 500 clamp(40px, 3.4vw, 60px) / 1.1 var(--font-mono), monospace; letter-spacing: 0.16em; text-indent: 0.16em; text-align: center; color: #fff3d4; border-bottom: 1px solid #d9ba8440; user-select: all; }
+.panel:has(.lobby) > p { text-align: center; }
+.lobby { list-style: none; margin: 0; padding: 0; grid-auto-rows: 1fr; }
+.lobby small { font: 400 13px / 1.3 var(--font-ui), sans-serif; color: #f3a28f; }
+.lobby li:not(.free) { animation: rise 0.34s var(--settle); }
+/* A seat nobody has taken yet. */
+.lobby .free { place-content: center; padding: 0; background: #0b1a2980; border-style: dashed; color: #d9ba8466; }
+.lobby .free svg { width: 34px; height: 34px; }
+
+/* The device changes hands: the table may still stand behind. */
+.pass { place-items: center; min-height: 100dvh; padding: 20px; }
+.pass .panel { --pw: min(360px, 100%); margin: 0; justify-items: center; text-align: center; gap: 6px; }
+.pass .avatar { width: min(190px, 32vh); margin-bottom: 8px; border: 1px solid #f0cf96; }
+.pass h2, .panel .code { display: block; }
+.pass h2 { width: 100%; padding: 0 0 6px; border: 0; }
+.pass .primary { justify-self: stretch; }
+
+/* Rules and history. */
+.drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(460px, 100%); padding: 22px 26px max(22px, env(safe-area-inset-bottom)); overflow: auto; color: #f3e6ca; background: linear-gradient(160deg, #122737, #0b1a29 60%); border: solid #d9ba8480; border-width: 0 0 0 1px; box-shadow: -18px 0 50px #0009; scrollbar-color: #d9ba8480 #0000; animation: unroll 0.34s var(--settle); }
+.drawer::backdrop { background: #050b13b8; }
+.drawer h2 { padding: 4px 0 18px; font: 700 30px / 1.15 var(--book); color: #fff3d4; border-bottom: 1px solid #d9ba8440; }
+.drawer button { float: right; padding: 0 16px; font-size: 16px; font-weight: 600; border: 1px solid #d9ba8480; }
+.drawer button:hover { color: #ffd27f; }
+.drawer > p { margin-top: 18px; font-size: 14px; color: #c4cdd4; }
+.rules { list-style: none; margin: 0; padding: 0; }
+.rules li { position: relative; padding: 11px 0 11px 26px; line-height: 1.5; border-bottom: 1px solid #d9ba8426; }
+.rules li::before { content: "◆" / ""; position: absolute; left: 2px; top: 12px; font-size: 11px; line-height: 21px; color: var(--gold); }
+.drawer article { padding: 14px 0; line-height: 1.6; border-bottom: 1px solid #d9ba8426; }
+.drawer article b { font: 600 17px / 1.5 var(--book); color: var(--gold); }
+.drawer .winner { font-weight: 700; color: #ffd27f; }
+@keyframes unroll { from { transform: translateX(40px); opacity: 0; } }
 
 /* A squarer window leaves more room to the choices. */
 @media (max-aspect-ratio: 3/2) {
@@ -137,6 +228,8 @@
 @media (max-height: 500px) and (min-aspect-ratio: 6/5) {
   .deck { --u: min(1.17vw, 1.77vh); --mw: calc(41 * var(--u)); --axis: 73.3%; padding: 48px 0 31px; }
   .utility { top: 0; right: max(2%, env(safe-area-inset-right)); }
+  .bar { height: 46px; }
+  .bar .back { top: 4px; left: max(2%, env(safe-area-inset-left)); min-height: 40px; font-size: 14px; }
   .utility button { padding: 0 8px; font-size: 13px; }
   .settings:popover-open { inset: 46px max(2%, env(safe-area-inset-right)) auto auto; }
   .deck .my-pirate { bottom: 10vh; min-height: 44px; padding: 0.42em 0.88em; font-size: 14px; max-width: 34vw; }
@@ -169,6 +262,10 @@
   .sea:has(.bow) .cabin { --wide: max(112svh, 118vw); left: calc(76vw - var(--wide) * 0.58); }
   .utility { inset: 0 0 auto; justify-content: center; padding: max(2px, env(safe-area-inset-top)) 0 10px; background: linear-gradient(#04101bfb, #04101bbd 64%, #04101b00); }
   .utility button { padding: 0 clamp(10px, 4vw, 22px); font-size: 14px; }
+  .bar { height: calc(max(2px, env(safe-area-inset-top)) + 52px); }
+  .bar .back { z-index: 5; left: 8px; top: max(2px, env(safe-area-inset-top)); padding: 0 8px; font-size: 15px; background: none; border: 0; box-shadow: none; }
+  .bar .utility { justify-content: flex-end; padding-right: 4px; }
+  .bar .utility button { padding: 0 clamp(6px, 2.4vw, 14px); }
   .settings:popover-open { inset: calc(max(2px, env(safe-area-inset-top)) + 48px) 12px auto auto; }
   .deck .my-pirate { position: relative; left: auto; bottom: auto; align-self: flex-end; margin-right: 6.5%; max-width: 80vw; min-height: 44px; padding: 0.48em 0.92em; gap: 0.54em; font-size: clamp(14px, 3.55vw, 20px); }
   .my-pirate .arrow { display: none; }
@@ -196,27 +293,45 @@
 }
 /* On a phone the tabs and the way out stay in reach while the rest scrolls between them. */
 @media (max-height: 500px) and (min-aspect-ratio: 6/5), (max-aspect-ratio: 1/1) and (max-width: 760px), (max-aspect-ratio: 4/5), (max-width: 760px) and (max-aspect-ratio: 6/5) {
-  .creator { padding: 6px 10px max(10px, env(safe-area-inset-bottom)) 0; }
-  .creator-panel { height: 100%; margin-left: auto; padding: 10px 12px; gap: 10px; grid-template-rows: auto auto 1fr auto; overflow-y: auto; }
+  .creator, .menu:not(.pass) { padding: 6px 10px max(10px, env(safe-area-inset-bottom)) 0; }
+  .creator-panel, .menu:not(.pass) .panel { --pw: 55vw; margin-left: auto; padding: 10px 12px; gap: 10px; }
+  .creator-panel { height: 100%; grid-template-rows: auto auto 1fr auto; overflow-y: auto; }
   .creator-panel .choices { overflow: visible; }
   .creator-panel .field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
   .creator-panel .tabs, .creator-panel > .row { position: sticky; z-index: 2; background: #0e2131; }
-  .creator-panel { --pw: 55vw; }
   .creator-panel .tabs { top: -10px; padding-block: 4px; flex-wrap: nowrap; gap: clamp(3px, 1vw, 6px); }
   .creator-panel .tabs button { flex: 1 1 auto; padding: 0 1px; font-size: clamp(12px, 3.6vmin, 15px); letter-spacing: 0; }
   .creator .options { gap: 7px; }
   .creator .option span { font-size: clamp(11px, 3.2vmin, 13px); }
   .creator .swatch span { font-size: clamp(10px, 3vmin, 13px); }
   .creator-panel > .row { bottom: -10px; padding-block: 6px; }
+  .menu:not(.pass) .panel > .primary { position: sticky; z-index: 2; bottom: -10px; margin: 0; background: #0e2131; }
+  .menu:not(.pass) .panel > .primary::before { inset: 0 2px; }
   /* With the keyboard, a choice never stops under these bars. */
   .creator-panel .option { scroll-margin-block: 58px 66px; }
   .creator-seat { width: 68px; bottom: 12px; font-size: 11px; }
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px), (max-aspect-ratio: 4/5), (max-width: 760px) and (max-aspect-ratio: 6/5) {
-  .creator { align-items: end; padding-left: 10px; }
-  .creator-panel { --pw: min(100%, 560px); height: min(100%, 60svh); margin: 0 auto; }
+  .creator, .menu:not(.pass) { align-items: end; padding-left: 10px; }
+  .creator-panel, .menu:not(.pass) .panel { --pw: min(100%, 560px); margin: 0 auto; }
+  .creator-panel { height: min(100%, 60svh); }
   .creator-seat { left: auto; right: 12px; bottom: auto; top: 10px; }
 }
+/* Whatever its length, the way to the table stays in sight. */
+@media (max-height: 800px), (max-width: 760px) {
+  .panel h2 { padding-bottom: 8px; font-size: 24px; }
+  .panel { gap: 8px; }
+  .panel > .primary { min-height: 50px; margin: 4px 0 0; }
+  .numbers { gap: 6px; }
+  .levels button { min-height: 50px; padding: 4px 10px; }
+  .levels b { font-size: 17px; }
+  .levels span { font-size: 13px; }
+}
+/* The arrow alone: its word would run under the buttons beside it. */
+@media (max-width: 359px) {
+  .bar .back span { position: absolute; clip-path: inset(50%); }
+}
 @media (forced-colors: active) {
+  .numbers [aria-pressed="true"], .levels [aria-pressed="true"] { outline: 2px solid Highlight; }
   .mode.selected { outline: 2px solid Highlight; outline-offset: -3px; }
 }

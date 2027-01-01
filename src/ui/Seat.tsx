@@ -3,6 +3,7 @@ import { PirateAvatar } from "@/avatar/PirateAvatar";
 import type { Lang, PublicPlayer, PublicState } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
 import { isTurnedOver, sideOf } from "@/table3d/layout";
+import { isLastStanding } from "./explain";
 import { HitCard } from "./HitCard";
 import type { Gesture } from "./motion";
 
@@ -50,7 +51,7 @@ export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, tied,
   const isExtra = (card: number) => beaten.length > 0 && card >= Math.max(...beaten);
   // Dealt like at a real table: one card each, then the next one.
   const rank = (card: number) => card * view.players.length + index;
-  const states = { active: isActive, dim: isOut, winner: payout > 0, raiser: raisedBy !== null, acting: gesture !== null, mirrored: isTurnedOver(index, view.players.length) };
+  const states = { active: isActive, dim: isOut, winner: payout > 0 || isLastStanding(view, player.id), raiser: raisedBy !== null, acting: gesture !== null, mirrored: isTurnedOver(index, view.players.length) };
   return (
     <article data-seat={player.id} className={["seat", ...Object.entries(states).filter(([, isOn]) => isOn).map(([name]) => name)].join(" ")} style={{ ...place(index, view.players.length), ...spots }}>
       <PirateAvatar look={player.avatar} label={player.name} isLit />
@@ -60,7 +61,7 @@ export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, tied,
           <b>{player.name}</b>
           {player.id === view.you && <small className="you">{c.you}</small>}
           <span className="chips" title={c.chips}>{player.chips - (isPaid ? 0 : payout)}</span>
-          {payout && isPaid ? <em className="won">+{payout}</em> : player.badge && <em key={`${player.badge}-${player.committed}`} data-act={player.badge} className={raisedBy ? "raise" : undefined}><span>{c.badges[player.badge]}</span>{raisedBy && <b>+{raisedBy}</b>}</em>}
+          {payout && isPaid ? <em className="won">+{payout}</em> : player.badge && view.phase !== "over" && <em key={`${player.badge}-${player.committed}`} data-act={player.badge} className={raisedBy ? "raise" : undefined}><span>{c.badges[player.badge]}</span>{raisedBy && <b>+{raisedBy}</b>}</em>}
           {isAbsent && <small>{c.absent}</small>}
         </div>
         {!player.eliminated && (
@@ -71,7 +72,7 @@ export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, tied,
         )}
         {total !== null
           ? <span className={total > view.limit ? "total over" : "total"} title={c.sum}>{total}<small>/{view.limit}{isTied && ` · ${c.cardCount(player.count)}`}</small></span>
-          : player.committed > 0 && <span className="stake" key={player.committed}>{player.committed}</span>}
+          : player.committed > 0 && !player.eliminated && <span className="stake" key={player.committed}>{player.committed}</span>}
       </div>
     </article>
   );

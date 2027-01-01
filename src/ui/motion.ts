@@ -222,6 +222,9 @@ export function useChipFlights(stage: RefObject<HTMLElement | null>, view: Publi
     const before = previous.current;
     previous.current = view;
     const root = stage.current;
+    const isNewRound = before?.round !== view.round;
+    // The player went on before the pot was paid: nothing of the last round may cross the new one, or the final screen.
+    if (isNewRound || before?.phase === "showdown") root?.querySelectorAll(PROPS).forEach((prop) => prop.remove());
     // The front stack of the pot; its number when no chip is drawn yet, or when the screen is too small for them.
     const stack = root?.querySelector(".chip-pile > g:last-child");
     const pot = stack?.getClientRects().length ? stack : root?.querySelector(".pot strong");
@@ -231,9 +234,6 @@ export function useChipFlights(stage: RefObject<HTMLElement | null>, view: Publi
     const chipsOf = (id: string) => root.querySelector(`[data-seat="${id}"] .chips`);
     /** Chips leave what is written on the cloth in front of the captain. */
     const stakeOf = (id: string) => root.querySelector(`[data-seat="${id}"] .stake`) ?? chipsOf(id);
-    const isNewRound = before?.round !== view.round;
-    // The player went on before the pot was paid: nothing of the last round may cross the new one, or the final screen.
-    if (isNewRound || before?.phase === "showdown") root.querySelectorAll(PROPS).forEach((prop) => prop.remove());
     const raiser = raiserOf(before, view);
     const start = raiser && stakeOf(raiser.id);
     if (start) pourInk(root, start, pot, false, BET.first - 40);

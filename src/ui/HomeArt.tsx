@@ -12,6 +12,9 @@ const DRAWINGS = {
   cog: { size: 24, art: <><path d="m9 2 6 0 .45 2.45 2.2 1.3 2.4-.8 2.7 4.7-1.9 1.5v2l1.9 1.5-2.7 4.7-2.4-.8-2.2 1.3L15 22H9l-.45-2.15-2.2-1.3-2.4.8-2.7-4.7 1.9-1.5v-2l-1.9-1.5 2.7-4.7 2.4.8 2.2-1.3z" /><circle cx="12" cy="12" r="3.7" /></> },
 };
 
+/** Each way to play keeps its drawing, from the menu to its own screen. */
+export const MODE_ICONS = { solo: "ship", online: "anchor", local: "cards" } as const;
+
 export function Icon({ name }: { name: keyof typeof DRAWINGS }) {
   const { size, art } = DRAWINGS[name];
   return <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">{art}</svg>;

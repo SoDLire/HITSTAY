@@ -6,6 +6,8 @@ export const STAGE = {
   uGlows: { value: [new Vector3(0, 90, 0), new Vector3(0, 90, 0)] },
   /** From 0 to 1: how much of the lightning comes through the windows. */
   uFlash: { value: 0 },
+  /** From 0 to 1: how far the room goes quiet around whoever takes the pot. */
+  uHush: { value: 0 },
 };
 
 /** Two flat tones, a night-blue shadow, hatching where they meet, pools of light and the moon behind. */
@@ -13,7 +15,7 @@ export const CEL = /* glsl */ `
   #define GLOW_REACH 4.6
   uniform vec3 uLamp;
   uniform vec3 uGlows[2];
-  uniform float uFlash;
+  uniform float uFlash, uHush;
   float inkHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float inkNoise(vec3 p) {
     vec3 i = floor(p), f = fract(p);
@@ -59,7 +61,7 @@ export const CEL = /* glsl */ `
     float behind = dot(n, moon);
     float rim = smoothstep(0.6, 0.64, 1.0 - max(dot(n, normalize(cameraPosition - at)), 0.0)) * smoothstep(0.0, 0.1, behind) * rimmed;
     colour += (base * 0.5 + 0.1) * vec3(0.3, 0.55, 1.0) * rim * (0.55 * (1.0 - min(1.0, 2.5 * warm)) + 2.0 * uFlash);
-    return colour + base * vec3(0.3, 0.42, 0.75) * uFlash * smoothstep(-0.35, 0.4, behind);
+    return colour * (1.0 - 0.3 * uHush) + base * vec3(0.3, 0.42, 0.75) * uFlash * smoothstep(-0.35, 0.4, behind);
   }`;
 
 /** Brass, as an inker draws it: brown where it reflects the dark, then its own colour, then a sharp light where it reflects the lamp. */

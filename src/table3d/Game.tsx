@@ -1,13 +1,14 @@
 import { useThree } from "@react-three/fiber";
 import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { MathUtils, Vector3, type Group, type Sprite, type SpriteMaterial } from "three";
+import { AdditiveBlending, MathUtils, Vector3, type Group, type Sprite, type SpriteMaterial } from "three";
 import { CARD_COUNTS } from "@/hitstay/deck";
 import { BET, PAYMENT, useLanded, type Flight } from "@/ui/motion";
 import { DrawnCaptain } from "./Captains";
-import { Halo } from "./Halo";
-import { isTurnedOver, layHand, seatsOf, shapeOf, type Laid, type Point } from "./layout";
+import { Halo, ORDER } from "./Halo";
+import { behind, EYES, isTurnedOver, layHand, seatsOf, shapeOf, type Laid, type Point } from "./layout";
 import type { Shown, ShownCard } from "./link";
 import { Burst, Card, ChipPile, Deck, Die, TableTop, ThrownChip } from "./Props";
+import { STAGE } from "./stage";
 import { clothTexture } from "./surfaces";
 import { burstTexture, captainTexture, cardTexture, chipTexture } from "./textures";
 import { useMotion } from "./useMotion";
@@ -53,8 +54,8 @@ function DealtCard({ card, laid, deck, turn, tilt, delay }: { card: ShownCard; l
   );
 }
 
-/** The lamp leans over whoever the table is waiting for, then over whoever wins. */
-function Aura({ position, isOn, color }: { position: Point; isOn: boolean; color: string }) {
+/** The lamp leans over whoever the table is waiting for. */
+function Aura({ position, isOn }: { position: Point; isOn: boolean }) {
   const sprite = useRef<Sprite>(null);
   useMotion((time, delta) => {
     if (!sprite.current) return;
@@ -62,7 +63,41 @@ function Aura({ position, isOn, color }: { position: Point; isOn: boolean; color
     material.opacity = MathUtils.damp(material.opacity, isOn ? 0.62 + Math.sin(time * 3.4) * 0.1 : 0, 5, delta);
     sprite.current.visible = material.opacity > 0.01;
   });
-  return <Halo ref={sprite} position={position} scale={4} visible={false} color={color} opacity={0} isBehind />;
+  return <Halo ref={sprite} position={position} scale={4} visible={false} color="#ffb765" opacity={0} isBehind />;
+}
+
+/** Whoever takes the pot stands in lines of gold ink that turn slowly. */
+function Glory({ at, size, isOn }: { at: Point; size: number; isOn: boolean }) {
+  const map = use(burstTexture());
+  const root = useRef<Group>(null);
+  const lines = useRef<Sprite>(null);
+  const shown = useRef(0);
+  useMotion((time, delta) => {
+    if (!root.current || !lines.current) return;
+    shown.current = MathUtils.damp(shown.current, isOn ? 1 : 0, isOn ? 7 : 12, delta);
+    root.current.visible = shown.current > 0.01;
+    root.current.scale.setScalar(size * (0.4 + 0.6 * shown.current));
+    root.current.children.forEach((child) => { ((child as Sprite).material as SpriteMaterial).opacity = shown.current * 0.9; });
+    lines.current.material.rotation = time * 0.12;
+  });
+  return (
+    <group ref={root} position={at} visible={false}>
+      <Halo scale={3.4} color="#ffc766" opacity={0} isBehind />
+      <sprite ref={lines} renderOrder={ORDER.halo} scale={3}><spriteMaterial map={map} color="#ffcf73" opacity={0} transparent={false} depthWrite={false} blending={AdditiveBlending} /></sprite>
+    </group>
+  );
+}
+
+/** The room goes quiet around the winner. */
+function Hush({ isOn }: { isOn: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useMotion((_, delta) => {
+    const before = STAGE.uHush.value;
+    STAGE.uHush.value = MathUtils.damp(before, isOn ? 1 : 0, 4, delta);
+    // The sea has read it already. With the effects off, no other picture would come.
+    if (STAGE.uHush.value !== before) invalidate();
+  });
+  return null;
 }
 
 function Pot({ amount, isAnte, still, isGone }: { amount: number; isAnte: boolean; still: boolean; isGone: boolean }) {
@@ -88,7 +123,7 @@ function Pot({ amount, isAnte, still, isGone }: { amount: number; isAnte: boolea
 function useAfter(delay: number | null, still: boolean): boolean {
   const [isOver, setIsOver] = useState(false);
   useEffect(() => {
-    setIsOver(false);
+    setIsOver(delay === 0);
     if (delay === null) return;
     const timer = setTimeout(() => setIsOver(true), still ? 0 : delay);
     return () => clearTimeout(timer);
@@ -97,7 +132,7 @@ function useAfter(delay: number | null, still: boolean): boolean {
 }
 
 /** How lit a captain is while someone else acts, and once their hand has lost. */
-const TONE = { aside: 0.62, lost: 0.6, out: 0.42 };
+const TONE = { won: 1.12, aside: 0.62, lost: 0.5, out: 0.42 };
 
 /** The table as everyone sees it. `isRehearsal`: nothing is played yet, but all of it gets ready together. */
 export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean }) {
@@ -114,7 +149,8 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
   const isSomeoneActing = captains.some(({ isActing }) => isActing);
   const toneOf = ({ isOut, isActing, isWinner }: Shown["seats"][number]) => {
     if (isOut) return TONE.out;
-    if (isSettled) return isPaidOut && !isWinner ? TONE.lost : 1;
+    if (isPaidOut) return isWinner ? TONE.won : TONE.lost;
+    if (isSettled) return 1;
     return isSomeoneActing && !isActing ? TONE.aside : 1;
   };
 
@@ -131,16 +167,19 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
 
   return (
     <>
+      <Hush isOn={isPaidOut} />
       <TableTop a={shape.a} b={shape.b} />
       {captains.map((captain, i) => {
         const seat = seats[i];
         const { cards } = layHand(shape, seat, captain.cards.map(({ value }) => value === null));
+        const glory = behind(shape, [seat.chair[0], EYES.y * shape.captain.scale, seat.chair[2]]);
         const drawn = <DrawnCaptain look={captain.look} isTurnedOver={isTurnedOver(i, captains.length)} order={i} position={seat.chair} scale={shape.captain.scale} isForward={captain.isActing || (isPaidOut && captain.isWinner)} isOut={captain.isOut} tone={toneOf(captain)} />;
         return (
           <group key={captain.id}>
             {/* Someone may join with a look nobody has seen yet: the table does not wait for it. */}
             {isRehearsal ? drawn : <Suspense fallback={null}>{drawn}</Suspense>}
-            <Aura position={[seat.chair[0], 0.9, seat.chair[2] - 1.2]} isOn={captain.isActive || (isPaidOut && captain.isWinner)} color={captain.isWinner ? "#ffd27a" : "#ffb765"} />
+            <Aura position={[seat.chair[0], 0.9, seat.chair[2] - 1.2]} isOn={captain.isActive} />
+            <Glory at={glory.at} size={glory.size * shape.captain.scale} isOn={isRehearsal || (isPaidOut && captain.isWinner)} />
             {captain.cards.map((card, n) => <DealtCard key={`${deal} ${card.key}`} card={card} laid={cards[n]} deck={shape.deck} turn={seat.turn} tilt={shape.cards.tilt} delay={isSettled ? i * TURN_S : 0} />)}
           </group>
         );

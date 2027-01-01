@@ -42,10 +42,23 @@ export function recent(key: string, make: () => Promise<HTMLCanvasElement>): Pro
 }
 
 /** Decoded away from the page, and only once: an `<img>` is decoded again when a canvas in main memory draws it. */
-export async function picture(src: string): Promise<ImageBitmap> {
+async function load(src: string): Promise<ImageBitmap> {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`${src}: ${response.status}`);
   return createImageBitmap(await response.blob());
+}
+
+/** One picture lost costs the whole scene until the next visit: a network that drops for a moment gets other chances. */
+const RETRIES_MS = [400, 1200, 3000];
+
+export async function picture(src: string, waits: readonly number[] = RETRIES_MS): Promise<ImageBitmap> {
+  try {
+    return await load(src);
+  } catch (error) {
+    if (waits.length === 0) throw error;
+    await new Promise((next) => setTimeout(next, waits[0]));
+    return picture(src, waits.slice(1));
+  }
 }
 
 /** Draws it, then lets go of it: sixty layers would weigh 250 MB on a phone. */

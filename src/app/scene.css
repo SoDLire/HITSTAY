@@ -33,23 +33,18 @@
 
 .topbar .icon, .icon { min-width: 44px; padding: 6px; background: none; border: 0; box-shadow: none; }
 .icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
-.topbar strong span { text-transform: uppercase; }
-.topbar strong i { font-style: normal; }
 .topbar nav[popover]:not(:popover-open) { display: none; }
 .topbar nav[popover] { position: fixed; inset: 56px 14px auto auto; margin: 0; padding: 8px; flex-direction: column; align-items: stretch; color: var(--ivory); background: #0a0f17f5; border: 1px solid var(--brass); }
 .topbar nav[popover] button { min-height: 44px; min-width: 150px; justify-content: flex-start; font-size: 15px; }
 
 /* What is written over the table: brush, brass and small capitals, on every screen. --u: the unit each one sets. */
 .sea { --gold: #c79a55; }
-.sea:has(.table) { display: block; }
-.sea:has(.table) .topbar { position: absolute; inset: 0 0 auto; padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4); background: none; border: 0; box-shadow: none; pointer-events: none; }
-.sea:has(.table) .topbar > * { pointer-events: auto; }
-.sea:has(.table) .topbar strong { position: relative; padding: 0 calc(var(--u) * 0.6) calc(var(--u) * 0.5) calc(var(--u) * 2.2); font: 700 calc(var(--u) * 2.35) / 1 var(--font-capitals), serif; letter-spacing: 0.04em; color: #f4e6c6; text-shadow: 0 2px 4px #000; transform: skewX(-6deg); }
-.sea:has(.table) .topbar strong span { text-transform: none; }
-.topbar strong i::before { content: "· "; }
-.sea:has(.table) .topbar strong i { display: none; }
-.sea:has(.table) .topbar strong::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -0.5); height: calc(var(--u) * 1.1); border: solid #f4e6c6; border-width: 2px 0 0; border-radius: 30% 70% 0 0 / 100% 40% 0 0; }
-.sea:has(.table) .icon { background: #0a0f17a6; border-radius: 50%; }
+.sea:has(.table, .pass) { display: block; }
+.sea:has(.table, .pass) .topbar { position: absolute; inset: 0 0 auto; padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4); background: none; border: 0; box-shadow: none; pointer-events: none; }
+.sea:has(.table, .pass) .topbar > * { pointer-events: auto; }
+.sea:has(.table, .pass) .topbar strong { position: relative; padding: 0 calc(var(--u) * 0.6) calc(var(--u) * 0.5) calc(var(--u) * 2.2); font: 700 calc(var(--u) * 2.35) / 1 var(--font-capitals), serif; letter-spacing: 0.04em; color: #f4e6c6; text-shadow: 0 2px 4px #000; transform: skewX(-6deg); }
+.sea:has(.table, .pass) .topbar strong::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -0.5); height: calc(var(--u) * 1.1); border: solid #f4e6c6; border-width: 2px 0 0; border-radius: 30% 70% 0 0 / 100% 40% 0 0; }
+.sea:has(.table, .pass) .icon { background: #0a0f17a6; border-radius: 50%; }
 .icon svg { width: max(24px, var(--u) * 2.2); height: max(24px, var(--u) * 2.2); color: #f0dcb4; }
 .plate, .you { border-radius: 0.5em; corner-shape: bevel; }
 .plate { background: #0a0f17; border: 1.5px solid var(--gold); box-shadow: 0 3px 6px #000a; }

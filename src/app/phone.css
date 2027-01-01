@@ -1,13 +1,7 @@
 /* A phone. Held upright, the captains sit all around a long table and your hand lies at its near end; on its side, the hand and the buttons stand beside the table. */
 @media (max-width: 860px), (max-height: 500px) {
-  .topbar { padding: 4px 8px; }
-  /* Away from the table, every button of the top of the screen is in sight: one line for all of them. */
-  .sea:not(:has(.table)) .topbar strong { font-size: 13px; white-space: nowrap; overflow: hidden; }
-  .sea:not(:has(.table)) .topbar strong span, .topbar strong i::before { display: none; }
-  .topbar nav:not([popover]) { flex-wrap: nowrap; gap: 4px; }
-  .topbar nav:not([popover]) button { font-size: 12px; padding: 4px 6px; min-width: 38px; }
-  .sea:has(.table) .topbar { padding: 4px 8px; }
-  .sea:has(.table) .topbar strong { padding-left: calc(var(--u) * 0.8); font-size: calc(var(--u) * 2); }
+  .sea:has(.table, .pass) .topbar { padding: 4px 8px; }
+  .sea:has(.table, .pass) .topbar strong { padding-left: calc(var(--u) * 0.8); font-size: calc(var(--u) * 2); }
   .steps [aria-current] { font-size: calc(var(--u) * 2.1); }
   .round-info { font: 500 13px / 1.3 var(--font-capitals), serif; letter-spacing: 0.04em; color: #d9c397; text-shadow: 0 1px 3px #000; }
 
@@ -132,8 +126,5 @@
 }
 /* The smallest phones: what the callout says fits on one line, and the pot stays in sight. */
 @media (max-width: 350px) {
-  .sea:not(:has(.table)) .topbar { padding-inline: 4px; }
-  .sea:not(:has(.table)) .topbar strong { display: none; }
-  .topbar nav:not([popover]) { flex: 1; justify-content: space-between; }
   .callout p { font-size: 12.5px; }
 }

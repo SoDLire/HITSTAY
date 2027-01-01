@@ -106,7 +106,12 @@ export function World({ isOn, looks }: { isOn: boolean; looks: AvatarConfig[] | 
   const [pace, setPace] = useState(FRESH);
   const [shadow] = useState(() => (window.matchMedia(SMALL_SCREEN).matches ? 2048 : 4096));
   useEffect(() => { if (!canDraw()) fail("no graphics card"); }, []);
-  useEffect(() => { if (!isOn) shown.set(null); }, [isOn]);
+  useEffect(() => {
+    if (isOn) return;
+    shown.set(null);
+    // Nothing moves any more off screen: the next game must not start in the dark of this one.
+    STAGE.uHush.value = 0;
+  }, [isOn]);
   const isCovering = isOn && state === "ready" && played !== null && played.isLive;
   useLayoutEffect(() => { covers.set(isCovering); return () => covers.set(false); }, [isCovering]);
   if (state === "failed") return null;

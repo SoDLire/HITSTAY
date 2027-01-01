@@ -21,6 +21,9 @@ export function explain(lang: Lang, view: PublicState): { title: string; reason:
   return { title, reason: reasonOf(lang, view.limit, winners, hands) + shares, mine: missing(lang, view) };
 }
 
+/** The game is over and this captain still has chips. */
+export const isLastStanding = (view: PublicState, id: string): boolean => view.phase === "over" && Boolean(view.standings[0]?.includes(id));
+
 /** The hands that reached the winning total when the number of cards had to choose between them; empty otherwise. */
 export function tiedHands(view: PublicState): PublicPlayer[] {
   if (view.phase !== "showdown" || view.uncontested) return [];

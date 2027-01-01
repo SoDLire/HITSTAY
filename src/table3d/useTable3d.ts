@@ -13,8 +13,8 @@ function measure(scene: HTMLElement): Frame | null {
   return { x: box.x - page.x, y: box.y - page.y, width: box.width, height: box.height, isUnderHud: dock.top < box.bottom - 1 && dock.left < box.right - 1 };
 }
 
-/** In percent of the width: from a head to what it says, and how close to the title that may come. */
-const SAY = { beside: 10, last: 35 };
+/** In percent of the width: from a head to what it says, which stays between the lanterns and the title. */
+const SAY = { beside: 10, first: 31, last: 35 };
 
 type Spots = { seats: CSSProperties[]; centre: CSSProperties };
 
@@ -28,7 +28,8 @@ function spotsOf(view: PublicState, frame: Frame): Spots {
   /** What a captain says is written on the windows, beside them: clear of the title, and of every face. */
   const say = (head: Point) => {
     const [left] = project(head);
-    const x = left < 50 ? Math.min(left + SAY.beside, SAY.last) : Math.max(left - SAY.beside, 100 - SAY.last);
+    const aside = Math.min(Math.max(Math.min(left, 100 - left) + SAY.beside, SAY.first), SAY.last);
+    const x = left < 50 ? aside : 100 - aside;
     return { "--say-at-x": `${x.toFixed(2)}%`, "--speaks": x > left ? 1 : -1 };
   };
   const seats = seatsOf(shape, view.players.length).map((seat, i) => {

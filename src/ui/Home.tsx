@@ -5,13 +5,14 @@ import { sfx } from "@/audio/table";
 import { PirateAvatar } from "@/avatar/PirateAvatar";
 import type { AvatarConfig } from "@/avatar/config";
 import { avatarLayers } from "@/avatar/layers";
+import { filesOf, useKept } from "@/avatar/pictures";
 import type { Lang } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
-import { Arrow, Icon, Logo } from "./HomeArt";
+import { Arrow, Icon, Logo, MODE_ICONS } from "./HomeArt";
 import type { Profile } from "./storage";
+import { Utility } from "./Utility";
 
 const MODES = ["solo", "online", "local"] as const;
-const ICONS = { solo: "ship", online: "anchor", local: "cards" } as const;
 type Mode = (typeof MODES)[number];
 export type Destination = Mode | "avatar";
 
@@ -23,7 +24,7 @@ type HomeProps = {
   profile: Profile;
   /** The screen we come back from: its button takes the focus again. */
   from: Destination | null;
-  /** The buttons of the settings, shared with the bar of the other screens. */
+  /** The buttons of the settings, shared with the other screens. */
   settings: ReactNode;
   onOpen: (destination: Destination) => void;
   onRules: () => void;
@@ -34,7 +35,7 @@ type HomeProps = {
 /** The last look fades out over the new one: `.hero .before` in home.css. */
 const FADE_MS = 280;
 
-/** The captain at the bow. The menu and the editor share this one figure: going from one to the other, it neither moves nor turns. */
+/** The captain at the bow. Every screen before the table shares this one figure: going from one to the other, it neither moves nor turns. */
 export function Hero({ look, label = "" }: { look: AvatarConfig; label?: string }) {
   const { now, before } = useDressed(look);
   return (
@@ -50,15 +51,10 @@ export function Hero({ look, label = "" }: { look: AvatarConfig; label?: string 
 /** A new look is put on in one go, once all its drawings are there: never a head without its skin, or a hat before its hair. */
 function useDressed(look: AvatarConfig): { now: AvatarConfig; before: AvatarConfig | null } {
   const [worn, setWorn] = useState<{ now: AvatarConfig; before: AvatarConfig | null }>({ now: look, before: null });
+  const isHere = useKept(filesOf(avatarLayers(look)));
   useEffect(() => {
-    let isLatest = true;
-    const files = avatarLayers(look).flatMap(({ file, mask }) => (mask ? [file, mask] : [file]));
-    // A drawing that fails to load must not keep the others from showing.
-    void Promise.allSettled(files.map((file) => Object.assign(new Image(), { src: file }).decode?.())).then(() => {
-      if (isLatest) setWorn((last) => (last.now === look ? last : { now: look, before: last.now }));
-    });
-    return () => { isLatest = false; };
-  }, [look]);
+    if (isHere) setWorn((last) => (last.now === look ? last : { now: look, before: last.now }));
+  }, [look, isHere]);
   useEffect(() => {
     if (!worn.before) return;
     const id = setTimeout(() => setWorn((last) => ({ ...last, before: null })), FADE_MS);
@@ -113,13 +109,7 @@ export function Home({ lang, profile, from, settings, onOpen, onRules, onLang, o
 
   return (
     <main className="deck">
-      <nav className="utility" aria-label={c.settings}>
-        <button type="button" onClick={onLang} aria-label={c.switchLang} title={c.switchLang}><Icon name="globe" /><span lang={lang}>{lang.toUpperCase()}</span></button>
-        <button type="button" onClick={onMute} aria-label={profile.muted ? c.soundOn : c.soundOff} title={profile.muted ? c.soundOn : c.soundOff}><Icon name={profile.muted ? "muted" : "volume"} /></button>
-        <button type="button" onClick={onRules} aria-haspopup="dialog"><Icon name="book" /><span>{c.rules}</span></button>
-        <button type="button" popoverTarget="settings" aria-label={c.settings} title={c.settings}><Icon name="cog" /></button>
-      </nav>
-      <div id="settings" className="settings" popover="auto">{settings}</div>
+      <Utility lang={lang} isMuted={profile.muted} settings={settings} onRules={onRules} onLang={onLang} onMute={onMute} />
 
       <button ref={pirate} type="button" className="my-pirate" onClick={() => open("avatar")} aria-label={profile.name ? `${c.myPirate} : ${profile.name}` : undefined}>
         <Icon name="quill" /><span>{profile.name || c.myPirate}</span><Arrow />
@@ -134,7 +124,7 @@ export function Home({ lang, profile, from, settings, onOpen, onRules, onLang, o
         <nav className="modes" aria-label={c.modes}>
           {MODES.map((mode) => (
             <button key={mode} ref={(button) => { modes.current[mode] = button; }} type="button" className={mode === selected ? "mode selected" : "mode"} onFocus={() => setSelected(mode)} onPointerEnter={(event) => { if (event.pointerType === "mouse") point(mode); }} onClick={() => open(mode)}>
-              <Icon name={ICONS[mode]} /><span><b>{c[mode]}</b><small>{c[`${mode}Sub`]}</small></span><Arrow />
+              <Icon name={MODE_ICONS[mode]} /><span><b>{c[mode]}</b><small>{c[`${mode}Sub`]}</small></span><Arrow />
             </button>
           ))}
         </nav>

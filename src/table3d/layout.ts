@@ -70,6 +70,13 @@ export function seatsOf({ a, b, arc, reader, captain, cards, plate }: Shape, cou
   });
 }
 
+/** Against the windows, straight behind a head as the eye sees it: nobody nearer, nor their cards, is ever covered. `size`: how much larger things must be there to look the same. */
+const WALL = -3.6;
+export function behind({ eye }: Shape, head: Point): { at: Point; size: number } {
+  const size = (eye[2] - WALL) / (eye[2] - head[2]);
+  return { at: [eye[0] + (head[0] - eye[0]) * size, eye[1] + (head[1] - eye[1]) * size, WALL], size };
+}
+
 /** A printed card, in the units of the scene. */
 export const CARD = { width: 0.44, height: 0.64, thick: 0.012 };
 const LIFT = 0.016;

@@ -1,7 +1,7 @@
 :root {
   --carbon: #131a23; --night: #0b1017; --indigo: #24334d; --ivory: #eee1c0; --vermilion: #bb4539; --turquoise: #37b9ba; --brass: #b78f57;
   /* Two ways to move, everywhere: what arrives settles, what is said or thrown springs. */ --settle: cubic-bezier(0.22, 0.75, 0.22, 1); --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
-  --ink: #14110f; --paper: #e8dbb9; --shade: #cbbd98;
+  --ink: #14110f;
   --line: 3px solid var(--ink);
 }
 * { box-sizing: border-box; }
@@ -27,13 +27,10 @@ input[aria-invalid="true"] { border-color: var(--vermilion); }
 input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--vermilion); }
 
 .sea { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; position: relative; isolation: isolate; }
-/* A beam of the cabin rather than a bar of the browser. */
-.topbar { position: relative; z-index: 25; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 16px; background: linear-gradient(#0b1420f2, #0b1420b8); border-bottom: 1px solid #b78f5780; box-shadow: 0 6px 14px #0006; }
-.topbar strong { font-family: var(--font-display), serif; letter-spacing: 0.06em; }
-.topbar nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.topbar { z-index: 25; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.topbar nav { display: flex; gap: 6px; }
 .topbar button { padding: 4px 10px; font-size: 14px; box-shadow: none; border: 0; background: none; }
 .topbar button[aria-pressed="true"] { background: none; color: var(--ivory); text-decoration: underline 2px var(--brass); text-underline-offset: 6px; }
-.paper { color: var(--ink); background: var(--paper); border: var(--line); box-shadow: 6px 6px 0 var(--ink); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row > * { flex: 1 1 auto; }
 .notice { background: var(--vermilion); color: #fff6e0; border: var(--line); padding: 8px 12px; font-weight: 700; }
@@ -41,20 +38,6 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 
 .avatar { position: relative; aspect-ratio: 1; overflow: hidden; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
-
-.menu { display: grid; place-items: center; padding: 20px; }
-.panel { width: min(460px, 100%); padding: 20px; display: grid; gap: 14px; }
-.levels { display: grid; gap: 8px; }
-.mates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.mates button { display: grid; justify-items: center; gap: 0; min-width: 0; padding: 4px 4px 8px; overflow: hidden; }
-.mates .avatar { width: 100%; }
-.mates b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mates span { font-weight: 500; font-size: 13px; }
-.levels button { display: grid; justify-content: start; justify-items: start; text-align: left; gap: 0; padding: 8px 14px; }
-.levels span { font-weight: 500; font-size: 14px; }
-.code { font-family: var(--font-mono), monospace; font-size: 48px; letter-spacing: 0.12em; user-select: all; }
-.lobby { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.lobby li { display: grid; text-align: center; background: var(--indigo); color: var(--ivory); border: var(--line); overflow-wrap: anywhere; }
 
 .avatar.face img { inset: auto; left: -60%; top: -3%; width: 230%; height: 230%; max-width: none; }
 .avatar.features img { left: -118%; top: -35%; width: 330%; height: 330%; }
@@ -236,12 +219,6 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .end { display: grid; gap: 10px; }
 .end ol { list-style: none; margin: 0; padding: 0; }
 .end li:first-child { font-size: 22px; font-weight: 700; }
-
-.drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(420px, 100%); padding: 16px; overflow: auto; }
-.drawer::backdrop { background: #0b1017b3; }
-.drawer h2 { margin: 14px 0; }
-.drawer article { padding: 8px 0; border-top: 2px solid var(--shade); }
-.drawer .winner { font-weight: 700; color: #8f2a26; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 

@@ -19,10 +19,10 @@ export function Centre({ lang, view, calm, spots }: { lang: Lang; view: PublicSt
     <div className="centre" style={spots}>
       <div className="pile" aria-label={`${c.deck} ${view.deckCount}`}><HitCard /><small>{view.deckCount}</small></div>
       <Die key={view.round} lang={lang} limit={view.limit} isThrown={view.phase === "reveal"} isElsewhere={!!spots} calm={calm} />
-      <div className={shares ? "pot split" : "pot"} aria-label={`${c.pot} ${pot}`}>
+      {view.phase !== "over" && <div className={shares ? "pot split" : "pot"} aria-label={`${c.pot} ${pot}`}>
         <ChipPile key={view.round} amount={pot} isNew={view.phase === "reveal"} isLeaving={view.phase === "showdown"} calm={calm} />
         <span className="amount"><strong key={pot}>{shownPot}</strong><small>{shares ? `${c.pots} ${shares}` : c.pot}</small></span>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -261,7 +261,7 @@ const fr: typeof en = {
     youOver: (gap) => `Vous dépassiez de ${gap}.`,
     youShort: (gap) => `Il vous manquait ${gap}.`,
   },
-  rulesBody: "Chaque capitaine commence avec 30 jetons fictifs. Un d8 fixe la limite entre 5 et 12. Trois cartes sont distribuées ; une est révélée ensemble. On mise, puis HIT ou STAY, puis on remise. Un capitaine sans jetons reste en jeu pour sa part du pot ; les autres continuent à miser entre eux dans un pot secondaire. Ce que personne n'a suivi revient à celui qui l'a misé. Dépasser la limite n'arrête pas le joueur. À l'abattage, la plus haute somme sous la limite gagne ; le plus de cartes départage. Si toutes les mains dépassent, le pot est partagé. Le dernier capitaine avec des jetons gagne.",
+  rulesBody: "Chaque capitaine commence avec 30 jetons fictifs. Un d8 fixe la limite entre 5 et 12. Trois cartes sont distribuées ; une est révélée ensemble. On mise, puis HIT ou STAY, puis on remise. Un capitaine sans jetons reste en jeu pour sa part du pot ; les autres continuent à miser entre eux dans un pot secondaire. Ce que personne n'a suivi revient à celui qui l'a misé. Dépasser la limite n'arrête pas le joueur. À l'abattage, la plus haute somme sous la limite gagne ; le plus de cartes départage. Si toutes les mains dépassent, le pot est partagé. Le dernier capitaine avec des jetons gagne.",
 };
 
 export const COPY: Record<Lang, typeof en> = { en, fr };

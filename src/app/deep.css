@@ -32,6 +32,7 @@
 @media (min-width: 861px) and (min-height: 501px) {
   .deep .pile > small, .deep .die > small { margin-top: calc(var(--u) * 2); }
   .deep .pot .amount { margin-top: calc(var(--u) * 1.2); }
+  .deep .plate em.won { padding: 0 0.5em; font-size: calc(var(--u) * 2.1); line-height: 1.35; }
   .deep .shout { --s: calc(var(--u) * 15); z-index: 14; left: var(--say-at-x); top: 10.5%; translate: -50% -50%; font-size: calc(var(--u) * 1.55); }
 }
 @media (max-width: 860px), (max-height: 500px) {

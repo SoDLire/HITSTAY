@@ -20,4 +20,17 @@ describe("what the scene is given", () => {
 
     expect(values).toEqual(game.players.map(({ hole }) => [null, hole[1].value, null]));
   });
+
+  it("keeps the light on the last captain standing, with nothing left to pay", () => {
+    const over: GameState = { ...start, phase: "over", standings: [["b"], ["c"], ["a"]], players: start.players.map((p) => ({ ...p, eliminated: p.id !== "b" })) };
+
+    const { seats, isSettled, payTime } = toShown(publicView(over, "a"), STAGING);
+
+    expect(seats.filter(({ isWinner }) => isWinner).map(({ id }) => id)).toEqual(["b"]);
+    expect([isSettled, payTime]).toEqual([true, 0]);
+  });
+
+  it("lights nobody while the round is played", () => {
+    expect(toShown(publicView(start, "a"), STAGING).seats.some(({ isWinner }) => isWinner)).toBe(false);
+  });
 });

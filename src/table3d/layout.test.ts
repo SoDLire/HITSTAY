@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { BUST, CARD, DIE_HIGH, EYES, FORWARD, isTurnedOver, layHand, openingOf, projector, seatsOf, shapeOf, sideOf, writtenAt, type Frame, type Laid, type Seat } from "./layout";
+import { behind, BUST, CARD, DIE_HIGH, EYES, FORWARD, isTurnedOver, layHand, openingOf, projector, seatsOf, shapeOf, sideOf, writtenAt, type Frame, type Laid, type Seat } from "./layout";
 
 const DESKTOP: Frame = { x: 0, y: 0, width: 1440, height: 810, isUnderHud: true };
 /** As phone.css frames the table above the hand, or beside it. */
@@ -182,5 +182,17 @@ describe("which way captains look", () => {
   it("turns over those on the left only: everyone faces the middle of the table", () => {
     expect([0, 1, 2, 3, 4, 5].map((i) => isTurnedOver(i, 6))).toEqual([true, true, true, false, false, false]);
     expect([0, 1, 2].map((i) => isTurnedOver(i, 3))).toEqual([true, false, false]);
+  });
+
+  it.each(FRAMES)("puts the light of the winner straight behind the head, farther than every chair (%s)", (_, frame) => {
+    const shape = shapeOf(frame);
+    const project = projector(shape, frame);
+
+    for (const { chair } of SEATED.flatMap((count) => seatsOf(shape, count))) {
+      const head = [chair[0], EYES.y * shape.captain.scale, chair[2]] as const;
+      const { at } = behind(shape, head);
+      project(at).forEach((spot, axis) => expect(spot).toBeCloseTo(project(head)[axis], 3));
+      expect(at[2]).toBeLessThan(chair[2]);
+    }
   });
 });

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { AvatarConfig } from "@/avatar/config";
 import type { PublicState } from "@/hitstay/types";
-import { tiedHands } from "@/ui/explain";
+import { isLastStanding, tiedHands } from "@/ui/explain";
 import { payTimeOf, type Flight, type Gesture } from "@/ui/motion";
 import type { Frame } from "./layout";
 
@@ -65,7 +65,8 @@ type Staging = Pick<Shown, "isLate" | "still" | "frame" | "isLive"> & { gesture:
 
 export function toShown(view: PublicState, { gesture, isLate, still, frame, isLive }: Staging): Omit<Shown, "deal" | "flights"> {
   const tied = tiedHands(view);
-  const isSettled = view.phase === "showdown";
+  const isOver = view.phase === "over";
+  const isSettled = isOver || view.phase === "showdown";
   const seats = view.players.map((player, index): ShownSeat => {
     const won = isSettled ? view.lastPayouts[player.id] ?? 0 : 0;
     // The cards that made the difference: those beyond the longest hand beaten.
@@ -81,12 +82,12 @@ export function toShown(view: PublicState, { gesture, isLate, still, frame, isLi
       ],
       isOut: player.folded || player.eliminated,
       isActive: view.toAct === player.id || (view.phase === "reveal" && !player.revealed && !player.eliminated),
-      isWinner: won > 0,
+      isWinner: isOver ? isLastStanding(view, player.id) : won > 0,
       isActing,
     };
   });
   const paid = Object.values(view.lastPayouts).reduce((sum, amount) => sum + amount, 0);
-  return { turn: view.turn, round: view.round, limit: view.limit, deckCount: view.deckCount, pot: isSettled ? paid : view.pot, isAnte: view.phase === "reveal", seats, isSettled, payTime: payTimeOf(view), isLate, still, frame, isLive };
+  return { turn: view.turn, round: view.round, limit: view.limit, deckCount: view.deckCount, pot: isSettled ? paid : view.pot, isAnte: view.phase === "reveal", seats, isSettled, payTime: isOver ? 0 : payTimeOf(view), isLate, still, frame, isLive };
 }
 
 /** Online, the same table arrives again every second: only what changed is drawn again. */

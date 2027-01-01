@@ -43,7 +43,7 @@
 /* The turn only passes once the chips of the last captain have landed (HANDOFF_MS). */
 .seat.active .plate { transition: background 0.2s var(--handoff), color 0.2s var(--handoff), border-color 0.2s var(--handoff); }
 .seat.active .plate::before { animation: rise 0.2s var(--handoff) backwards; }
-.plate em.raise { animation: announce 0.42s var(--spring); }
+.plate em:is(.raise, .won) { animation: announce 0.42s var(--spring); }
 .plate em, .stake, .shout { animation: pop 0.32s var(--spring); }
 
 /* Showdown: hands turn over one captain after the other, then totals. --proof: the reason is underlined. --pay: the pot leaves. */
@@ -59,6 +59,8 @@
 .landed::after { content: ""; position: absolute; left: 50%; top: 42%; width: 150%; aspect-ratio: 2.4; translate: -50% -50%; border: 3px solid var(--ivory); border-radius: 50%; animation: ring 0.6s ease-out both; }
 .chip { animation: drop 0.24s calc(var(--drop-order) * 14ms) cubic-bezier(0.5, 0, 0.75, 0.6) backwards; }
 .chip-pile.leaving { animation: leave 0.35s var(--pay) ease-in both; }
+/* Shares stay: they tell why two captains were paid. */
+.settled .pot:not(.split) .amount { opacity: 0; transition: opacity 0.3s var(--pay); }
 .pot strong { display: block; animation: bump 0.4s 0.58s; }
 .gauge b { animation: pop 0.35s var(--spring); }
 .gauge.over { animation: shake 0.4s; }
