@@ -791,5 +791,6 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
   - Téléphones de 375 × 667 et moins : les plaques de noms couvrent une partie des cartes. À 320 pixels de large, « Couché » passe encore à la ligne dans la plaque.
   - Téléphone couché : un mot court (« Hit », « Stay ») peut encore passer devant la bouche d'un capitaine.
 - Non testé : vrai téléphone, Safari, Firefox.
-- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie. C'est `af170d7`.
+- Mise en ligne : 1er janvier 2027, à la demande de Sofiaan, le site de test montre `af170d7`. Observé sur le site, dans Chrome : 12 manches en ligne à trois, 673 réponses contrôlées, aucune carte secrète envoyée à un adversaire ; solo à six sur PC et à quatre sur téléphone simulé, sans erreur ; zoom du tapis entre 1 et 1,018 sur un appareil ralenti six fois.
 - Prochaine action concrète : Sofiaan joue sur le site, si possible sur un vrai téléphone.
