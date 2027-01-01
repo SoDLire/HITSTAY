@@ -1,5 +1,6 @@
 import type { Lang, Phase, PublicPlayer, PublicState } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
+import { POWER_COPY } from "@/i18n/powers";
 
 /** Who takes the pot, why, and what the viewer was missing. Only reads what the viewer already sees. */
 export function explain(lang: Lang, view: PublicState): { title: string; reason: string; mine: string | null } {
@@ -18,7 +19,7 @@ export function explain(lang: Lang, view: PublicState): { title: string; reason:
   // Alone on the main pot, a captain wins every pot up to the chips they had: the others share what lies above.
   const others = view.winners.filter((id) => !mainWinners.includes(id));
   const shares = mainWinners.length === 1 && others.length ? ` ${c.why.capped(namesOf(mainWinners), view.lastPayouts[mainWinners[0]], namesOf(others))}` : "";
-  return { title, reason: reasonOf(lang, view.limit, winners, hands) + shares, mine: missing(lang, view) };
+  return { title, reason: (bonusOf(lang, view, winners, hands) ?? reasonOf(lang, view.limit, winners, hands)) + shares, mine: missing(lang, view) };
 }
 
 /** The game is over and this captain still has chips. */
@@ -32,6 +33,16 @@ export function tiedHands(view: PublicState): PublicPlayer[] {
   if (sum == null || sum > view.limit) return [];
   const level = view.players.filter((p) => !p.folded && !p.eliminated && p.sum === sum);
   return level.length > winners.length ? level : [];
+}
+
+/** One more card in the count broke the tie for the main pot. */
+function bonusOf(lang: Lang, { limit, bonusId }: PublicState, winners: PublicPlayer[], hands: PublicPlayer[]): string | null {
+  const veteran = winners.find((p) => p.id === bonusId);
+  if (!veteran) return null;
+  const c = POWER_COPY[lang];
+  const sum = veteran.sum ?? 0;
+  const tied = hands.filter((p) => p.sum === sum && p.id !== veteran.id).map((p) => p.name).join(", ");
+  return winners.length > 1 ? c.tieShared(sum, limit, veteran.name) : c.tieAlone(sum, limit, tied);
 }
 
 function reasonOf(lang: Lang, limit: number, winners: PublicPlayer[], hands: PublicPlayer[]): string {
@@ -78,7 +89,7 @@ const isClosed = (view: PublicState) => view.players.filter((p) => !p.eliminated
 export function betLock(lang: Lang, view: PublicState): string | null {
   const { locked } = COPY[lang];
   if (view.phase === "hitstay") return isClosed(view) ? locked.drawing : null;
-  const isBetting = view.phase === "bet1" || view.phase === "bet2";
+  const isBetting = view.phase === "bet1" || (view.phase === "bet2" && !view.isLastCall);
   const me = view.players.find((p) => p.id === view.you);
   if (!isBetting || !me || view.toAct !== me.id || view.raise || dueOf(view, me) === me.chips) return null;
   return locked.betting;

@@ -43,11 +43,15 @@ export function Lights() {
   );
 }
 
+/** The whole silhouette, as a mask: hair cut by a hat is left out, since the hat covers it. */
+const outlineOf = (layers: AvatarLayer[]): string => layers.filter(({ slot, mask }) => ["body", "face", "beard", "headwear"].includes(slot) || (slot === "hair" && !mask)).map(({ file }) => `url(${file})`).join(", ");
+export const silhouetteOf = (look: AvatarConfig): string => outlineOf(avatarLayers(look));
+
 /** The same component draws the editor, the lobby and the table. */
 export function PirateAvatar({ look, label, className = "", isLit = false }: { look: AvatarConfig; label: string; className?: string; /** Takes the light of the place it stands in. */ isLit?: boolean }) {
   const layers = useLayers(look);
-  // The light only falls on the drawing: hair cut by a hat is left out, since the hat covers it.
-  const outline = layers.filter(({ slot, mask }) => ["body", "face", "beard", "headwear"].includes(slot) || (slot === "hair" && !mask)).map(({ file }) => `url(${file})`).join(", ");
+  // The light only falls on the drawing.
+  const outline = outlineOf(layers);
   // An edge is the silhouette minus itself, moved away from the light.
   const edge = `linear-gradient(#000 0 0), ${outline}`;
   const drawing = layers.map((layer) => <Layer key={layer.slot} {...layer} />);

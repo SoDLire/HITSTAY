@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, createGame, publicView } from "@/hitstay/game";
 import type { GameState, PublicState } from "@/hitstay/types";
-import { gestureOf, isFresh, moveAfter, payTimeOf, proofTimeOf, raiserOf } from "./motion";
+import { ALL_IN, CHIPS_LAND_MS, flightsOf, freshAllIn, gestureOf, holdOf, isFresh, landingOf, moveAfter, payTimeOf, proofTimeOf, raiserOf } from "./motion";
 
 const seats = ["p0", "p1", "p2"].map((id) => ({ id, name: id }));
 const betting = (): GameState => seats.reduce((state, { id }) => applyAction(state, id, { type: "reveal", index: 0 }), createGame(seats, "motion"));
@@ -110,6 +110,37 @@ describe("the captain who comes forward", () => {
     const before = seen(betting());
     expect(gestureOf(before, { ...before, turn: before.turn + 1, phase: "showdown" })).toBeNull();
     expect(gestureOf(before, { ...before, turn: before.turn + 1, round: before.round + 1 })).toBeNull();
+  });
+});
+
+describe("an all-in", () => {
+  const all = (state: GameState) => publicView(state, state.toAct).raise!.max;
+  const told = (view: PublicState, since: number) => view.players.filter((p) => freshAllIn(p, since) !== null).map(({ id }) => id);
+
+  it("is told for everyone who went all-in, even when several reach an online screen at once", () => {
+    const before = betting();
+    const first = applyAction(before, before.toAct!, { type: "raise", by: all(before) });
+    const second = applyAction(first, first.toAct!, { type: "call" });
+    expect(told(seen(second), before.turn).sort()).toEqual([before.toAct, first.toAct].sort());
+    expect(flightsOf(seen(before), seen(second)).map(({ isAllIn }) => isAllIn)).toEqual([true, true]);
+  });
+  it("is never told again to whoever comes back, nor by what the others do next", () => {
+    const before = betting();
+    const first = applyAction(before, before.toAct!, { type: "raise", by: all(before) });
+    expect(told(seen(first), first.turn)).toEqual([]);
+    const second = applyAction(first, first.toAct!, { type: "fold" });
+    expect(flightsOf(seen(first), seen(second))).toEqual([]);
+    expect(landingOf(seen(first))).toBe(ALL_IN.land);
+    expect(landingOf(seen(second))).toBe(CHIPS_LAND_MS);
+  });
+  it("is told before hands turn over when it closes the bets", () => {
+    const before = betting();
+    const raised = applyAction(before, before.toAct!, { type: "raise", by: 1 });
+    const view = seen(raised);
+    const closing: PublicState = { ...view, phase: "showdown", uncontested: false, players: view.players.map((p, i) => (i === 0 ? { ...p, allIn: true, allInAt: view.turn } : p)) };
+    expect(holdOf(closing)).toBe(ALL_IN.length);
+    expect(proofTimeOf(closing) - proofTimeOf({ ...closing, turn: closing.turn + 1 })).toBe(ALL_IN.length);
+    expect(holdOf({ ...closing, uncontested: true })).toBe(0);
   });
 });
 

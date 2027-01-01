@@ -49,11 +49,11 @@
 .plate em:is(.raise, .won) { animation: announce 0.42s var(--spring); }
 .plate em, .stake, .shout { animation: pop 0.32s var(--spring); }
 
-/* Showdown: hands turn over one captain after the other, then totals. --proof: the reason is underlined. --pay: the pot leaves. */
-.settled .seat:not(.dim) .mini .hit-card { animation: unveil 0.5s calc(var(--order) * 150ms) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
-.settled .mini .flip { transition-delay: calc(var(--order) * 150ms); }
-.total { animation: pop 0.35s calc(var(--order) * 150ms + 350ms) backwards; }
-.settled .seat:not(.winner, .dim) > .avatar { filter: brightness(0.76) saturate(0.75); transition: filter 0.8s var(--pay), scale 0.3s var(--settle); }
+/* Showdown: hands turn over one captain after the other, then totals. --hold: first, the all-in that closed the bets is told. --proof: the reason is underlined. --pay: the pot leaves. */
+.settled .seat:not(.dim) .mini .hit-card { animation: unveil 0.5s calc(var(--hold) + var(--order) * 150ms) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
+.settled .mini .flip { transition-delay: calc(var(--hold) + var(--order) * 150ms); }
+.total { animation: pop 0.35s calc(var(--hold) + var(--order) * 150ms + 350ms) backwards; }
+.settled:not(.waiting) .seat:not(.winner, .dim) > .avatar { filter: brightness(0.76) saturate(0.75); transition: filter 0.8s var(--pay), scale 0.3s var(--settle); }
 .settled .winner .plate { animation: crown 0.5s var(--proof) backwards; }
 .seat.winner .total::after, .hit-card.extra::after { transform-origin: 0 50%; animation: underline 0.3s var(--proof) ease-out backwards; }
 .verdict { animation: rise 0.45s var(--proof) backwards; }
@@ -63,7 +63,7 @@
 .chip { animation: drop 0.24s calc(var(--drop-order) * 14ms) cubic-bezier(0.5, 0, 0.75, 0.6) backwards; }
 .chip-pile.leaving { animation: leave 0.35s var(--pay) ease-in both; }
 /* Shares stay: they tell why two captains were paid. */
-.settled .pot:not(.split) .amount { opacity: 0; transition: opacity 0.3s var(--pay); }
+.settled:not(.waiting) .pot:not(.split) .amount { opacity: 0; transition: opacity 0.3s var(--pay); }
 .pot strong { display: block; animation: bump 0.4s 0.58s; }
 .gauge b { animation: pop 0.35s var(--spring); }
 .gauge.over { animation: shake 0.4s; }

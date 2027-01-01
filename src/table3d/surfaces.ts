@@ -1,5 +1,5 @@
 import { TABLES } from "./layout";
-import { ART, dice, INK, once, picture, sheet, stroke } from "./textures";
+import { ART, cut, dice, INK, once, picture, sheet, stroke } from "./textures";
 
 type Ink2d = CanvasRenderingContext2D;
 type Grain = { count: number; fill: string; thick: number; long: number };
@@ -173,6 +173,25 @@ export const haloTexture = () => once("halo", async () => {
   for (const [at, alpha] of [[0, 0.62], [0.22, 0.4], [0.5, 0.13], [0.78, 0.03], [1, 0]]) glow.addColorStop(at, `rgba(255, 142, 48, ${alpha})`);
   g.fillStyle = glow;
   g.fillRect(0, 0, 512, 512);
+  return canvas;
+});
+
+/** Ink thrown in one stroke, vermilion, still lit by gold where it left the brush. The mask is the one of the page (allin.css). */
+export const splashTexture = () => once("splash", async () => {
+  const [canvas, g] = sheet(640, 425);
+  const ink = g.createRadialGradient(320, 212, 20, 320, 212, 330);
+  for (const [at, colour] of [[0, "#ffc766"], [0.3, "#e0492c"], [0.62, "#b3221c"], [1, "#7f1313"]] as const) ink.addColorStop(at, colour);
+  g.fillStyle = ink;
+  g.fillRect(0, 0, 640, 425);
+  cut(g, await picture(`${ART}/ink-splash.webp`));
+  return canvas;
+});
+
+/** One layer of the signature of a power (ui/signatures.ts). A sprite cannot be turned over: its picture is. */
+export const powerTexture = (art: string, isFlipped: boolean) => once(`power ${art} ${isFlipped}`, async () => {
+  const [canvas, g] = sheet(512, 512);
+  if (isFlipped) { g.translate(512, 0); g.scale(-1, 1); }
+  g.drawImage(await picture(`/assets/powers/${art}.webp`), 0, 0, 512, 512);
   return canvas;
 });
 

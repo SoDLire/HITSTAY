@@ -1,7 +1,8 @@
 import { useThree } from "@react-three/fiber";
 import { use, useLayoutEffect, useMemo, useRef } from "react";
-import { DoubleSide, MathUtils, MeshBasicMaterial, Vector2, type Camera, type Group, type Mesh, type Texture, type Vector3 } from "three";
+import { Color, DoubleSide, MathUtils, MeshBasicMaterial, Vector2, type Camera, type Group, type Mesh, type Texture, type Vector3 } from "three";
 import type { AvatarConfig } from "@/avatar/config";
+import { auraAt, rimAt, SIGNATURE_MS } from "@/ui/signatures";
 import { BUST, FORWARD, type Point } from "./layout";
 import { STAGE } from "./stage";
 import { captainTexture } from "./textures";
@@ -10,6 +11,8 @@ import { useMotion } from "./useMotion";
 
 type Props = {
   look: AvatarConfig; isTurnedOver: boolean; order: number; position: Point; scale: number;
+  /** The power they are using, when it was used if that has to be told, whether it is still acting, and whether only they know. */
+  spell?: { colour: string; turn: number | null; isLasting: boolean; isSecret: boolean } | null;
   /** It is their move, or their pot. */
   isForward: boolean;
   /** How lit the drawing is, from 0 to 1. */
@@ -22,12 +25,12 @@ const LANTERN_REACH = 3;
 /** A drawing keeps its own two tones: it only takes the moon and a lantern along its contour, the lightning, and the dark of the table below. */
 function drawnMaterial(map: Texture) {
   const material = new MeshBasicMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: DoubleSide });
-  const own = { uTone: { value: 1 }, uGrey: { value: 0 }, uSide: { value: new Vector2(1, 0) } };
+  const own = { uTone: { value: 1 }, uGrey: { value: 0 }, uSide: { value: new Vector2(1, 0) }, uRim: { value: new Color(0, 0, 0) } };
   material.userData = own;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own, { uFlash: STAGE.uFlash });
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uTone, uGrey, uFlash;\nuniform vec2 uSide;")
+      .replace("#include <common>", "#include <common>\nuniform float uTone, uGrey, uFlash;\nuniform vec2 uSide;\nuniform vec3 uRim;")
       .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
         /** From 0, inside the drawing, to 1 when nothing is drawn that far away: read in a small copy of it, where a lock of hair does not count. */
         float bare(vec2 away) { return 1.0 - smoothstep(0.25, 0.7, texture2D(map, vMapUv + away, 2.0).a); }`)
@@ -41,6 +44,9 @@ function drawnMaterial(map: Texture) {
         float lamp = uSide.y * uTone * (1.0 - uGrey);
         float flank = bare(vec2(uSide.x * 0.026, 0.006)) * (1.0 - bare(vec2(uSide.x * 0.008, 0.0)));
         outgoingLight += ((drawn * 0.6 + 0.05) * flank + drawn * 0.35 * bare(vec2(uSide.x * 0.06, 0.02))) * vec3(1.0, 0.52, 0.16) * lamp;
+        // A power: its light follows the whole silhouette, over the black of the contour.
+        float around = max(max(bare(vec2(0.012, 0.0)), bare(vec2(-0.012, 0.0))), max(bare(vec2(0.009, 0.009)), max(bare(vec2(-0.009, 0.009)), bare(vec2(0.0, 0.012)))));
+        outgoingLight = mix(outgoingLight, uRim * 1.25, around * min(1.0, max(uRim.r, max(uRim.g, uRim.b))) * (1.0 - step(vMapUv.y, 0.02)));
         #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => "drawn captain";
@@ -54,7 +60,7 @@ export function towards({ position: eye }: Camera, { x, z }: Vector3): { turn: n
 }
 
 /** A flat drawing that always turns to the camera. */
-export function DrawnCaptain({ look, isTurnedOver, order, position, scale, isForward, tone, isOut = false }: Props) {
+export function DrawnCaptain({ look, isTurnedOver, order, position, scale, spell = null, isForward, tone, isOut = false }: Props) {
   const portrait = use(captainTexture(look));
   const gl = useThree((state) => state.gl);
   // Sent to the graphics card at once: at the first image, the table would freeze.
@@ -62,7 +68,20 @@ export function DrawnCaptain({ look, isTurnedOver, order, position, scale, isFor
   const material = useMemo(() => drawnMaterial(portrait), [portrait]);
   const root = useRef<Group>(null);
   const bust = useRef<Mesh>(null);
-  const shown = useRef({ tone, grey: isOut ? 1 : 0, forward: 0 });
+  const spellTime = useRef(SIGNATURE_MS);
+  const spellTurn = spell?.turn ?? null;
+  // The light of a power that stops acting goes out in its own colour.
+  const colour = useRef(new Color());
+  useLayoutEffect(() => { if (spell) colour.current.set(spell.colour); }, [spell]);
+  // Used just now: a captain drawn again later does not start over.
+  useLayoutEffect(() => { if (spellTurn !== null) spellTime.current = 0; }, [spellTurn]);
+  const shown = useRef({ tone, grey: isOut ? 1 : 0, forward: 0, aura: 0 });
+  const wasSecret = useRef(false);
+  useLayoutEffect(() => {
+    // A secret does not fade: the device may already be in other hands.
+    if (!spell && wasSecret.current) { shown.current.aura = 0; spellTime.current = SIGNATURE_MS; }
+    wasSecret.current = spell?.isSecret ?? false;
+  }, [spell]);
   useMotion((time, delta, camera) => {
     if (!root.current || !bust.current) return;
     const own = shown.current;
@@ -80,6 +99,9 @@ export function DrawnCaptain({ look, isTurnedOver, order, position, scale, isFor
     bust.current.scale.setScalar(MathUtils.lerp(1, FORWARD.scale, own.forward));
     material.userData.uTone.value = own.tone;
     material.userData.uGrey.value = own.grey;
+    if (spellTime.current < SIGNATURE_MS) spellTime.current += delta * 1000;
+    own.aura = MathUtils.damp(own.aura, spell?.isLasting ? 1 : 0, 4, delta);
+    material.userData.uRim.value.copy(colour.current).multiplyScalar(Math.max(rimAt(spellTime.current), own.aura * auraAt(time)));
   });
   return (
     <group position={position} scale={scale}>

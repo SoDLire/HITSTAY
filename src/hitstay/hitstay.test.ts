@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { assertAiBlind, buildAiView } from "./ai";
 import { CARD_COUNTS, buildDeck, countValues } from "./deck";
-import { applyAction, createGame, handSum, publicView, startRound } from "./game";
+import { applyAction, createGame, publicView, startRound } from "./game";
+import { handSum } from "./hands";
 import { resolveShowdown, splitPot } from "./showdown";
 import type { GameState } from "./types";
 

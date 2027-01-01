@@ -2,19 +2,22 @@ import { useThree } from "@react-three/fiber";
 import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdditiveBlending, MathUtils, Vector3, type Group, type Sprite, type SpriteMaterial } from "three";
 import { CARD_COUNTS } from "@/hitstay/deck";
-import { BET, PAYMENT, useLanded, type Flight } from "@/ui/motion";
+import { ALL_IN, BET, PAYMENT, useLanded } from "@/ui/motion";
+import { SIGNATURES } from "@/ui/signatures";
+import { AllInInk } from "./AllInInk";
 import { DrawnCaptain } from "./Captains";
 import { Halo, ORDER } from "./Halo";
 import { behind, EYES, isTurnedOver, layHand, seatsOf, shapeOf, type Laid, type Point } from "./layout";
-import type { Shown, ShownCard } from "./link";
+import type { Shown, ShownCard, ShownFlight } from "./link";
 import { Burst, Card, ChipPile, Deck, Die, TableTop, ThrownChip } from "./Props";
+import { Signature, SignaturesReady } from "./Signature";
 import { STAGE } from "./stage";
-import { clothTexture } from "./surfaces";
+import { clothTexture, splashTexture } from "./surfaces";
 import { burstTexture, captainTexture, cardTexture, chipTexture } from "./textures";
 import { useMotion } from "./useMotion";
 
 /** Asked for at once: a picture first drawn when a card turns or a chip lands would blank the whole scene. */
-const SOON = [null, ...Object.keys(CARD_COUNTS).map(Number)].map(cardTexture);
+const SOON = [...[null, ...Object.keys(CARD_COUNTS).map(Number)].map((value) => cardTexture(value)), cardTexture(1, true)];
 const chips = () => (["red", "teal", "brass"] as const).map(chipTexture);
 
 /** From one captain to the next when hands turn over (effects.css has the same). */
@@ -49,7 +52,7 @@ function DealtCard({ card, laid, deck, turn, tilt, delay }: { card: ShownCard; l
   });
   return (
     <group ref={root} visible={card.order === null} position={card.order === null ? laid.at : deck} rotation-y={turn} scale={laid.scale}>
-      <group ref={paper} rotation-x={tilt - Math.PI / 2}><Card value={isDealt ? card.value : null} isLit={card.isExtra} delay={delay} /></group>
+      <group ref={paper} rotation-x={tilt - Math.PI / 2}><Card value={isDealt ? card.value : null} isTurned={isDealt && card.isTurned} isLit={card.isExtra} delay={delay} /></group>
     </group>
   );
 }
@@ -100,10 +103,10 @@ function Hush({ isOn }: { isOn: boolean }) {
   return null;
 }
 
-function Pot({ amount, isAnte, still, isGone }: { amount: number; isAnte: boolean; still: boolean; isGone: boolean }) {
+function Pot({ amount, isAnte, still, landing, isAllIn, isGone }: { amount: number; isAnte: boolean; still: boolean; landing: number; /** The last chips of a captain are among those that land. */ isAllIn: boolean; isGone: boolean }) {
   const initial = isAnte ? 0 : amount;
   const [first] = useState(initial);
-  const landed = useLanded(amount, still, initial);
+  const landed = useLanded(amount, still, initial, landing);
   const root = useRef<Group>(null);
   useMotion((_, delta) => {
     if (!root.current) return;
@@ -114,10 +117,12 @@ function Pot({ amount, isAnte, still, isGone }: { amount: number; isAnte: boolea
   return (
     <>
       <group ref={root}><ChipPile amount={landed} /></group>
-      {landed !== first && !isGone && <Burst key={landed} position={[0.15, 0.05, 0]} size={1.5} />}
+      {landed !== first && !isGone && <Burst key={landed} position={[0.15, 0.05, 0]} size={isAllIn ? 2.6 : 1.5} color={isAllIn ? GOLD : undefined} />}
     </>
   );
 }
+
+const GOLD = "#ffc14d";
 
 /** True `delay` milliseconds after it is known; null: not this time. */
 function useAfter(delay: number | null, still: boolean): boolean {
@@ -136,10 +141,10 @@ const TONE = { won: 1.12, aside: 0.62, lost: 0.5, out: 0.42 };
 
 /** The table as everyone sees it. `isRehearsal`: nothing is played yet, but all of it gets ready together. */
 export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean }) {
-  const { seats: captains, frame, deal, turn, flights, still, isSettled } = view;
+  const { seats: captains, frame, deal, flights, still, isSettled } = view;
   captains.forEach(({ look }) => captainTexture(look));
   // Both cloths: a phone that turns on its side goes from one to the other.
-  [...SOON, burstTexture(), ...chips(), clothTexture("wide"), clothTexture("long")].forEach((picture) => use(picture));
+  [...SOON, burstTexture(), splashTexture(), ...chips(), clothTexture("wide"), clothTexture("long")].forEach((picture) => use(picture));
   // With the effects off, a picture is only drawn when it is asked for: whose turn it is changes no object by itself.
   const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => invalidate());
@@ -154,39 +159,46 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
     return isSomeoneActing && !isActing ? TONE.aside : 1;
   };
 
-  function throwOf({ id, amount, isPayment }: Flight): ReactNode {
+  const handOf = (i: number) => layHand(shape, seats[i], captains[i].cards.map(({ value }) => value === null));
+
+  function throwOf({ id, amount, isPayment, isAllIn, turn }: ShownFlight): ReactNode {
     const i = captains.findIndex((captain) => captain.id === id);
     if (i < 0) return null;
-    const pace = isPayment ? PAYMENT : BET;
+    const pace = isPayment ? PAYMENT : isAllIn ? ALL_IN.chips : BET;
+    // Their last chips leave the reserve, touch the cloth where the bet is written, and go on to the pot.
+    const stake = isAllIn ? handOf(i).front : undefined;
     const seat = seats[i].plate;
     return Array.from({ length: Math.min(pace.most, Math.max(1, Math.ceil(amount / 3))) }, (_, n) => {
       const pot: Point = [shape.pot[0] + Math.sin(n * 5) * 0.16, 0.1, shape.pot[2] + Math.cos(n * 7) * 0.12];
-      return <ThrownChip key={`${turn} ${id} ${isPayment} ${n}`} from={isPayment ? pot : seat} to={isPayment ? seat : pot} scale={shape.small} delay={((isPayment ? view.payTime : 0) + pace.first + n * pace.step) / 1000} duration={pace.duration / 1000} />;
+      return <ThrownChip key={`${turn} ${id} ${isPayment} ${n}`} from={isPayment ? pot : seat} via={stake} to={isPayment ? seat : pot} scale={shape.small} delay={((isPayment ? view.payTime : 0) + pace.first + n * pace.step) / 1000} duration={pace.duration / 1000} />;
     });
   }
 
   return (
     <>
       <Hush isOn={isPaidOut} />
+      <Suspense fallback={null}><SignaturesReady powers={captains.flatMap(({ power }) => power ?? [])} /></Suspense>
       <TableTop a={shape.a} b={shape.b} near={shape.near} />
       {captains.map((captain, i) => {
         const seat = seats[i];
-        const { cards } = layHand(shape, seat, captain.cards.map(({ value }) => value === null));
+        const { cards } = handOf(i);
         const glory = behind(shape, [seat.chair[0], EYES.y * shape.captain.scale, seat.chair[2]]);
-        const drawn = <DrawnCaptain look={captain.look} isTurnedOver={isTurnedOver(i, captains.length)} order={i} position={seat.chair} scale={shape.captain.scale} isForward={captain.isActing || (isPaidOut && captain.isWinner)} isOut={captain.isOut} tone={toneOf(captain)} />;
+        const drawn = <DrawnCaptain look={captain.look} isTurnedOver={isTurnedOver(i, captains.length)} order={i} position={seat.chair} scale={shape.captain.scale} spell={captain.power && (captain.powerAt !== null || captain.isLasting) ? { colour: SIGNATURES[captain.power].colour, turn: captain.powerAt, isLasting: captain.isLasting, isSecret: captain.isSecret } : null} isForward={captain.isActing || (isPaidOut && captain.isWinner)} isOut={captain.isOut} tone={toneOf(captain)} />;
         return (
           <group key={captain.id}>
             {/* Someone may join with a look nobody has seen yet: the table does not wait for it. */}
             {isRehearsal ? drawn : <Suspense fallback={null}>{drawn}</Suspense>}
             <Aura position={[seat.chair[0], 0.9, seat.chair[2] - 1.2]} isOn={captain.isActive} />
+            {(isRehearsal || captain.allInAt !== null) && <AllInInk key={captain.allInAt} at={glory.at} size={glory.size * shape.captain.scale} />}
+            {captain.power && captain.powerAt !== null && <Suspense fallback={null}><Signature key={captain.powerAt} power={captain.power} at={glory.at} size={glory.size * shape.captain.scale} /></Suspense>}
             <Glory at={glory.at} size={glory.size * shape.captain.scale} isOn={isRehearsal || (isPaidOut && captain.isWinner)} />
-            {captain.cards.map((card, n) => <DealtCard key={`${deal} ${card.key}`} card={card} laid={cards[n]} deck={shape.deck} turn={seat.turn} tilt={shape.cards.tilt} delay={isSettled ? i * TURN_S : 0} />)}
+            {captain.cards.map((card, n) => <DealtCard key={`${deal} ${card.key}`} card={card} laid={cards[n]} deck={shape.deck} turn={seat.turn} tilt={shape.cards.tilt} delay={view.isOpen ? view.hold / 1000 + i * TURN_S : 0} />)}
           </group>
         );
       })}
       <Deck count={view.deckCount} position={shape.deck} rotation={[0, 0.18, 0]} scale={shape.small} />
       <group position={shape.die} scale={shape.small}><Die key={deal} value={view.limit} isThrown={view.isAnte && !view.isLate} /></group>
-      <group position={shape.pot} scale={shape.small}><Pot key={deal} amount={view.pot} isAnte={view.isAnte && !view.isLate} still={still} isGone={isPaidOut} /></group>
+      <group position={shape.pot} scale={shape.small}><Pot key={deal} amount={view.pot} isAnte={view.isAnte && !view.isLate} still={still} landing={view.landing} isAllIn={flights.some(({ isAllIn }) => isAllIn)} isGone={isPaidOut} /></group>
       {!still && flights.map(throwOf)}
     </>
   );

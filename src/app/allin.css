@@ -1,0 +1,17 @@
+/* All-in. Told once at the captain's own seat (AllIn.tsx moves it, motion.ts has its times), then kept on their plate as long as it lasts. */
+.plate em.all-in { --said: 1.9; isolation: isolate; padding-inline: 0.7em; letter-spacing: 0.06em; text-transform: uppercase; color: #fff1d2; background: #a8251d; box-shadow: 0 0 0 1px #ffcf7a8c, 0 2px 4px #000a; transform-origin: 50% 100%; animation: none; }
+/* Above the plates around it: the word is larger than its seat for half a second. */
+.spot:has(.all-in), .deep .plate:has(.all-in) { z-index: 14; }
+.all-in i { position: absolute; z-index: -1; opacity: 0; pointer-events: none; }
+.all-in .ink { inset: -0.75em -1.5em -0.3em; background: linear-gradient(100deg, #a01e1b, #c22a22 45%, #8d1716); mask: url(/assets/table/ink-splash.webp) center / 100% 100%; -webkit-mask: url(/assets/table/ink-splash.webp) center / 100% 100%; }
+/* Splinters of gold, cut like diamonds. */
+.all-in .sparks { left: calc(50% - 0.13em); top: calc(50% - 0.13em); width: 0.26em; height: 0.26em; box-shadow: 2.3em -1.5em #ffd67a, 2.7em -2.4em 0 -0.05em #ffbf4d, 1.1em -2.1em 0 -0.03em #ffe6a8, 1.5em -2.9em 0 -0.07em #ffd67a, -2.3em 1.5em #ffd67a, -2.7em 2.3em 0 -0.05em #ffbf4d, -1.2em 2em 0 -0.03em #ffe6a8, -1.5em 2.9em 0 -0.07em #ffd67a, -2.2em -0.2em 0 -0.06em #ffbf4d, 0.2em 2.3em 0 -0.06em #ffbf4d; rotate: 45deg; }
+@media (max-width: 860px), (max-height: 500px) { .plate em.all-in { --said: 1.2; } .all-in .ink { inset: -0.3em -0.8em -0.25em; } }
+
+/* Read out, never seen. */
+.told { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Behind the captain, on the painted table. */
+.flare { position: absolute; z-index: 0; left: 50%; bottom: 8%; width: 190%; aspect-ratio: 640 / 425; translate: -50% 0; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, #ffcf7a, #c22a22 46%, #8d1716); mask: url(/assets/table/ink-splash.webp) center / 100% 100%; -webkit-mask: url(/assets/table/ink-splash.webp) center / 100% 100%; }
+@media (min-width: 861px) and (min-height: 501px) { .flare { left: calc(var(--u) * -14); bottom: calc(var(--u) * -3); width: calc(var(--u) * 28); translate: none; } }
+.deep .flare { display: none; }

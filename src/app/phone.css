@@ -86,7 +86,7 @@
   .scene { --title: calc(var(--u) * 5); }
   /* --dock: the tallest decision and your hand. The table keeps its place whatever is asked: anything taller grows over the cloth. */
   .table { --dock: max(calc(var(--u) * 41.5), 300px); height: 100%; grid-template-rows: minmax(0, 1fr) var(--dock); }
-  .dock { position: static; z-index: 20; grid-template-columns: minmax(0, 1fr); align-content: end; gap: calc(var(--u) * 1.4); max-width: calc(var(--u) * 56); padding: 0 calc(var(--u) * 1.2) max(var(--u) * 0.8, env(safe-area-inset-bottom)); }
+  .dock { position: static; z-index: 20; grid-template-columns: minmax(0, 1fr); align-content: end; grid-auto-rows: max-content; gap: calc(var(--u) * 1.4); max-width: calc(var(--u) * 56); padding: 0 calc(var(--u) * 1.2) max(var(--u) * 0.8, env(safe-area-inset-bottom)); }
   .dock::before { inset: auto 0 0; height: calc(var(--dock) * 0.7); background: linear-gradient(#05080d00, #05080db3); }
   .status { display: contents; }
   .steps { position: absolute; top: calc(var(--u) * 1.1); left: 50%; translate: -50% 0; }

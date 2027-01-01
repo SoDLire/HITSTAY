@@ -4,7 +4,7 @@ import type { PublicState } from "@/hitstay/types";
  * What the sea behind the windows feels. The table writes it, the sea reads it at each frame:
  * plain shared values, because sixty updates a second have no business in React.
  */
-export const mood = { swell: 0, struckAt: Number.NEGATIVE_INFINITY, raisedAt: Number.NEGATIVE_INFINITY };
+export const mood = { swell: 0, raisedAt: Number.NEGATIVE_INFINITY, /** From 0 to 1: how much the frame tightens around an all-in. */ tension: 0 };
 
 /** Lightning: a hard flash, a short dark, then a slower echo. */
 export function flashAt(elapsed: number, fade: number): number {
@@ -13,14 +13,16 @@ export function flashAt(elapsed: number, fade: number): number {
   return elapsed < 90 ? 1 : echo;
 }
 
-const STRIKE_FADE_MS = 240;
 /** A raise is answered by lightning that lasts as long as its chips fly. */
 const RAISE_FADE_MS = 1_600;
-/** Far away, lightning is weaker than the one of an all-in, which lights the whole table. */
+/** Lightning is far away: it never lights the whole table. */
 export const FAR_LIGHT = 0.75;
 
-/** What the last bets still draw in the sky, from 0 to 1. */
-export const answerAt = (now: number): number => Math.max(flashAt(now - mood.struckAt, STRIKE_FADE_MS), FAR_LIGHT * flashAt(now - mood.raisedAt, RAISE_FADE_MS));
+/** What the last raise still draws in the sky, from 0 to 1. */
+export const answerAt = (now: number): number => FAR_LIGHT * flashAt(now - mood.raisedAt, RAISE_FADE_MS);
+
+/** How much larger the table is seen when the frame is at its tightest. The scene and the words written over it read the same value: they never part. */
+export const TIGHTER = 0.018;
 
 const CALM_SEA = 0.12;
 

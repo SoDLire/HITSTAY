@@ -1,0 +1,137 @@
+/* Powers. The gauge is a clasp on the lower edge of the name plate (PowerMark.tsx); what happens when one is used is told in signatures.ts. */
+.power { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50% -50%; display: flex; align-items: center; gap: 3px; padding: 0 4px; white-space: nowrap; color: #8f9aa8; }
+.power i { width: 6px; height: 6px; rotate: 45deg; background: #17222f; box-shadow: 0 0 0 1px #b78f57; transition: background 0.3s calc(var(--nth) * 60ms); }
+.power i.full { background: #ffc861; }
+.emblem { flex: none; width: 17px; height: 17px; padding: 2.5px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; background: #0b1420; border: 1px solid #b78f57; border-radius: 50%; transition: color 0.3s 0.36s, border-color 0.3s 0.36s; }
+.power.ready .emblem { color: #0b1420; background: var(--power); border-color: #fff3d6; }
+.power.used { gap: 0; color: #a8b0ba; }
+.power.used .emblem { color: #76808c; border-color: #5b6470; }
+.power small { margin-left: -5px; padding: 0 6px 0 8px; font: 700 10px / 1.35 var(--font-capitals), serif; letter-spacing: 0.04em; color: #c4ccd5; background: #0b1420; border: 1px solid #5b6470; border-left: 0; z-index: -1; }
+/* Full: the six notches light up once, one after the other, and that is all. */
+/* ...when the last one fills (PowerMark.tsx). */
+.power.filled i { animation: kindle 0.7s calc(var(--nth) * 60ms) backwards; }
+@keyframes kindle { 0% { background: #17222f; } 40% { background: #fff; box-shadow: 0 0 0 1px #fff3d6, 0 0 8px 3px #ffc861; } }
+
+/* Said in ink beside the captain, like a move: in the colour of the power. */
+/* Two of them told at the same showdown, on the same side: one under the other. */
+.seat.mirrored:has(> .power-said) ~ .seat.mirrored > .power-said, .seat:not(.mirrored):has(> .power-said) ~ .seat:not(.mirrored) > .power-said { --down: calc(var(--s) * 0.42); margin-block: var(--down) calc(var(--down) * -1); }
+.shout.power-said b { color: var(--power); font-size: 1em; letter-spacing: 0; white-space: nowrap; }
+
+/* The painted table: what is drawn behind the captain, and the light that crosses their eyes, on the same square as the drawing. */
+.signature { position: absolute; z-index: 0; width: var(--b); top: var(--top); aspect-ratio: 1; container-type: inline-size; pointer-events: none; transform-origin: 50% 100%; }
+.signature.light { z-index: 4; mix-blend-mode: screen; }
+.signature span { position: absolute; left: 50%; top: 22%; }
+.signature i { position: absolute; left: -50cqw; top: -50cqw; width: 100cqw; height: 100cqw; opacity: 0; background: center / 100% 100% no-repeat; }
+.signature i.tinted { mask: var(--art) center / 100% 100%; -webkit-mask: var(--art) center / 100% 100%; }
+/* Larger from the chest up: two or three pixels of light all around the head and the shoulders. */
+.signature b { position: absolute; inset: 0; opacity: 0; transform-origin: 50% 60%; scale: 1.022; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
+.signature b.glow { scale: 1.05; filter: opacity(0.4); }
+.seat.mirrored > .signature b { rotate: y 180deg; }
+.seat.acting > .signature { scale: var(--stand); }
+.deep .signature { display: none; }
+@media (max-width: 860px), (max-height: 500px) {
+  .signature { margin-left: 50%; translate: -50% 0; }
+  .power { gap: 2px; padding: 0 2px; }
+  .power i { width: 4px; height: 4px; }
+  .emblem { width: 13px; height: 13px; padding: 1.5px; }
+  /* Room under the chips: the clasp never touches the amount. */
+  .plate:has(.power) { padding-bottom: 6px; }
+  .power small { font-size: 9px; padding: 0 4px 0 7px; }
+}
+/* Held upright, it is said on the bare cloth between the cards and the die: your own decision, further down, must not hide it. */
+@media (max-width: 860px) and (min-height: 501px), (max-width: 860px) and (orientation: portrait) {
+  .shout.power-said, .table:has(.callout.turn) .shout.power-said { --s: calc(var(--u) * 16); display: grid; z-index: 14; aspect-ratio: 640 / 270; padding: 0; font-size: calc(var(--u) * 1.75); }
+  .shout.power-said::before { inset: -5% -12%; }
+  .seat:has(> .power-said) ~ .seat > .power-said { --down: calc(var(--s) * 0.42); margin-block: var(--down) calc(var(--down) * -1); }
+  .deep .shout.power-said { top: 66.5%; left: 50%; translate: -50% -50%; }
+  /* Hands are open and take that room: it is said below the pot. */
+  .deep.settled .shout.power-said { display: grid; top: calc(100% + var(--u) * 5); }
+  /* From the seat it belongs to, back to the middle of the painted cloth, just above the die. */
+  .table:not(.deep) .shout.power-said { translate: -50% 0; left: calc(var(--w) / 2 - var(--side) * var(--round) / 2); bottom: calc(var(--arc) * var(--drop) + 4.4cqh - var(--rim) + 72px); }
+}
+@media (min-width: 861px) and (min-height: 501px) { .signature { left: calc(var(--w) / -2); top: auto; bottom: calc(var(--u) * -4.6); } }
+.calm .power i, .calm .emblem { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .power i, .emblem { animation: none; transition: none; } }
+
+/* Near the commands: what the player's own power would do right now, and keeping it. Once answered, the line keeps its place. */
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; user-select: none; }
+.offer .emblem { width: 34px; height: 34px; padding: 6px; color: #0b1420; background: var(--power); border-color: #fff3d6; }
+.offer button { min-height: 54px; box-shadow: none; border-width: 1.5px; }
+.offer .use, .offer.said { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 12px 5px 8px; text-align: left; line-height: 1.2; color: var(--ivory); }
+.offer .use { background: linear-gradient(90deg, color-mix(in srgb, var(--power) 34%, #0b1420), #0b1420 88%); border-color: var(--power); }
+.offer .use:hover { background: color-mix(in srgb, var(--power) 40%, #0b1420); }
+.offer b { display: block; color: var(--power); font-size: 17px; }
+.offer small { display: block; font: 500 14px / 1.2 var(--font-ui), sans-serif; letter-spacing: 0; text-transform: none; text-wrap: balance; color: var(--ivory); }
+.offer > button:last-child { padding-inline: 14px; background: #0b1420cc; color: var(--ivory); border-color: #d9ba8459; font-size: 15px; }
+.offer.said { min-height: 54px; border-left: 3px solid var(--power); background: #0b1420b3; }
+.answer .primary { flex: 2; }
+.actions .answer button { min-height: 60px; font-size: calc(var(--u) * 1.7); }
+/* With a bet to make as well, the offer takes the place of the advice: the commands grow no taller, and the pot stays in sight. */
+.actions:has(.offer):has(.bet) .callout { position: absolute; clip-path: inset(50%); }
+/* Low and wide, that is still a little too tall: one line once used, and the amount steps up beside its chips. */
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px) {
+  .offer .use, .offer.said { padding-block: 3px; }
+  .offer button, .offer.said { min-height: 36px; }
+  .offer .use { min-height: 48px; }
+  .offer b { font-size: 15px; line-height: 1.1; }
+  .offer small { font-size: 13px; line-height: 1.1; }
+  .offer.said .emblem { width: 26px; height: 26px; padding: 4px; }
+  .offer.said b, .offer.said small { display: inline; margin-right: 8px; }
+  .pot .amount { transition: transform 0.25s; }
+  .table:has(.offer):has(.bet) .pot .amount { transform: translateY(-34px); }
+}
+
+/* Before the game: with powers or without, and which one. */
+.power-mode { grid-auto-columns: 1fr; }
+.power-mode b { font-size: 17px; line-height: 36px; }
+.power-picker { display: grid; gap: 8px; }
+.power-picker > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.power-picker button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 0 8px; min-height: 46px; padding: 4px 8px; text-align: left; color: #c4cdd4; background: var(--night); border: 1px solid #d9ba8440; }
+.power-picker .emblem { grid-row: span 2; width: 28px; height: 28px; padding: 5px; }
+.power-picker b { font: 600 15px / 1.15 var(--book); }
+.power-picker button:not(:has(small)) b { grid-row: span 2; }
+.power-picker small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px / 1.2 var(--font-ui), sans-serif; color: #a9b4bd; }
+.power-picker button:not(:disabled):hover { border-color: #f0cf96; }
+.power-picker button:disabled { opacity: 0.5; cursor: default; }
+.power-picker [aria-pressed="true"] { color: #fff7e2; border-color: #f0cf96; background: #7c2a22; }
+.power-picker [aria-pressed="true"] .emblem { color: #0b1420; background: #f6dfae; border-color: #fff3d6; }
+.panel .about { min-height: 2.8em; font: 400 14px / 1.4 var(--font-ui), sans-serif; color: #d6dce0; }
+.about em { font-style: normal; color: var(--gold); }
+.mates > div { display: grid; align-content: start; min-width: 0; }
+.mates .pick-power, .has-power { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 3px 4px; border-top: 0; }
+.mates .pick-power span, .lobby .has-power { font: 600 13px / 1.15 var(--book); color: #c4cdd4; text-decoration: none; }
+.mates .pick-power[aria-pressed="true"] { background: #7c2a22; border-color: #f0cf96; }
+.mates .pick-power[aria-pressed="true"] span { color: #fff7e2; }
+
+.drawer h3 { margin: 18px 0 6px; }
+.rules.powers li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; list-style: none; margin-left: -1em; }
+.rules.powers .emblem { width: 26px; height: 26px; padding: 4px; color: #f6dfae; }
+
+/* Still acting: the contour of the captain keeps a quiet light, and the emblem its colour. */
+.signature.lasting b { opacity: 0.42; animation: linger 2.8s ease-in-out infinite; }
+@keyframes linger { 50% { opacity: 0.58; } }
+.power.lasting .emblem { color: #0b1420; background: var(--power); border-color: #fff3d6; }
+.power.lasting small { color: #fff3d6; border-color: var(--power); }
+.calm .signature.lasting b { animation: none; }
+@media (prefers-reduced-motion: reduce) { .signature.lasting b { animation: none; } }
+@media (max-width: 860px), (max-height: 500px) {
+  .offer { gap: 6px; }
+  .offer button, .offer.said { min-height: 46px; }
+  .offer .emblem { width: 28px; height: 28px; padding: 5px; }
+  .offer .use, .offer.said { gap: 8px; padding: 3px 8px 3px 6px; }
+  .offer b { font-size: 15px; }
+  .offer small { font-size: 13px; line-height: 1.15; }
+  .actions .answer button { min-height: 52px; font-size: max(16px, var(--u) * 1.7); }
+}
+@media (max-width: 420px) {
+  .power-picker button { gap: 0 5px; padding: 4px 5px; }
+  .power-picker .emblem { width: 22px; height: 22px; padding: 3px; }
+  .power-picker b { font-size: 13px; }
+}
+/* On its side, a phone has no cloth to spare: it is said in one line above the heads, between the name of the game and the round. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .shout.power-said { --s: 250px; display: grid; grid-auto-flow: column; gap: 8px; z-index: 14; aspect-ratio: auto; height: 32px; padding: 0; font-size: 15px; rotate: none; white-space: nowrap; }
+  .seat:has(> .power-said) ~ .seat > .power-said { margin-block: 26px -26px; }
+  .deep .shout.power-said { left: 58%; top: 18px; translate: -50% -50%; }
+  .table:not(.deep) .shout.power-said { left: calc(var(--w) / 2 - var(--side) * var(--round) / 2); bottom: calc(var(--arc) * var(--drop) + 104.4cqh - var(--rim) - 34px); translate: -50% 0; }
+}

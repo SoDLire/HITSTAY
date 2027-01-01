@@ -54,7 +54,7 @@ function Eye() {
 }
 
 /** Asked for at once: a picture first drawn when a card turns or a chip lands would blank the whole scene. */
-const SOON = [...[...new Set([...HAND, ...SEATS.flatMap(({ cards }) => cards)])].map(cardTexture), burstTexture()];
+const SOON = [...[...new Set([...HAND, ...SEATS.flatMap(({ cards }) => cards)])].map((value) => cardTexture(value)), burstTexture()];
 const POT: Point = [1, 0, 0];
 
 function Plate({ name, chips, isActive, ...place }: Place & { name: string; chips: number; isActive: boolean }) {

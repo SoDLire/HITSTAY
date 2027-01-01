@@ -65,15 +65,17 @@ function cardGeometry(): ShapeGeometry {
 }
 const CARD_SHAPE = cardGeometry();
 
-type CardProps = Place & { value: number | null; /** What makes it stand out: it settled a tie, or the table sees it. */ isLit?: boolean; /** Read before anything else, whatever the light. */ isHeld?: boolean; /** Seconds before it turns over, once its value is known. */ delay?: number };
+type CardProps = Place & { value: number | null; isTurned?: boolean; /** What makes it stand out: it settled a tie, or the table sees it. */ isLit?: boolean; /** Read before anything else, whatever the light. */ isHeld?: boolean; /** Seconds before it turns over, once its value is known. */ delay?: number };
 
 /** Its front looks along +z. A hidden card is given no value at all. */
-export function Card({ value, isLit = false, isHeld = false, delay = 0, ...place }: CardProps) {
+export function Card({ value, isTurned = false, isLit = false, isHeld = false, delay = 0, ...place }: CardProps) {
   const back = use(cardTexture(null));
-  const front = use(cardTexture(value));
+  const front = use(cardTexture(value, isTurned));
   const flip = useRef<Group>(null);
   const goal = value === null ? Math.PI : 0;
   const turned = useRef({ goal, wait: 0, angle: goal });
+  // Given once: a prop that followed the goal would show the front at once, before its turn to be shown.
+  const [start] = useState(goal);
   useMotion((_, delta) => {
     const state = turned.current;
     if (state.goal !== goal) { state.goal = goal; state.wait = delay; }
@@ -84,7 +86,7 @@ export function Card({ value, isLit = false, isHeld = false, delay = 0, ...place
   });
   return (
     <group {...place}>
-      <group ref={flip} rotation-y={goal}>
+      <group ref={flip} rotation-y={start}>
         <mesh geometry={CARD_SHAPE} position-z={CARD.thick / 2} castShadow receiveShadow>{isHeld ? <meshBasicMaterial map={front} /> : <Cel isFlat map={front} />}</mesh>
         <mesh geometry={CARD_SHAPE} position-z={-CARD.thick / 2} rotation-y={Math.PI} castShadow receiveShadow><Cel isFlat map={back} /></mesh>
         <mesh geometry={CARD_SHAPE} scale={isLit ? [1.12, 1.08, 1] : [1.06, 1.04, 1]}><meshBasicMaterial color={isLit ? "#37d6c6" : INK} side={2} /></mesh>
@@ -109,6 +111,8 @@ export function ChipPile({ amount }: { amount: number }) {
 
 type Throw = {
   from: Point; to: Point;
+  /** Where it touches the cloth halfway. */
+  via?: Point;
   /** Where the flight starts, between the eye (0) and `from` (1). */
   near?: number;
   /** Seconds. */
@@ -121,17 +125,22 @@ const TRAILS = [{ aside: 0.11, thick: 0.022, share: 0.2 }, { aside: -0.1, thick:
 const FLIGHT_STEPS = 32;
 
 /** A chip that changes hands: it rises, spins, lands, and is gone. */
-export function ThrownChip({ from, to, near = 1, delay, duration, scale = 1, onLanded }: Throw) {
+export function ThrownChip({ from, via, to, near = 1, delay, duration, scale = 1, onLanded }: Throw) {
   const root = useRef<Group>(null);
   const trails = useRef<Group>(null);
   const time = useRef(-delay);
   const camera = useThree((state) => state.camera);
   const [placeAt, strokes] = useMemo(() => {
-    const [start, end] = [new Vector3(...from).lerp(camera.position, 1 - near), new Vector3(...to)];
-    const place = (at: Vector3, t: number) => at.lerpVectors(start, end, t).setY(MathUtils.lerp(start.y, end.y, t) + Math.sin(t * Math.PI) * 0.75);
+    const stops = [new Vector3(...from).lerp(camera.position, 1 - near), ...(via ? [new Vector3(...via)] : []), new Vector3(...to)];
+    const legs = stops.length - 1;
+    const place = (at: Vector3, t: number) => {
+      const leg = Math.min(legs - 1, Math.floor(t * legs));
+      const own = t * legs - leg;
+      return at.lerpVectors(stops[leg], stops[leg + 1], own).setY(MathUtils.lerp(stops[leg].y, stops[leg + 1].y, own) + (Math.sin(own * Math.PI) * 0.75) / legs);
+    };
     const path = Array.from({ length: FLIGHT_STEPS + 1 }, (_, i) => place(new Vector3(), i / FLIGHT_STEPS));
     return [place, TRAILS.map(({ aside, thick }) => strokeGeometry(path, camera.position, aside * scale, thick * scale))] as const;
-  }, [from, to, near, scale, camera]);
+  }, [from, via, to, near, scale, camera]);
   useDisposal(strokes[0]);
   useDisposal(strokes[1]);
   useMotion((_, delta) => {
@@ -199,7 +208,7 @@ export function Die({ value, isThrown }: { value: number; isThrown: boolean }) {
 
 const BURST = 0.38;
 /** Lines of ink that fly off where something lands, then nothing. */
-export function Burst({ position, size }: { position: [number, number, number]; size: number }) {
+export function Burst({ position, size, color = "#ffffff" }: { position: [number, number, number]; size: number; color?: string }) {
   const map = use(burstTexture());
   const mesh = useRef<Mesh>(null);
   const time = useRef(0);
@@ -211,7 +220,7 @@ export function Burst({ position, size }: { position: [number, number, number]; 
     (mesh.current.material as MeshBasicMaterial).opacity = 1 - t * t;
     mesh.current.visible = t < 1;
   });
-  return <mesh ref={mesh} position={position} rotation-x={-Math.PI / 2} scale={0}><planeGeometry /><meshBasicMaterial map={map} transparent depthWrite={false} blending={AdditiveBlending} /></mesh>;
+  return <mesh ref={mesh} position={position} rotation-x={-Math.PI / 2} scale={0}><planeGeometry /><meshBasicMaterial map={map} color={color} transparent depthWrite={false} blending={AdditiveBlending} /></mesh>;
 }
 
 export function Deck({ count, ...place }: Place & { count: number }) {

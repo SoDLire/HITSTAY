@@ -24,8 +24,8 @@ export function stacksOf(amount: number): Stack[] {
 }
 
 /** The pot as it lies on the cloth. New chips drop onto it, so its keys must follow the stacks. `isNew`: the antes are still in the air. */
-export function ChipPile({ amount, isNew, isLeaving, calm }: { amount: number; isNew: boolean; isLeaving: boolean; calm: boolean }) {
-  const landed = useLanded(amount, calm, isNew ? 0 : amount);
+export function ChipPile({ amount, isNew, isLeaving, landing, calm }: { amount: number; isNew: boolean; isLeaving: boolean; /** When the last chips thrown lie on it. */ landing: number; calm: boolean }) {
+  const landed = useLanded(amount, calm, isNew ? 0 : amount, landing);
   return (
     <svg className={isLeaving ? "chip-pile leaving" : "chip-pile"} viewBox="0 0 124 72" aria-hidden="true">
       {stacksOf(landed).map((stack, s) => ({ ...stack, s })).sort((a, b) => SPOTS[a.s][1] - SPOTS[b.s][1]).map(({ kind, count, s }) => (

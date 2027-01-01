@@ -3,9 +3,13 @@ import { PirateAvatar } from "@/avatar/PirateAvatar";
 import type { Lang, PublicPlayer, PublicState } from "@/hitstay/types";
 import { COPY } from "@/i18n/hitstay";
 import { isTurnedOver, sideOf } from "@/table3d/layout";
+import { AllInFlare, AllInMark } from "./AllIn";
 import { isLastStanding } from "./explain";
 import { HitCard } from "./HitCard";
-import type { Gesture } from "./motion";
+import { freshAllIn, type Gesture } from "./motion";
+import { PowerMark, useTold } from "./PowerMark";
+import { PaintedAura, PaintedSignature } from "./Signature";
+import { freshPower, SIGNATURES } from "./signatures";
 
 /** Outer edge of the painted rail, every thirteenth of its width, in percent of its height (measured by tools/table-art/scene.py). */
 const RAIL = [52.3, 49.1, 47.1, 44.8, 42.9, 41.6, 40.9, 40.6, 40.8, 42, 43.8, 46.4, 49.5, 54.5];
@@ -38,7 +42,7 @@ function place(index: number, count: number): CSSProperties {
 const cardsLayout = (count: number) => ({ "--cards": Math.max(count, 4), "--row": count < 5 ? 2 : count < 10 ? 3 : 4 }) as CSSProperties;
 
 /** A seat shows what the whole table sees: your private cards stay in the hand below. */
-export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, tied, raisedBy, gesture }: { lang: Lang; view: PublicState; player: PublicPlayer; index: number; /** Where the scene in three dimensions wants its words. */ spots?: CSSProperties; isAbsent: boolean; /** False while the pot is on its way to the winners. */ isPaid: boolean; /** Hands with the winning total, told apart by their number of cards. */ tied: PublicPlayer[]; /** What this captain just added to the bet everyone has to answer. */ raisedBy: number | null; /** What this captain just did: they stand forward until the next one acts. */ gesture: Gesture | null }) {
+export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, since, tied, raisedBy, gesture }: { lang: Lang; view: PublicState; player: PublicPlayer; index: number; /** Where the scene in three dimensions wants its words. */ spots?: CSSProperties; isAbsent: boolean; /** False while the pot is on its way to the winners. */ isPaid: boolean; /** The last turn played before this table opened: what came earlier is not told again. */ since: number; /** Hands with the winning total, told apart by their number of cards. */ tied: PublicPlayer[]; /** What this captain just added to the bet everyone has to answer. */ raisedBy: number | null; /** What this captain just did: they stand forward until the next one acts. */ gesture: Gesture | null }) {
   const c = COPY[lang];
   const isActive = view.toAct === player.id || (view.phase === "reveal" && !player.revealed && !player.eliminated);
   const isOut = player.folded || player.eliminated;
@@ -52,22 +56,31 @@ export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, tied,
   // Dealt like at a real table: one card each, then the next one.
   const rank = (card: number) => card * view.players.length + index;
   const states = { active: isActive, dim: isOut, winner: payout > 0 || isLastStanding(view, player.id), raiser: raisedBy !== null, acting: gesture !== null, mirrored: isTurnedOver(index, view.players.length) };
+  const freshAt = freshAllIn(player, since);
+  const { special } = player;
+  const powerAt = freshPower(special, since);
+  const isPowerTold = useTold(powerAt);
   return (
     <article data-seat={player.id} className={["seat", ...Object.entries(states).filter(([, isOn]) => isOn).map(([name]) => name)].join(" ")} style={{ ...place(index, view.players.length), ...spots }}>
+      {freshAt !== null && <AllInFlare key={freshAt} />}
+      {special && powerAt !== null && <PaintedSignature key={`power ${powerAt}`} power={special.power} look={player.avatar} isOnRight={sideOf(index, view.players.length) > 0} />}
+      {special?.isLasting && <PaintedAura power={special.power} look={player.avatar} />}
       <PirateAvatar look={player.avatar} label={player.name} isLit />
-      {gesture && gesture.act !== "REVEAL" && <Shout key={view.turn} lang={lang} name={player.name} gesture={gesture} />}
+      {special && isPowerTold && <p className="shout plain power-said" aria-hidden="true" style={{ "--power": SIGNATURES[special.power].colour } as CSSProperties}><span>{player.name}</span><b>{c.powers[special.power]}</b></p>}
+      {gesture && !isPowerTold && gesture.act !== "REVEAL" && gesture.act !== "ALL-IN" && gesture.act !== "POWER" && <Shout key={view.turn} name={player.name} said={c.badges[gesture.act]} amount={gesture.amount} isAdded={gesture.act === "RAISE"} />}
       <div className="spot">
         <div className="plate">
           <b>{player.name}</b>
           {player.id === view.you && <small className="you">{c.you}</small>}
           <span className="chips" title={c.chips}>{player.chips - (isPaid ? 0 : payout)}</span>
-          {payout && isPaid ? <em className="won">+{payout}</em> : player.badge && view.phase !== "over" && <em key={`${player.badge}-${player.committed}`} data-act={player.badge} className={raisedBy ? "raise" : undefined}><span>{c.badges[player.badge]}</span>{raisedBy && <b>+{raisedBy}</b>}</em>}
+          {payout && isPaid ? <em className="won">+{payout}</em> : player.allIn && view.phase !== "over" ? <AllInMark key={`all-in ${player.allInAt}`} label={c.badges["ALL-IN"]} isFresh={freshAt !== null} /> : player.badge && view.phase !== "over" && <em key={`${player.badge}-${player.committed}`} data-act={player.badge} className={raisedBy ? "raise" : undefined}><span>{c.badges[player.badge]}</span>{raisedBy && <b>+{raisedBy}</b>}</em>}
           {isAbsent && <small>{c.absent}</small>}
+          {special && view.phase !== "over" && <PowerMark lang={lang} special={special} />}
         </div>
         {!player.eliminated && (
           <div className="mini" style={cardsLayout(player.shown.length + player.hits.length)}>
-            {player.shown.map((card, i) => <HitCard key={`${view.round}-${i}`} value={card?.value} dealt={rank(i)} />)}
-            {player.hits.map((card, i) => <HitCard key={card.id} value={card.value} dealt={0} isExtra={isExtra(player.shown.length + i)} />)}
+            {player.shown.map((card, i) => <HitCard key={`${view.round}-${i}`} value={card?.value} isTurned={card?.mark === "turned"} dealt={rank(i)} />)}
+            {player.hits.map((card, i) => <HitCard key={card.id} value={card.value} isTurned={card.mark === "turned"} dealt={0} isExtra={isExtra(player.shown.length + i)} />)}
           </div>
         )}
         {total !== null
@@ -79,10 +92,10 @@ export function Seat({ lang, view, player, index, spots, isAbsent, isPaid, tied,
 }
 
 /** Said once, in ink, beside the captain: red when chips are at stake. The name plate says it to screen readers. */
-function Shout({ lang, name, gesture: { act, amount } }: { lang: Lang; name: string; gesture: Gesture }) {
+function Shout({ name, said, amount, isAdded }: { name: string; said: string; amount: number | null; isAdded: boolean }) {
   return (
     <p className={amount ? "shout" : "shout plain"} aria-hidden="true">
-      <span>{name}</span><b>{COPY[lang].badges[act]}</b>{amount !== null && <strong>{act === "RAISE" ? `+${amount}` : amount}</strong>}
+      <span>{name}</span><b>{said}</b>{amount !== null && <strong>{isAdded ? `+${amount}` : amount}</strong>}
     </p>
   );
 }

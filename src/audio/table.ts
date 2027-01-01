@@ -73,7 +73,10 @@ const SOUNDS = {
   chip: () => { for (let i = 0; i < 4; i++) clink(0.32 + i * 0.07); },
   die: () => { for (let i = 0; i < 7; i++) rustle(900 + Math.random() * 500, 0.05, 0.9 - i * 0.1, i * i * 0.017); },
   drum: () => { tone({ freq: 120, to: 42, dur: 0.55, gain: 0.34 }); rustle(180, 0.12, 0.7); },
-  thunder: () => { rustle(3200, 0.12, 0.5); rustle(140, 1.6, 1.4, 0.12); tone({ freq: 70, to: 30, dur: 1.5, gain: 0.22, at: 0.12 }); },
+  /** An all-in: the breath before, every chip at once, then the blow as they land (ALL_IN in motion.ts). */
+  allin: () => { rustle(420, 0.16, 0.35); for (let i = 0; i < 7; i++) clink(0.16 + i * 0.035); tone({ freq: 96, to: 34, dur: 0.6, gain: 0.34, at: 0.45 }); rustle(210, 0.14, 0.8, 0.45); },
+  /** A power: a wave that comes up, then a bell far away. */
+  power: () => { rustle(520, 0.42, 0.4); tone({ freq: 196, to: 392, dur: 0.5, type: "triangle", gain: 0.07 }); tone({ freq: 784, dur: 0.9, gain: 0.035, at: 0.34 }); },
   win: () => [440, 523, 659, 880].forEach((freq, i) => tone({ freq, dur: 0.5, type: "triangle", gain: 0.06, at: 1.5 + i * 0.09 })),
 };
 

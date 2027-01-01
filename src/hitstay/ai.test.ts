@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chooseAiAction, LEVELS, type AiView, type Level } from "./ai";
+import { chooseAiAction, LEVELS, playBot, type AiView, type Level } from "./ai";
+import { GAUGE, POWERS } from "./gauge";
 import { applyAction, createGame, legalActions } from "./game";
 import { buildAiView } from "./ai";
 import { mulberry32 } from "./rng";
@@ -11,7 +12,7 @@ function facing(over: Omit<Partial<AiView>, "me"> & { hole: number[]; hits?: num
   const visibleCounts: Record<number, number> = { [-1]: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
   for (const value of [...hole, ...hits, ...theirs]) visibleCounts[value] += 1;
   return {
-    selfId: "me", phase: "bet2", limit: 8, pot: 20, deckCount: 20, currentBet: 11, cap: 30, toAct: "me",
+    selfId: "me", phase: "bet2", limit: 8, pot: 20, deckCount: 20, currentBet: 11, cap: 30, toAct: "me", offer: null, isWaiting: false, peek: null,
     me: { chips: 29, committed: 1, hole, hits, stayed: true },
     opponents: [{ id: "you", chips: 19, committed: 11, folded: false, stayed: true, publicValues: theirs, hits: [] }],
     visibleCounts, ...rest,
@@ -56,5 +57,29 @@ describe("difficulty levels", () => {
         game = applyAction(game, id, action);
       }
     }
+  });
+
+  it.each(LEVELS)("%s uses its power when it helps, keeps it otherwise, and never stays longer for a secret one", (level) => {
+    const rand = mulberry32(5);
+    const used = new Set<string>();
+    for (let seed = 0; seed < 10; seed++) {
+      let game = createGame(POWERS.map((power, i) => ({ id: `p${i}`, name: `p${i}`, power })), `powers-${level}-${seed}`);
+      game = { ...game, players: game.players.map((p) => ({ ...p, gauge: GAUGE.size })) };
+      for (let step = 0; step < 90 && game.phase !== "over"; step++) {
+        const id = game.toAct ?? game.players.find((p) => !p.eliminated && p.revealIndex === null)?.id;
+        const next: typeof game = game.phase === "showdown" || !id ? applyAction(game, game.firstId, { type: "continue" }) : playBot(game, id, rand, level);
+        expect(next.turn).toBe(game.turn + 1);
+        game = next;
+      }
+      game.players.forEach((p) => p.powerUsedAt !== null && used.add(p.power!));
+    }
+    // A tie that one card decides is rare: that one is tested on its own.
+    expect(POWERS.filter((power) => power !== "veteran" && !used.has(power))).toEqual([]);
+  }, 20_000);
+
+  it("draws the card it has looked at only if it helps", () => {
+    const turn = { phase: "hitstay", currentBet: 1 } as const;
+    expect(share(facing({ hole: [2, 2, 2], peek: 2, ...turn }), "sailor", "hit")).toBe(1);
+    expect(share(facing({ hole: [2, 2, 2], peek: 3, ...turn }), "sailor", "stay")).toBe(1);
   });
 });

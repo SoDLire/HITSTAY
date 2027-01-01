@@ -60,6 +60,8 @@ export function resolveShowdown(
   hands: ShowdownHand[],
   pot: number,
   turnOrder: string[],
+  /** This hand counts one more card, to break a tie only. */
+  bonusId: string | null = null,
 ): ShowdownResult {
   const sums: Record<string, number> = {};
   for (const hand of hands) sums[hand.id] = sum(hand.cards);
@@ -72,8 +74,9 @@ export function resolveShowdown(
   } else {
     const best = Math.max(...valid.map((hand) => sums[hand.id]));
     const top = valid.filter((hand) => sums[hand.id] === best);
-    const most = Math.max(...top.map((hand) => hand.cards.length));
-    winners = top.filter((hand) => hand.cards.length === most);
+    const countOf = (hand: ShowdownHand) => hand.cards.length + (hand.id === bonusId ? 1 : 0);
+    const most = Math.max(...top.map(countOf));
+    winners = top.filter((hand) => countOf(hand) === most);
   }
   const winnerIds = winners.map((hand) => hand.id);
   return { winners: winnerIds, payouts: splitPot(pot, winnerIds, turnOrder), sums };

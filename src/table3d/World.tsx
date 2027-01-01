@@ -5,10 +5,12 @@ import type { AvatarConfig } from "@/avatar/config";
 import { Cabin } from "./Cabin";
 import { Game } from "./Game";
 import { openingOf, shapeOf, type Frame } from "./layout";
+import { mood, TIGHTER } from "@/ui/mood";
 import { covers, shown, status, useCell, type Shown } from "./link";
 import { DENSITIES, FRESH, paceAfter, type Pace } from "./pace";
 import { STAGE } from "./stage";
 import { SMALL_SCREEN } from "./textures";
+import { useMotion } from "./useMotion";
 
 /** The frame rate is measured over the first. The very first frames say nothing: the page is still settling down. */
 const WINDOW_S = 1.5;
@@ -22,7 +24,7 @@ function canDraw(): boolean {
   return gl !== null;
 }
 
-/** The view never moves. The table is framed in `frame`, and the room goes on around it, under the title and the hand. */
+/** The view stays where it is, and only tightens a little around an all-in: the words of the page follow (useStaging.ts). The table is framed in `frame`, and the room goes on around it, under the title and the hand. */
 function Eye({ frame }: { frame: Frame }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
@@ -34,6 +36,12 @@ function Eye({ frame }: { frame: Frame }) {
     camera.setViewOffset(frame.width, frame.height, -frame.x, -frame.y, size.width, size.height);
     invalidate();
   }, [camera, frame, size, invalidate]);
+  useMotion(() => {
+    const zoom = 1 + TIGHTER * mood.tension;
+    if (!(camera instanceof PerspectiveCamera) || camera.zoom === zoom) return;
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+  });
   return null;
 }
 
@@ -87,9 +95,9 @@ function fail(why: string) {
 function rehearsalOf(looks: AvatarConfig[]): Shown {
   const isUnderHud = !window.matchMedia(SMALL_SCREEN).matches;
   return {
-    deal: 0, turn: 0, round: 0, limit: 8, deckCount: 35, pot: 40, isAnte: false, flights: [], isSettled: false, payTime: 0, isLate: true, still: false, isLive: false,
+    deal: 0, turn: 0, round: 0, limit: 8, deckCount: 35, pot: 40, isAnte: false, flights: [], landing: 0, isOpen: false, isSettled: false, hold: 0, payTime: 0, isLate: true, still: false, isLive: false,
     frame: { x: 0, y: 0, width: window.innerWidth, height: isUnderHud ? window.innerHeight : Math.min(window.innerHeight, window.innerWidth * 1.1), isUnderHud },
-    seats: looks.map((look, i) => ({ id: `rehearsal-${i}`, look, cards: [{ key: "hole-0", value: null, order: null, isExtra: false }], isOut: false, isActive: true, isWinner: false, isActing: true })),
+    seats: looks.map((look, i) => ({ id: `rehearsal-${i}`, look, cards: [{ key: "hole-0", value: null, isTurned: false, order: null, isExtra: false }], isOut: false, isActive: true, isWinner: false, isActing: true, allInAt: null, power: null, powerAt: null, isLasting: false, isSecret: false })),
   };
 }
 

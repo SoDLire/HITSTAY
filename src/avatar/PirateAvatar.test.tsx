@@ -30,3 +30,12 @@ describe("the light on a captain", () => {
     expect(named(renderToStaticMarkup(<Lights />), / id="(light-[a-z]+)"/g)).toEqual(named(css, /url\(#(light-[a-z]+)\)/g));
   });
 });
+
+describe("the animations", () => {
+  // The last one of a name replaces the others: captains once faded in and out with the light of a power.
+  it("never share a name", () => {
+    const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(([, name]) => name);
+
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+  });
+});

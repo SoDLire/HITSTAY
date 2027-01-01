@@ -3,10 +3,13 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { PirateAvatar } from "@/avatar/PirateAvatar";
 import { COPY } from "@/i18n/hitstay";
+import { POWER_COPY } from "@/i18n/powers";
 import { shown } from "@/table3d/link";
 import { End } from "./End";
 import { History } from "./Drawer";
 import { Icon, MODE_ICONS } from "./HomeArt";
+import { Emblem } from "./PowerMark";
+import { PowerMode, PowerPicker } from "./PowerPicker";
 import type { Profile } from "./storage";
 import { Table } from "./Table";
 import { useRoom } from "./useRoom";
@@ -15,12 +18,16 @@ import { useRoom } from "./useRoom";
 const SEATS = 6;
 
 export function OnlineRoom({ profile, onPlaying }: { profile: Profile; /** A table takes the screen, or leaves it. */ onPlaying: (isPlaying: boolean) => void }) {
-  const { lang, name, look, calm } = profile;
+  const { lang, name, look, power, calm } = profile;
   const c = COPY[lang];
   const { session, room, deadline, error, isLost, isBusy, enter, send, leave } = useRoom();
   const [code, setCode] = useState("");
   const [isHistoryOpen, setHistoryOpen] = useState(false);
-  const me = { name: name || c.captain, avatar: look };
+  // A rematch counts its turns from the start: nothing the last table remembers holds for it.
+  const turn = room?.game?.turn ?? 0;
+  const [played, setPlayed] = useState({ turn, games: 0 });
+  if (turn !== played.turn) setPlayed({ turn, games: played.games + (turn < played.turn ? 1 : 0) });
+  const me = { name: name || c.captain, avatar: look, power };
   const notice = isLost ? c.lost : error ? c.errors[error] ?? c.errors.unavailable : null;
   const alert = notice && <p className="notice" role="alert">{notice}</p>;
 
@@ -52,6 +59,8 @@ export function OnlineRoom({ profile, onPlaying }: { profile: Profile; /** A tab
   // The server lets anyone start once the host is gone.
   const canStart = room.you === room.hostId || room.absent.includes(room.hostId);
   if (!room.game) {
+    const mine = room.seats.find(({ id }) => id === room.you)?.power ?? null;
+    const owners = Object.fromEntries(room.seats.flatMap((seat) => (seat.power ? [[seat.power, seat.name]] : [])));
     return (
       <main className="menu">
         <div className="panel">
@@ -59,9 +68,11 @@ export function OnlineRoom({ profile, onPlaying }: { profile: Profile; /** A tab
           <h2 className="code">{room.code}</h2>
           <ul className="lobby">
             {/* Seats are numbered again when someone leaves: the next captain must not wear the face of the last one. */}
-            {room.seats.map((seat) => <li key={`${seat.id} ${seat.name}`}><PirateAvatar look={seat.avatar} label={seat.name} /><b>{seat.name}</b>{room.absent.includes(seat.id) && <small>{c.absent}</small>}</li>)}
+            {room.seats.map((seat) => <li key={`${seat.id} ${seat.name}`}><PirateAvatar look={seat.avatar} label={seat.name} /><b>{seat.name}</b>{room.hasPowers && seat.power && <span className="has-power"><Emblem power={seat.power} />{c.powers[seat.power]}</span>}{room.absent.includes(seat.id) && <small>{c.absent}</small>}</li>)}
             {Array.from({ length: SEATS - room.seats.length }, (_, i) => <li key={i} className="free" aria-hidden="true"><Icon name="anchor" /></li>)}
           </ul>
+          {room.you === room.hostId ? <PowerMode lang={lang} hasPowers={room.hasPowers} onChange={(hasPowers) => void send({ type: "mode", hasPowers })} /> : !room.hasPowers && <p>{POWER_COPY[lang].without}</p>}
+          {room.hasPowers && <PowerPicker lang={lang} label={POWER_COPY[lang].yours} value={mine} owners={owners} isLocked onPick={(next) => void send({ type: "choose", power: next })} />}
           {canStart && <button type="button" className="primary" disabled={room.seats.length < 2} onClick={() => void send({ type: "start" })}>{c.cast}</button>}
           {!(canStart && room.seats.length > 1) && <p>{c.waiting}…</p>}
           {alert}
@@ -74,7 +85,7 @@ export function OnlineRoom({ profile, onPlaying }: { profile: Profile; /** A tab
   return (
     <>
       <Table
-        lang={lang} view={game} calm={calm} absent={room.absent} ready={room.ready} deadline={deadline} onLeave={() => leave()}
+        key={played.games} lang={lang} view={game} calm={calm} absent={room.absent} ready={room.ready} deadline={deadline} onLeave={() => leave()}
         onAct={(action) => void send({ type: "act", turn: game.turn, round: game.round, action })} onHistory={() => setHistoryOpen(true)}
       >
         <End lang={lang} view={game} onAgain={canStart ? () => void send({ type: "start" }) : undefined} />

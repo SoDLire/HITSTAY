@@ -4,6 +4,8 @@ import { avatarLayers, type AvatarLayer } from "@/avatar/layers";
 import { VALUES } from "@/ui/dieShape";
 
 export const INK = "#14110f";
+/** A card whose sign was changed (globals.css has the same). */
+const TURNED = "#1f5f86";
 export const ART = "/assets/table";
 
 /** Where the table is framed above the hand (globals.css has the same). */
@@ -84,7 +86,7 @@ async function fontOf(name: "display" | "capitals"): Promise<string> {
 }
 
 /** Keeps of `canvas` what `mask` covers. */
-function cut(g: CanvasRenderingContext2D, mask: ImageBitmap): void {
+export function cut(g: CanvasRenderingContext2D, mask: ImageBitmap): void {
   g.globalCompositeOperation = "destination-in";
   stamp(g, mask, g.canvas.width, g.canvas.height);
   g.globalCompositeOperation = "source-over";
@@ -142,14 +144,15 @@ export const burstTexture = () => once("burst", async () => {
   return canvas;
 });
 
-export const cardTexture = (value: number | null) => once(`card ${value}`, async () => {
+/** `isTurned`: a −1 that a power makes count +1. */
+export const cardTexture = (value: number | null, isTurned = false) => once(`card ${value} ${isTurned}`, async () => {
   const [canvas, g] = sheet(330, 480);
   stamp(g, await picture(value === null ? `${ART}/card-back-flat.webp` : `${ART}/card-face.webp`), 330, 480);
   if (value === null) return canvas;
-  g.fillStyle = value < 0 ? "#a5281f" : INK;
+  g.fillStyle = value < 0 ? "#a5281f" : isTurned ? TURNED : INK;
   g.font = `700 230px ${await fontOf("display")}`;
   g.textAlign = "center";
-  g.fillText(value < 0 ? `−${-value}` : String(value), 165, 265);
+  g.fillText(value < 0 ? `−${-value}` : isTurned ? `+${value}` : String(value), 165, 265);
   return canvas;
 });
 

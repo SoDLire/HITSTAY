@@ -14,7 +14,7 @@ import { End } from "./End";
 import { Hero, Home, type Destination } from "./Home";
 import { OnlineRoom } from "./OnlineRoom";
 import { Setup } from "./Setup";
-import { DEFAULT_PROFILE, loadProfile, loadSession, saveProfile, type Captain, type Profile } from "./storage";
+import { DEFAULT_PROFILE, loadProfile, loadSession, saveProfile, withPower, type Captain, type Profile } from "./storage";
 import { Table } from "./Table";
 import { lineUp, useLocalGame, type LocalMode } from "./useLocalGame";
 import { Bar } from "./Utility";
@@ -36,8 +36,8 @@ export function HitStayApp() {
   const [lastOpened, setLastOpened] = useState<Destination | null>(null);
   const [drawer, setDrawer] = useState<"rules" | "history" | null>(null);
   const local = useLocalGame();
-  const { lang, name, look, mates, calm, muted, level } = profile;
-  const captains = useMemo((): Captain[] => [{ name, look }, ...mates], [name, look, mates]);
+  const { lang, name, look, power, mates, calm, muted, level, hasPowers } = profile;
+  const captains = useMemo((): Captain[] => [{ name, look, power }, ...mates], [name, look, power, mates]);
   const edited = captains[editor.seat];
   const c = COPY[lang];
   const isAtSea = screen === "table" || screen === "online";
@@ -100,7 +100,7 @@ export function HitStayApp() {
     setIsSetting(false);
     setGameCount((played) => played + 1);
     sfx("die");
-    local.start(mode, count, captains.map((captain, seat) => ({ ...captain, name: nameOf(seat) })), level);
+    local.start(mode, count, captains.map((captain, seat) => ({ ...captain, name: nameOf(seat) })), level, hasPowers);
     setScreen("table");
   }
 
@@ -141,7 +141,7 @@ export function HitStayApp() {
       {screen === "menu" && <Home profile={profile} from={lastOpened} onOpen={openFromMenu} {...utility} />}
       {screen === "avatar" && <Creator lang={lang} look={edited.look} name={edited.name} placeholder={nameOf(editor.seat)} isMirrored={isTurnedOver(editor.seat, count)} onLook={(next) => dress({ look: next })} onName={(next) => dress({ name: next })} onDone={() => setScreen(editor.from)} />}
       {(screen === "solo" || screen === "local") && (
-        <Setup lang={lang} mode={screen} count={count} level={level} captains={captains} nameOf={nameOf} isSetting={isSetting} onCount={setCount} onLevel={(next) => update({ level: next })} onEdit={(seat) => openEditor(seat, "local")} onStart={() => void start(screen)} />
+        <Setup lang={lang} mode={screen} count={count} level={level} hasPowers={hasPowers} onPowers={(next) => update({ hasPowers: next })} onPower={(seat, next) => update(withPower(profile, seat, next))} captains={captains} nameOf={nameOf} isSetting={isSetting} onCount={setCount} onLevel={(next) => update({ level: next })} onEdit={(seat) => openEditor(seat, "local")} onStart={() => void start(screen)} />
       )}
       {screen === "online" && <OnlineRoom profile={profile} onPlaying={setIsRoomPlaying} />}
       {screen === "table" && local.passTo && (

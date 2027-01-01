@@ -104,7 +104,6 @@
 .hitstay button:not(.primary) { color: #f4e6c6; background: #0a1019; }
 .hitstay button small { font: 500 max(12px, var(--u) * 1) / 1.2 var(--font-ui), sans-serif; letter-spacing: 0; text-transform: none; }
 .next { justify-self: center; padding-inline: calc(var(--u) * 3); white-space: nowrap; }
-.strike { z-index: 15; }
 
 /* A wide screen: the framing of the reference picture. */
 @media (min-width: 861px) and (min-height: 501px) {
@@ -130,7 +129,7 @@
   .seat .rim { opacity: 0.45; }
   /* The ink already says it, and what was paid lies on the cloth. */
   .plate em:not(.won, [data-act="FOLD"], [data-act="ALL-IN"]) { clip-path: inset(50%); }
-  .seat.acting .plate em:not(.won) { clip-path: inset(50%); }
+  .seat.acting .plate em:not(.won, .all-in) { clip-path: inset(50%); }
   /* Whatever its length, a hand leaves a gap before the next captain. */
   .mini { --card: min(calc(var(--u) * 3.1), calc(var(--u) * (13.4 / var(--cards) - 0.2))); flex-wrap: nowrap; gap: calc(var(--u) * 0.2); transform: none; }
   .mini .flip > * { border-width: 0; }

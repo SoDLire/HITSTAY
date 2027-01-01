@@ -5,6 +5,8 @@ import "./effects.css";
 import "./scene.css";
 import "./phone.css";
 import "./deep.css";
+import "./allin.css";
+import "./powers.css";
 import "./home.css";
 
 /* Cut like the lettering of the reference picture: sharp serifs, and small capitals for what is said at the table. */

@@ -120,6 +120,8 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .hit-card:hover .face-up::after { background-position: -60% 0; }
 .hit-card.minus strong { font-size: 2.1em; letter-spacing: -0.06em; }
 .hit-card.minus { color: #a3372c; }
+.hit-card.turned { color: #1f5f86; }
+.hit-card.turned strong { letter-spacing: -0.06em; }
 .hit-card.shown .face-up { outline: 3px solid var(--turquoise); outline-offset: -1px; }
 /* Cards share the width of their own seat, borders overlapping, so that a long hand never covers a neighbour. */
 .mini { --card: min(calc(var(--w) / var(--cards)), 7cqh, 46px); display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
@@ -244,7 +246,6 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .pot .amount { display: grid; justify-items: center; }
 .chip-pile { width: clamp(64px, 27cqh, 150px); overflow: visible; }
 .chip-pile .shade { fill: #0006; }
-.strike { position: absolute; inset: 0; z-index: 12; background: linear-gradient(#a9c6d24d, #7fb0cc47 45%, #0000); mix-blend-mode: screen; opacity: 0; pointer-events: none; }
 .pot strong { font: 700 clamp(28px, 9cqh, 60px) / 1.1 var(--font-display), serif; text-shadow: 3px 3px 0 var(--ink); }
 
 /* Laptops: the table comes first, the slider alone is enough to pick an amount. */

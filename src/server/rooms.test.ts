@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_AVATAR } from "@/avatar/config";
+import type { GameState } from "@/hitstay/types";
 import { sql } from "@/lib/db";
-import { ABSENT_MS, TURN_MS, actRoom, createRoom, joinRoom, viewRoom } from "./rooms";
+import { ABSENT_MS, ANSWER_MS, TURN_MS, actRoom, createRoom, joinRoom, viewRoom } from "./rooms";
 
 async function harbor(count: number, start = true) {
   const host = await createRoom("P0", DEFAULT_AVATAR);
@@ -68,7 +69,7 @@ describe("rooms against cheating", () => {
     const host = await createRoom("  Zarifa  ", look);
     const guest = await joinRoom(host.room.code, "Ren", { base: "dragon" });
     const seats = (await viewRoom(host.room.code, guest.token)).seats;
-    expect(seats[0]).toEqual({ id: "p0", name: "Zarifa", avatar: { ...DEFAULT_AVATAR, base: "female", marks: "cheek" } });
+    expect(seats[0]).toEqual({ id: "p0", name: "Zarifa", power: null, avatar: { ...DEFAULT_AVATAR, base: "female", marks: "cheek" } });
     expect(seats[1].avatar).toEqual(DEFAULT_AVATAR);
   });
 });
@@ -111,5 +112,76 @@ describe("absent captains", () => {
     await actRoom(code, tokens[0], reveal);
     expect((await viewRoom(code, tokens[0], start + ABSENT_MS / 2)).game!.phase).toBe("reveal");
     expect((await viewRoom(code, tokens[0], start + TURN_MS + ABSENT_MS)).game!.phase).not.toBe("reveal");
+  });
+});
+
+describe("powers online", () => {
+  const act = (turn: number, action: object) => ({ type: "act", turn, action });
+  /** Puts the game where the test needs it: the rules themselves are tested without a server. */
+  async function change(code: string, edit: (game: GameState) => GameState) {
+    const [{ state }] = await sql<{ state: { game: GameState } }>("select state from rooms where code = $1", [code]);
+    await sql("update rooms set state = $2::jsonb where code = $1", [code, JSON.stringify({ ...state, game: edit(state.game) })]);
+  }
+  /** Both have shown a card; `p0` holds a pair nobody sees, a full gauge, and the turn. */
+  async function readyPair() {
+    const { code, tokens } = await harbor(2, false);
+    await actRoom(code, tokens[0], { type: "choose", power: "falseDeal" });
+    await actRoom(code, tokens[0], { type: "start" });
+    for (const token of tokens) await actRoom(code, token, reveal);
+    await change(code, (game) => ({ ...game, toAct: "p0", players: game.players.map((p) => (p.id === "p0" ? { ...p, gauge: 6, hole: [2, 4, 4].map((value, n) => ({ id: `mine${n}`, value })) } : p)) }));
+    return { code, tokens };
+  }
+
+  it("never gives the same power twice, and deals the others to whoever did not choose", async () => {
+    const host = await createRoom("A", DEFAULT_AVATAR, "lookout");
+    const { code } = host.room;
+    const guest = await joinRoom(code, "B", DEFAULT_AVATAR, "lookout");
+    expect(guest.room.seats.map(({ power }) => power)).toEqual(["lookout", null]);
+    await expect(actRoom(code, guest.token, { type: "choose", power: "lookout" })).rejects.toThrow("taken");
+    expect((await actRoom(code, guest.token, { type: "choose", power: "__proto__" })).seats[1].power).toBeNull();
+    const { game } = await actRoom(code, host.token, { type: "start" });
+    const powers = game!.players.map((p) => p.special?.power);
+    expect(powers[0]).toBe("lookout");
+    expect(new Set(powers).size).toBe(2);
+    await expect(actRoom(code, guest.token, { type: "choose", power: "veteran" })).rejects.toThrow("started");
+  });
+
+  it("lets the host, and only the host, play the classic game", async () => {
+    const { code, tokens } = await harbor(2, false);
+    await expect(actRoom(code, tokens[1], { type: "mode", hasPowers: false })).rejects.toThrow("host only");
+    await actRoom(code, tokens[0], { type: "mode", hasPowers: false });
+    const { game } = await actRoom(code, tokens[0], { type: "start" });
+    expect(game!.players.map((p) => p.special)).toEqual([null, null]);
+  });
+
+  it("shows nothing of a secret power to the other captain: not the turn, not the clock", async () => {
+    const { code, tokens } = await readyPair();
+    const now = Date.now();
+    const before = await viewRoom(code, tokens[1], now);
+    expect(before.game!.offer).toBeNull();
+    const mine = await actRoom(code, tokens[0], act(before.game!.turn, { type: "power" }));
+    expect(mine.game!.players[0].special!.usedAt).not.toBeNull();
+    expect(await viewRoom(code, tokens[1], now)).toEqual(before);
+  });
+
+  it("spends it once, for two clicks at once or after coming back", async () => {
+    const { code, tokens } = await readyPair();
+    const { turn } = (await viewRoom(code, tokens[0])).game!;
+    const clicks = await Promise.allSettled([1, 2].map(() => actRoom(code, tokens[0], act(turn, { type: "power" }))));
+    expect(clicks.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+    const back = (await viewRoom(code, tokens[0])).game!;
+    expect(back.offer).toBeNull();
+    expect(back.players[0].special).toMatchObject({ gauge: 6, usedAt: turn + 0.5 });
+    await expect(actRoom(code, tokens[0], act(turn, { type: "power" }))).rejects.toThrow("stale");
+  });
+
+  it("keeps the power of whoever does not answer in time, and the game goes on", async () => {
+    const { code, tokens } = await readyPair();
+    await change(code, (game) => ({ ...game, phase: "bet2", isLastCall: true, players: game.players.map((p) => (p.id === "p0" ? { ...p, power: "lastWord" } : p)) }));
+    const now = Date.now();
+    expect((await viewRoom(code, tokens[0], now)).game!.offer).toMatchObject({ power: "lastWord" });
+    const late = (await viewRoom(code, tokens[0], now + ANSWER_MS + ABSENT_MS)).game!;
+    expect(late.phase).toBe("showdown");
+    expect(late.players[0].special!.usedAt).toBeNull();
   });
 });

@@ -1,8 +1,11 @@
 import { CARD_COUNTS } from "./deck";
-import { reachOf } from "./game";
+import { drawKnown, powerMove } from "./aiPowers";
+import { applyAction } from "./game";
+import { reachOf } from "./hands";
+import { offerTo, type Offer } from "./powers";
 import { shuffle } from "./rng";
 import { resolveShowdown } from "./showdown";
-import type { Action, GameState, Player, PublicState } from "./types";
+import type { Action, Card, GameState, Player, PublicState } from "./types";
 
 /** From the easiest crew to the hardest. They all follow the same rules and none ever sees a private card. */
 export const LEVELS = ["deckhand", "sailor", "captain"] as const;
@@ -18,6 +21,12 @@ export type AiView = {
   /** The highest total this captain can bet. */
   cap: number;
   toAct: string | null;
+  /** Their own power, if they can use it now. */
+  offer: Offer | null;
+  /** The table waits for that answer alone. */
+  isWaiting: boolean;
+  /** The next card, if they have looked at it. */
+  peek: number | null;
   me: {
     chips: number;
     committed: number;
@@ -37,15 +46,19 @@ export type AiView = {
   visibleCounts: Record<number, number>;
 };
 
+/** What is printed on the card, whatever a power makes of it: that is what is no longer in the deck. */
+const printed = (card: Card): number => (card.mark === "turned" ? -1 : card.value);
+
 export function buildAiView(state: GameState, selfId: string): AiView {
   const me = state.players.find((p) => p.id === selfId)!;
   const visible: number[] = [];
   const opponents = state.players
     .filter((p) => p.id !== selfId && !p.eliminated)
     .map((p) => {
-      const revealed = p.revealIndex != null ? [p.hole[p.revealIndex]?.value].filter((v): v is number => v != null) : [];
+      const shown = p.revealIndex != null ? p.hole.slice(p.revealIndex, p.revealIndex + 1) : [];
+      const revealed = shown.map((c) => c.value);
       const hits = p.hits.map((c) => c.value);
-      visible.push(...revealed, ...hits);
+      visible.push(...[...shown, ...p.hits].map(printed));
       return {
         id: p.id,
         chips: p.chips,
@@ -56,8 +69,7 @@ export function buildAiView(state: GameState, selfId: string): AiView {
         hits,
       };
     });
-  const mine = [...me.hole, ...me.hits].map((c) => c.value);
-  visible.push(...mine);
+  visible.push(...[...me.hole, ...me.hits].map(printed), ...(me.peek ? [printed(me.peek)] : []));
   const visibleCounts: Record<number, number> = { [-1]: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
   for (const value of visible) visibleCounts[value] += 1;
   return {
@@ -69,6 +81,9 @@ export function buildAiView(state: GameState, selfId: string): AiView {
     currentBet: state.currentBet,
     cap: reachOf(state, selfId),
     toAct: state.toAct,
+    offer: offerTo(state, selfId),
+    isWaiting: Boolean(state.isLastCall) || state.phase === "tiebreak",
+    peek: me.peek?.value ?? null,
     me: {
       chips: me.chips,
       committed: me.committed,
@@ -242,11 +257,21 @@ function discreetReveal(hole: number[]): Action {
 }
 
 export function chooseAiAction(view: AiView, rand: () => number, level: Level = "deckhand"): Action {
+  const power = powerMove(view, rand);
+  if (power) return power;
+  if (view.phase === "hitstay" && view.peek !== null) return drawKnown(view, view.peek);
   if (level === "deckhand") return playByFeel(view, rand);
   const skill = SKILL[level];
   if (view.phase === "reveal") return level === "captain" ? discreetReveal(view.me.hole) : playByFeel(view, rand);
   if (view.phase === "hitstay") return drawOrStay(view, skill.deals, rand);
   return betByCounting(view, skill, rand);
+}
+
+/** One move of a bot. What it does in secret comes with the move that follows: a longer silence would tell the table. */
+export function playBot(state: GameState, id: string, rand: () => number, level: Level): GameState {
+  const move = (now: GameState) => applyAction(now, id, chooseAiAction(buildAiView(now, id), rand, level));
+  const next = move(state);
+  return next.turn === state.turn ? move(next) : next;
 }
 
 export function assertAiBlind(view: AiView): void {

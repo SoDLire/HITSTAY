@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject }
 import type { PublicState } from "@/hitstay/types";
 import { flightsOf, type Gesture } from "@/ui/motion";
 import { EYES, layHand, projector, seatsOf, shapeOf, wordsOf, writtenAt, type Frame, type Point } from "./layout";
-import { show, status, toShown, useCell } from "./link";
+import { hush, show, status, toShown, useCell } from "./link";
 
 /** `.scene` in the page, and whether the hand and the buttons lie over it. */
 function measure(scene: HTMLElement): Frame | null {
@@ -41,7 +41,7 @@ function spotsOf(view: PublicState, frame: Frame): Spots {
 }
 
 /** Gives the scene what the table shows, and the page the places of its words. Null as long as the painted table does the work. */
-export function useTable3d(scene: RefObject<HTMLElement | null>, view: PublicState, { gesture, isLate, still }: { gesture: Gesture | null; isLate: boolean; still: boolean }): Spots | null {
+export function useTable3d(scene: RefObject<HTMLElement | null>, view: PublicState, { gesture, isLate, since, still }: { gesture: Gesture | null; isLate: boolean; since: number; still: boolean }): Spots | null {
   const isReady = useCell(status) === "ready";
   // The painted table and the scene only change places between two rounds: never in the middle of a throw.
   const [set, setSet] = useState({ round: view.round, isLive: isReady });
@@ -65,8 +65,9 @@ export function useTable3d(scene: RefObject<HTMLElement | null>, view: PublicSta
   const previous = useRef<PublicState | null>(null);
   useLayoutEffect(() => {
     if (!frame) return;
-    show(toShown(view, { gesture, isLate, still, frame, isLive }), flightsOf(previous.current, view));
+    show(toShown(view, { gesture, since, isLate, still, frame, isLive }), flightsOf(previous.current, view));
     previous.current = view;
-  }, [view, gesture, isLate, still, frame, isLive]);
+  }, [view, gesture, since, isLate, still, frame, isLive]);
+  useLayoutEffect(() => hush, []);
   return isReady && isLive && frame ? spotsOf(view, frame) : null;
 }

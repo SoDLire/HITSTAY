@@ -1,7 +1,9 @@
 import { parseAvatar, type AvatarConfig } from "@/avatar/config";
 import { parseAction } from "@/hitstay/action";
 import { applyAction, autoAction, createGame, publicView } from "@/hitstay/game";
-import { secureRandom } from "@/hitstay/rng";
+import { parsePower, POWERS, type Power } from "@/hitstay/gauge";
+import { offerTo } from "@/hitstay/powers";
+import { secureRandom, shuffle } from "@/hitstay/rng";
 import type { GameState } from "@/hitstay/types";
 import { sql, transaction, type Query } from "@/lib/db";
 
@@ -14,10 +16,12 @@ export const ABSENT_MS = 20_000;
 const ABSENT_TURN_MS = 4_000;
 /** Longest wait at showdown for captains who did not press "next round". */
 const SHOWDOWN_MS = 25_000;
+/** The whole table waits for one captain to use a power or keep it: that is a short answer. */
+export const ANSWER_MS = 20_000;
 const PRESENCE_WRITE_MS = 5_000;
 const ROOM_VERSION = 2;
 
-type Seat = { id: string; token: string; name: string; avatar: AvatarConfig; lastSeen: number };
+type Seat = { id: string; token: string; name: string; avatar: AvatarConfig; lastSeen: number; /** Chosen before the game, never twice at one table. Rooms saved before powers existed have none. */ power?: Power | null };
 
 type Room = {
   version: number;
@@ -27,6 +31,8 @@ type Room = {
   game: GameState | null;
   turnStartedAt: number;
   ready: string[];
+  /** False or missing: the classic game. */
+  hasPowers?: boolean;
 };
 
 /** Errors whose message is safe to send to a client. */
@@ -37,8 +43,12 @@ function newCode(): string {
   return Array.from({ length: 5 }, () => alphabet[Math.floor(secureRandom() * alphabet.length)]).join("");
 }
 
-function newSeat(id: string, name: unknown, avatar: unknown): Seat {
-  return { id, token: crypto.randomUUID(), name: cleanName(name), avatar: parseAvatar(avatar), lastSeen: Date.now() };
+const isTaken = (seats: Seat[], power: Power): boolean => seats.some((seat) => seat.power === power);
+
+/** `power`: the one they would like, if nobody has it yet. */
+function newSeat(id: string, name: unknown, avatar: unknown, wanted: unknown, others: Seat[]): Seat {
+  const power = parsePower(wanted);
+  return { power: power && !isTaken(others, power) ? power : null, id, token: crypto.randomUUID(), name: cleanName(name), avatar: parseAvatar(avatar), lastSeen: Date.now() };
 }
 
 function cleanName(name: unknown): string {
@@ -89,6 +99,12 @@ function withGame(room: Room, game: GameState, now: number): Room {
   return { ...room, game, ready: [], turnStartedAt: samePhase ? room.turnStartedAt : now };
 }
 
+/** How long the table waits before it goes on alone. */
+function patienceOf(game: GameState): number {
+  if (game.phase === "showdown") return SHOWDOWN_MS;
+  return game.isLastCall || game.phase === "tiebreak" ? ANSWER_MS : TURN_MS;
+}
+
 /** Plays what the clock allows: expired turns, then the next round once everyone present is ready. */
 function tick(room: Room, now: number): Room {
   const { game } = room;
@@ -97,45 +113,45 @@ function tick(room: Room, now: number): Room {
   if (game.phase === "showdown") {
     const awaited = game.players.filter((p) => !p.eliminated && !room.ready.includes(p.id) && !isAbsent(room, p.id, now));
     const everyoneReady = awaited.length === 0 && room.ready.length > 0;
-    if (!everyoneReady && elapsed < SHOWDOWN_MS) return room;
+    if (!everyoneReady && elapsed < patienceOf(game)) return room;
     return withGame(room, applyAction(game, game.firstId, { type: "continue" }), now);
   }
-  const expired = pendingIds(game).filter((id) => elapsed > (isAbsent(room, id, now) ? ABSENT_TURN_MS : TURN_MS));
+  const expired = pendingIds(game).filter((id) => elapsed > (isAbsent(room, id, now) ? ABSENT_TURN_MS : patienceOf(game)));
   if (!expired.length) return room;
-  return withGame(room, expired.reduce((state, id) => applyAction(state, id, autoAction(state, id)), game), now);
+  return withGame(room, expired.reduce((state, id) => applyAction(state, id, autoAction(state, id), true), game), now);
 }
 
 function roomView(room: Room, viewerId: string | null, now = Date.now()) {
-  const limit = room.game?.phase === "showdown" ? SHOWDOWN_MS : TURN_MS;
   return {
     code: room.code,
     hostId: room.hostId,
     you: viewerId,
-    seats: room.seats.map(({ id, name, avatar }) => ({ id, name, avatar })),
+    hasPowers: room.hasPowers ?? false,
+    seats: room.seats.map(({ id, name, avatar, power }) => ({ id, name, avatar, power: power ?? null })),
     absent: room.seats.filter((seat) => isAbsent(room, seat.id, now)).map((seat) => seat.id),
     ready: room.ready,
-    remainingMs: room.game ? Math.max(0, limit - (now - room.turnStartedAt)) : null,
+    remainingMs: room.game ? Math.max(0, patienceOf(room.game) - (now - room.turnStartedAt)) : null,
     game: room.game ? publicView(room.game, viewerId) : null,
   };
 }
 
-export async function createRoom(name: unknown, avatar: unknown) {
+export async function createRoom(name: unknown, avatar: unknown, power?: unknown) {
   await sql("delete from rooms where updated_at < now() - interval '8 hours'");
-  const seat = newSeat("p0", name, avatar);
+  const seat = newSeat("p0", name, avatar, power, []);
   for (let attempt = 0; attempt < 8; attempt++) {
-    const room: Room = { version: ROOM_VERSION, code: newCode(), hostId: seat.id, seats: [seat], game: null, turnStartedAt: Date.now(), ready: [] };
+    const room: Room = { version: ROOM_VERSION, code: newCode(), hostId: seat.id, seats: [seat], game: null, turnStartedAt: Date.now(), ready: [], hasPowers: true };
     const saved = await sql("insert into rooms (code, state) values ($1, $2::jsonb) on conflict (code) do nothing returning code", [room.code, JSON.stringify(room)]);
     if (saved.length) return { token: seat.token, playerId: seat.id, room: roomView(room, seat.id) };
   }
   throw new RoomError("busy");
 }
 
-export async function joinRoom(roomCode: string, name: unknown, avatar: unknown) {
+export async function joinRoom(roomCode: string, name: unknown, avatar: unknown, power?: unknown) {
   let seat: Seat | null = null;
   const room = await changeRoom(roomCode, (current) => {
     if (current.game) throw new RoomError("started");
     if (current.seats.length >= MAX_SEATS) throw new RoomError("full");
-    seat = newSeat(`p${current.seats.length}`, name, avatar);
+    seat = newSeat(`p${current.seats.length}`, name, avatar, power, current.seats);
     return { ...current, seats: [...current.seats, seat] };
   });
   const { token, id } = seat!;
@@ -168,14 +184,33 @@ function leaveRoom(room: Room, seat: Seat): Room {
   return touch(room, seat.id, 0);
 }
 
+/** Before the game: each captain picks a power nobody has, and the host says whether there are any. */
+function prepare(room: Room, seat: Seat, body: Record<string, unknown>): Room {
+  if (room.game) throw new RoomError("started");
+  if (body.type === "mode") {
+    if (seat.id !== room.hostId) throw new RoomError("host only");
+    return { ...room, hasPowers: body.hasPowers === true };
+  }
+  const power = parsePower(body.power);
+  if (power && isTaken(room.seats.filter(({ id }) => id !== seat.id), power)) throw new RoomError("taken");
+  return { ...room, seats: room.seats.map((other) => (other.id === seat.id ? { ...other, power } : other)) };
+}
+
+/** Whoever did not choose gets one of those that are left. */
+function dealPowers(seats: Seat[]): Seat[] {
+  const free = shuffle(POWERS.filter((power) => !isTaken(seats, power)), secureRandom);
+  return seats.map((seat) => (seat.power ? seat : { ...seat, power: free.pop() }));
+}
+
 function startGame(room: Room, seat: Seat, now: number): Room {
   if (room.game && room.game.phase !== "over") throw new RoomError("started");
   if (seat.id !== room.hostId && !isAbsent(room, room.hostId, now)) throw new RoomError("host only");
   if (room.seats.length < 2) throw new RoomError("alone");
   // For another game, only those still here are dealt in. Seats are numbered again from the host.
-  const seats = room.game ? renumber(room.seats.filter((s) => !isAbsent(room, s.id, now))) : room.seats;
-  if (seats.length < 2) throw new RoomError("alone");
-  const game = createGame(seats.map(({ id, name, avatar }) => ({ id, name, avatar })));
+  const present = room.game ? renumber(room.seats.filter((s) => !isAbsent(room, s.id, now))) : room.seats;
+  if (present.length < 2) throw new RoomError("alone");
+  const seats = room.hasPowers ? dealPowers(present) : present;
+  const game = createGame(seats.map(({ id, name, avatar, power }) => ({ id, name, avatar, power: (room.hasPowers && power) || undefined })));
   return { ...room, seats, hostId: seats[0].id, game, ready: [], turnStartedAt: now };
 }
 
@@ -185,11 +220,15 @@ function play(room: Room, seat: Seat, body: Record<string, unknown>, now: number
   // A reveal is simultaneous: other captains may move the turn counter meanwhile, but not the round.
   const isStale = action.type === "reveal" ? body.round !== room.game.round : body.turn !== room.game.turn;
   if (isStale) throw new RoomError("stale");
+  // A second click on a power already used in secret: the turn did not move, and nothing must say why.
+  if (action.type === "power" && !offerTo(room.game, seat.id)) throw new RoomError("stale");
   if (action.type === "continue") {
     if (room.game.phase !== "showdown") throw new RoomError("stale");
     return tick({ ...room, ready: [...new Set([...room.ready, seat.id])] }, now);
   }
-  return withGame(room, applyAction(room.game, seat.id, action), now);
+  const game = applyAction(room.game, seat.id, action);
+  // Used in secret: the clock the others can read goes on as if nothing had happened.
+  return game.turn === room.game.turn ? { ...room, game } : withGame(room, game, now);
 }
 
 export async function actRoom(roomCode: string, token: string, input: unknown) {
@@ -201,6 +240,7 @@ export async function actRoom(roomCode: string, token: string, input: unknown) {
     if (body.type === "leave") return leaveRoom(current, seat);
     const present = tick(touch(current, seat.id, now), now);
     if (body.type === "start") return startGame(present, seat, now);
+    if (body.type === "choose" || body.type === "mode") return prepare(present, seat, body);
     if (body.type === "act") return play(present, seat, body, now);
     throw new RoomError("unknown request");
   });

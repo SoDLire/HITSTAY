@@ -712,5 +712,50 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Limites connues, sur la page d'essai seulement : le décor peint ne tourne pas avec la table, et les vagues du tapis y sont un peu tassées. La caméra du jeu ne bouge jamais.
 - Non testé : vrai téléphone, Safari, Firefox, le portable des photos. Ce portable joue sur la table peinte : rien de ce travail ne s'y verra tant que la 3D ne s'y lance pas.
 - Avis de Sofiaan sur les images avant / après : « Niquel push ».
-- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie. Le site de test montre encore `fbe6a09`.
-- Prochaine action concrète : mettre cette version sur le site de test si Sofiaan le demande, puis l'essayer sur un vrai téléphone.
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie. C'est `394c9c0`.
+- Mise en ligne : 1er janvier 2027, à la demande de Sofiaan, le site de test montre `394c9c0`. Observé sur le site : partie solo à six sur PC, manche en ligne à deux (PC et téléphone simulé) jouée sans erreur, 3D affichée sur les deux.
+  - Un essai sur téléphone simulé, lancé juste après la mise en ligne avec plusieurs navigateurs à la fois, n'a pas atteint la table en 20 s. Non reproduit en 13 essais, dont réseau lent et processeur ralenti. Cause non établie, la surcharge de la machine de test est supposée.
+  - Sur un réseau très lent (1,6 Mb/s, processeur ralenti six fois), la 3D n'était pas arrivée après 23 s : la table peinte s'affiche et permet de jouer.
+- Prochaine action concrète : essayer le site sur un vrai téléphone.
+
+## 1er janvier 2027 — Pouvoirs à débloquer, et tapis refait
+
+- **Demandé par Sofiaan** : une jauge de spécial par joueur, une signature visuelle par pouvoir, l'animation de tapis refaite. Rien publié sans son accord.
+- État initial : commit `394c9c0`. Sauvegarde : étiquette locale `sauvegarde-avant-pouvoirs`, non poussée.
+- Décisions de Sofiaan :
+  - Le brief « Le Pacte des marées » est introuvable dans le dépôt et les dossiers accessibles. Sofiaan a choisi « Pars sur ta lecture » : les six règles ci-dessous sont donc **proposées par Claude, à valider en jouant**.
+  - « Chacun choisit » : chaque joueur prend son pouvoir avant la partie, jamais deux fois le même à une table.
+- Règles des six pouvoirs (`src/hitstay/powers.ts`) :
+  - Second souffle : un HIT vient de faire dépasser la limite ; la carte est rendue, la main reste.
+  - Fausse donne : deux cartes identiques ; l'une part contre la deuxième carte de la pioche (la première peut avoir été vue par la Vigie). Secret jusqu'à l'abattage.
+  - Vétéran : une carte de plus au départage, proposé avant le paiement et seulement si le pot principal change.
+  - Dernier mot : les dernières mises viennent de se fermer ; une relance les rouvre.
+  - Vigie : voir seul la prochaine carte. La table voit l'usage, jamais la carte.
+  - Contre-courant : un −1 compte +1 pour la manche. Secret si ce −1 est caché.
+  - Une main couchée, jamais montrée, n'est jamais racontée à la table.
+- Jauge (`src/hitstay/gauge.ts`, valeurs réglables) : 6 crans, +1 pour une décision volontaire, +1 pour une main valide à l'abattage, +1 pour la limite exacte. Une seule utilisation par partie, le mode classique n'a ni jauge ni pouvoir.
+- Tapis, cause du bug, filmée avant correction : aucun événement « tapis » n'existait. Le mot, l'éclair, la plaque et les jetons le devinaient chacun de leur côté. Un tapis en suivant qui fermait les mises n'était pas annoncé et ouvrait les mains pendant l'éclair ; sur trois tapis rapprochés, seuls les derniers jetons partaient et le pot restait en retard ; un tapis sur l'ante ne montrait rien.
+- Tapis, correction : le moteur date le passage à tapis (`allInAt`), et une seule séquence le raconte (`AllIn.tsx`, `AllInInk.tsx`, `allin.css`). L'ancienne est retirée. La règle des mises et les pots secondaires ne changent pas.
+- Fichiers : `src/hitstay/{gauge,powers,hands,aiPowers}.ts`, `src/ui/{PowerMark,PowerOffer,PowerPicker,Signature,Told,AllIn}.tsx`, `src/table3d/{Signature,AllInInk}.tsx`, `src/app/{powers,allin}.css`, `src/i18n/powers.ts`, `public/assets/powers/` (330 Ko, dessinés par `tools/power-art/draw.py`), et les fichiers du moteur, du serveur et de la table qui les appellent.
+- Observé, version compilée, Chrome sur ce PC :
+  - Tests : 702 sur 702 ; types et lint sans remarque.
+  - En ligne de deux à six : toutes les réponses du serveur contrôlées (plus de 8 000), aucune carte cachée ni pouvoir secret envoyé à un adversaire. Un effet ne se rejoue pas après un rechargement ni une coupure.
+  - Solo, appareil partagé et classique, sur PC et téléphone simulé : parties jouées sans erreur, aucune aura bloquée, jetons conservés. Un vrai double clic ne dépense qu'une fois.
+  - Images par seconde à six : PC 109 pendant un tapis, 127 à 129 pendant un pouvoir, 130 au repos ; téléphone simulé ralenti quatre fois, 75 à 83 et 60 à 120, contre 122 au repos.
+- Équilibre, parties entières entre ordinateurs :
+
+  | Joueurs | Parties | Manches par partie | Manche du déblocage | Joueurs débloqués | Pouvoirs utilisés par partie |
+  |---|---|---|---|---|---|
+  | 2 | 150 | 34 | 5,1 | 100 % | 1,9 |
+  | 4 | 72 | 44 | 5,0 | 84 % | 2,8 |
+  | 6 | 54 | 66 | 5,1 | 64 % | 3,3 |
+
+  Les joueurs jamais débloqués ont tous été éliminés entre les manches 1 et 6 (médiane : 3 à quatre, 2 à six), sauf trois vainqueurs de parties finies en 2 ou 3 manches. Aucun joueur resté en jeu ne reste sans pouvoir.
+
+  Un pouvoir débloqué sert dans 84 à 93 % des cas. Le Vétéran est le moins utilisé (59 à 66 %), car il n'apparaît que s'il change le pot. De vrais joueurs peuvent donner d'autres chiffres.
+- Relecture par d'autres agents, corrigé à la suite : une Fausse donne pouvait prendre la carte vue par la Vigie ; une trace de pouvoir secret pouvait rester au passage d'un appareil partagé ; l'effet n'était pas dit aux lecteurs d'écran.
+- Le Pavillon fantôme, le Ressac et la Brume n'existent pas dans le code ni dans les documents : le retour d'un éliminé n'a pas pu être joué. Un test vérifie qu'un éliminé garde sa jauge, y compris après une sauvegarde.
+- À trancher : un pouvoir secret utilisé puis couché n'est jamais annoncé. Les adversaires voient donc encore « prêt » sur un pouvoir dépensé.
+- Non testé : vrai téléphone, Safari, Firefox, le portable des photos, des parties entre vraies personnes.
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
+- Prochaine action concrète : Sofiaan regarde les deux vidéos, joue une partie et valide ou corrige les six règles.

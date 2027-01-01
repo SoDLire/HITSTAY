@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AvatarConfig } from "@/avatar/config";
 import { CREW } from "@/avatar/crew";
-import { buildAiView, chooseAiAction, type Level } from "@/hitstay/ai";
+import { playBot, type Level } from "@/hitstay/ai";
+import type { Power } from "@/hitstay/gauge";
 import { applyAction, createGame, publicView } from "@/hitstay/game";
 import { RuleError, type Action, type GameState, type PublicState } from "@/hitstay/types";
 import { hasAnyonePaid, moveAfter, NO_MOVE } from "./motion";
+import { SIGNATURE_MS } from "./signatures";
 import type { Captain } from "./storage";
 
 export type LocalMode = "solo" | "local";
@@ -13,18 +16,23 @@ export type LocalMode = "solo" | "local";
 const BOT_DELAY_MS = 900;
 /** Chips just crossed the table: time to see who paid, and how much, before the next captain answers. */
 const AFTER_CHIPS_MS = 1_500;
-const BOTS = [
-  { name: "Akane", avatar: CREW.akane.look },
-  { name: "Genzo", avatar: CREW.genzo.look },
-  { name: "Mori", avatar: CREW.mori.look },
-  { name: "Suzu", avatar: CREW.suzu.look },
-  { name: "Renji", avatar: CREW.renji.look },
+/** Each of the crew has a power of their own. */
+const BOTS: { name: string; avatar: AvatarConfig; power: Power }[] = [
+  { name: "Akane", avatar: CREW.akane.look, power: "falseDeal" },
+  { name: "Genzo", avatar: CREW.genzo.look, power: "veteran" },
+  { name: "Mori", avatar: CREW.mori.look, power: "lastWord" },
+  { name: "Suzu", avatar: CREW.suzu.look, power: "lookout" },
+  { name: "Renji", avatar: CREW.renji.look, power: "countercurrent" },
 ];
+
+/** The one nobody of the crew has: theirs, when the player takes their own. */
+const SPARE: Power = "secondWind";
 
 /** Who sits where. Alone, the crew takes the other seats. `captains`: the people who play. */
 export function lineUp(mode: LocalMode, count: number, captains: Captain[]) {
-  const people = captains.map(({ name, look }) => ({ name, avatar: look, isBot: false }));
-  return (mode === "solo" ? [people[0], ...BOTS.map((bot) => ({ ...bot, isBot: true }))] : people).slice(0, count);
+  const people = captains.map(({ name, look, power }) => ({ name, avatar: look, power, isBot: false }));
+  const crew = BOTS.map((bot) => ({ ...bot, power: bot.power === people[0].power ? SPARE : bot.power, isBot: true }));
+  return (mode === "solo" ? [people[0], ...crew] : people).slice(0, count);
 }
 
 /** Whoever the table is waiting for: the next captain to reveal, or the one whose turn it is. */
@@ -55,15 +63,16 @@ export function useLocalGame() {
     const hasPaid = !!game && !!before.current && hasAnyonePaid(before.current, game);
     before.current = game;
     if (!game || !botId) return;
-    const timer = window.setTimeout(() => setGame(applyAction(game, botId, chooseAiAction(buildAiView(game, botId), Math.random, level))), hasPaid ? AFTER_CHIPS_MS : BOT_DELAY_MS);
+    const isPowerTold = game.players.some((p) => p.powerToldAt === game.turn);
+    const timer = window.setTimeout(() => setGame(playBot(game, botId, Math.random, level)), isPowerTold ? SIGNATURE_MS : hasPaid ? AFTER_CHIPS_MS : BOT_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [game, botId, level]);
 
   const awaited = game && mode === "local" ? awaitedId(game, false) : null;
   const passTo = awaited && awaited !== seated ? game!.players.find((p) => p.id === awaited)! : null;
 
-  function start(nextMode: LocalMode, count: number, captains: Captain[], nextLevel: Level) {
-    const seats = lineUp(nextMode, count, captains).map((seat, i) => ({ id: `p${i}`, ...seat }));
+  function start(nextMode: LocalMode, count: number, captains: Captain[], nextLevel: Level, hasPowers: boolean) {
+    const seats = lineUp(nextMode, count, captains).map(({ power, ...seat }, i) => ({ id: `p${i}`, ...seat, power: hasPowers ? power : undefined }));
     setMode(nextMode);
     setLevel(nextLevel);
     setSeated(nextMode === "solo" ? "p0" : "");

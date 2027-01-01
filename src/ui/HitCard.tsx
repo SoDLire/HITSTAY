@@ -3,7 +3,7 @@
 import { useRef, type CSSProperties, type PointerEvent } from "react";
 import { isStill, useDealt } from "./motion";
 
-type Props = { value?: number | null; onClick?: () => void; /** Printed above a card that the whole table sees. */ tag?: string; label?: string; /** Rank in the deal, for a card that comes from the deck. */ dealt?: number; /** It made the difference between two equal totals. */ isExtra?: boolean; style?: CSSProperties };
+type Props = { value?: number | null; /** A −1 that a power makes count +1. */ isTurned?: boolean; onClick?: () => void; /** Printed above a card that the whole table sees. */ tag?: string; label?: string; /** Rank in the deal, for a card that comes from the deck. */ dealt?: number; /** It made the difference between two equal totals. */ isExtra?: boolean; style?: CSSProperties };
 
 /** The card leans under the finger or the mouse, like a real one held by its edge. */
 function lean(event: PointerEvent<HTMLElement>) {
@@ -18,12 +18,12 @@ function release(event: PointerEvent<HTMLElement>) {
   event.currentTarget.style.removeProperty("--lean-x");
 }
 
-export function HitCard({ value, onClick, tag, label, dealt, isExtra, style }: Props) {
+export function HitCard({ value, isTurned, onClick, tag, label, dealt, isExtra, style }: Props) {
   const card = useRef<HTMLElement>(null);
   useDealt(card, dealt);
   const hidden = value == null;
-  const className = ["hit-card", hidden ? "back" : value < 0 ? "minus" : "", tag ? "shown" : "", isExtra ? "extra" : ""].filter(Boolean).join(" ");
-  const text = hidden ? "" : value < 0 ? `−${-value}` : value;
+  const className = ["hit-card", hidden ? "back" : value < 0 ? "minus" : isTurned ? "turned" : "", tag ? "shown" : "", isExtra ? "extra" : ""].filter(Boolean).join(" ");
+  const text = hidden ? "" : value < 0 ? `−${-value}` : isTurned ? `+${value}` : value;
   const faces = (
     <>
       <span className="flip">

@@ -61,11 +61,25 @@ const COUNT_MS = 700;
 /** Time to read why a hand wins before its chips move. */
 const PROOF_MS = 650;
 
+/** A captain bets their last chip: one sequence, told at their own seat. The light and the frame first, then the word while the chips go from the reserve to the bet and on to the pot, then the impact. In milliseconds. */
+export const ALL_IN = { word: 150, impact: 450, land: 760, length: 850, chips: { most: 7, first: 150, step: 12, duration: 680 } } as const;
+
+/** The turn a captain went all-in, if this table was there to see it. `since`: the last turn played before it opened. Coming back to it, or receiving the same view again, tells nothing twice. */
+export const freshAllIn = ({ allInAt }: PublicPlayer, since: number): number | null => (allInAt !== null && allInAt > since ? allInAt : null);
+
+const isJustAllIn = (view: PublicState): boolean => view.players.some((p) => p.allInAt === view.turn);
+
+/** When the chips of the last move lie in the pot. */
+export const landingOf = (view: PublicState): number => (isJustAllIn(view) ? ALL_IN.land : CHIPS_LAND_MS);
+
+/** The answer that closes the bets may be an all-in: hands wait until it is told. */
+export const holdOf = (view: PublicState): number => ((view.phase === "showdown" || view.phase === "tiebreak") && !view.uncontested && isJustAllIn(view) ? ALL_IN.length : 0);
+
 /** When the reason is underlined. Nothing to prove when everyone else folded. */
 export const proofTimeOf = (view: PublicState): number => {
   if (view.uncontested) return 0;
   const last = view.players.reduce((order, p, i) => (p.folded || p.eliminated ? order : i), 0);
-  return last * TURN_MS + COUNT_MS;
+  return holdOf(view) + last * TURN_MS + COUNT_MS;
 };
 
 /** When the pot leaves for the winner. */
@@ -85,7 +99,7 @@ export function hasAnyonePaid(before: { players: { id: string; chips: number }[]
 }
 
 /** What a captain just did, in front of everyone. `amount`: chips added to the bet by a raise, or else chips paid. */
-export type Gesture = { id: string; act: NonNullable<PublicPlayer["badge"]>; amount: number | null };
+export type Gesture = { id: string; act: NonNullable<PublicPlayer["badge"]> | "POWER"; amount: number | null };
 
 /** Online, several moves may arrive together: the last one is shown. Hands are read alone: nobody stands forward at the showdown. */
 export function gestureOf(before: PublicState, now: PublicState): Gesture | null {
@@ -106,7 +120,11 @@ export function gestureOf(before: PublicState, now: PublicState): Gesture | null
     if (player.stayed && !was.stayed) return [{ id, act: "STAY", amount: null }];
     return player.revealed && !was.revealed ? [{ id, act: "REVEAL", amount: null }] : [];
   });
-  return changes.at(-1) ?? (before.toAct ? { id: before.toAct, act: before.phase === "hitstay" ? "STAY" : "CHECK", amount: null } : null);
+  if (changes.length) return changes[changes.length - 1];
+  // A power that only its owner feels: they stand forward, and nothing else was played.
+  const user = now.players.find((p) => p.special?.usedAt === now.turn);
+  if (user) return { id: user.id, act: "POWER", amount: null };
+  return (before.toAct ? { id: before.toAct, act: before.phase === "hitstay" ? "STAY" : "CHECK", amount: null } : null);
 }
 
 export type Move = { /** The bet everyone has to answer, and what it added. */ raise: { id: string; by: number } | null; /** Chips are on their way to the pot. */ hasPaid: boolean; /** Who stands forward until the next captain acts. */ gesture: Gesture | null };
@@ -169,31 +187,39 @@ function pourInk(stage: HTMLElement, from: Element, to: Element, isPayment: bool
   ], { duration: isPayment ? 720 : 620, delay, fill: "backwards" });
 }
 
-/** A chip crosses the cloth: its shadow slides along it while the chip itself rises, spins and lands. */
-function throwChips(stage: HTMLElement, from: Element, to: Element, amount: number, pace: typeof BET | typeof PAYMENT, delay = 0) {
-  const start = spotIn(stage, from);
-  const end = spotIn(stage, to);
+type Pace = typeof BET | typeof PAYMENT | typeof ALL_IN.chips;
+
+/** A chip crosses the cloth, from one stop to the next: its shadow slides along it while the chip itself rises, spins and lands. */
+function throwChips(stage: HTMLElement, stops: readonly Element[], amount: number, pace: Pace, delay = 0) {
+  const [start, ...ends] = stops.map((stop) => spotIn(stage, stop));
+  const end = ends[ends.length - 1];
   const count = Math.min(pace.most, Math.max(1, Math.ceil(amount / 3)));
-  const height = 40 + Math.hypot(end.x - start.x, end.y - start.y) * 0.18;
+  const height = (40 + Math.hypot(end.x - start.x, end.y - start.y) * 0.18) / ends.length;
+  /** Share of the time after which a leg of the way is over. */
+  const over = (legs: number) => (legs / ends.length) * 0.8;
   for (let i = 0; i < count; i++) {
     const { prop: token, play } = stageProp(stage, "token", { left: `${start.x}px`, top: `${start.y}px` });
     token.append(document.createElement("b"));
-    const dx = end.x - start.x + (Math.random() - 0.5) * 34;
-    const dy = end.y - start.y + (Math.random() - 0.5) * 16;
+    const [aside, ahead] = [(Math.random() - 0.5) * 34, (Math.random() - 0.5) * 16];
+    const places = ends.map(({ x, y }) => `translate(${x - start.x + aside}px, ${y - start.y + ahead}px)`);
+    const last = places[places.length - 1];
+    const spin = 720 * ends.length;
     const timing = { duration: pace.duration, delay: delay + pace.first + i * pace.step, fill: "backwards" } as const;
     token.firstElementChild?.animate([
       { transform: "translateY(0) rotateX(0deg)", easing: "cubic-bezier(0.2, 0.6, 0.4, 1)" },
-      { transform: `translateY(${-height}px) rotateX(420deg)`, offset: 0.42, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" },
-      { transform: "translateY(0) rotateX(720deg)", offset: 0.76, easing: "ease-out" },
-      { transform: "translateY(-9px) rotateX(720deg)", offset: 0.87, easing: "ease-in" },
-      { transform: "translateY(0) rotateX(720deg)" },
+      ...ends.flatMap((_, leg) => [
+        { transform: `translateY(${-height}px) rotateX(${leg * 720 + 420}deg)`, offset: over(leg + 0.52), easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" },
+        { transform: `translateY(0) rotateX(${(leg + 1) * 720}deg)`, offset: over(leg + 0.95), easing: "ease-out" },
+      ]),
+      { transform: `translateY(-9px) rotateX(${spin}deg)`, offset: 0.87, easing: "ease-in" },
+      { transform: `translateY(0) rotateX(${spin}deg)` },
     ], timing);
     play([
       { transform: "translate(0, 0)", opacity: 0 },
       { opacity: 1, offset: 0.08 },
-      { transform: `translate(${dx}px, ${dy}px)`, opacity: 1, offset: 0.8 },
-      { transform: `translate(${dx}px, ${dy}px)`, opacity: 1, offset: 0.94 },
-      { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 },
+      ...places.map((transform, leg) => ({ transform, opacity: 1, offset: over(leg + 1) })),
+      { transform: last, opacity: 1, offset: 0.94 },
+      { transform: last, opacity: 0 },
     ], timing);
   }
 }
@@ -201,17 +227,19 @@ function throwChips(stage: HTMLElement, from: Element, to: Element, amount: numb
 /** The round starts under our eyes: nobody has shown a card yet. */
 export const isFresh = (view: PublicState): boolean => view.phase === "reveal" && !view.players.some((p) => p.revealed);
 
-/** Chips that change hands: from a captain to the pot or, for a payment, from the pot to a winner. */
-export type Flight = { id: string; amount: number; isPayment: boolean };
+/** Chips that change hands: from a captain to the pot or, for a payment, from the pot to a winner. `isAllIn`: their last ones, from the reserve. */
+export type Flight = { id: string; amount: number; isPayment: boolean; isAllIn: boolean };
 
 export function flightsOf(before: PublicState | null, now: PublicState): Flight[] {
   // Pass and play: whoever sits down after the first reveal finds the antes already in the pot.
   if (before ? before.turn === now.turn : !isFresh(now)) return [];
   const isNewRound = before?.round !== now.round;
-  return now.players.flatMap(({ id, committed }) => {
+  return now.players.flatMap((player) => {
+    const { id, committed } = player;
     const paid = committed - (isNewRound ? 0 : before?.players.find((p) => p.id === id)?.committed ?? 0);
     const won = now.phase === "showdown" && before?.phase !== "showdown" ? now.lastPayouts[id] ?? 0 : 0;
-    return [{ id, amount: paid, isPayment: false }, { id, amount: won, isPayment: true }].filter(({ amount }) => amount > 0);
+    const isAllIn = freshAllIn(player, before?.turn ?? -1) !== null;
+    return [{ id, amount: paid, isPayment: false, isAllIn }, { id, amount: won, isPayment: true, isAllIn: false }].filter(({ amount }) => amount > 0);
   });
 }
 
@@ -235,14 +263,16 @@ export function useChipFlights(stage: RefObject<HTMLElement | null>, view: Publi
     /** Chips leave what is written on the cloth in front of the captain. */
     const stakeOf = (id: string) => root.querySelector(`[data-seat="${id}"] .stake`) ?? chipsOf(id);
     const raiser = raiserOf(before, view);
-    const start = raiser && stakeOf(raiser.id);
+    const start = raiser && !raiser.allIn && stakeOf(raiser.id);
     if (start) pourInk(root, start, pot, false, BET.first - 40);
-    for (const { id, amount, isPayment } of flights) {
-      const seat = isPayment ? chipsOf(id) : stakeOf(id);
-      if (!seat) continue;
-      if (!isPayment) { throwChips(root, seat, pot, amount, BET); continue; }
-      throwChips(root, pot, seat, amount, PAYMENT, payTimeOf(view));
-      pourInk(root, pot, seat, true, payTimeOf(view));
+    for (const { id, amount, isPayment, isAllIn } of flights) {
+      const [reserve, stake] = [chipsOf(id), stakeOf(id)];
+      if (!reserve || !stake) continue;
+      if (isAllIn) throwChips(root, [reserve, stake, pot], amount, ALL_IN.chips);
+      else if (!isPayment) throwChips(root, [stake, pot], amount, BET);
+      if (!isPayment) continue;
+      throwChips(root, [pot, reserve], amount, PAYMENT, payTimeOf(view));
+      pourInk(root, pot, reserve, true, payTimeOf(view));
     }
   }, [stage, view]);
   // Effects turned off in the middle of a gesture: the table is at rest at once.
@@ -266,13 +296,24 @@ export function useIsPaid(view: PublicState, still: boolean): boolean {
   return still || view.phase !== "showdown" || paidRound === view.round;
 }
 
-/** The pot keeps what it holds until the new chips land on it: an empty cloth would hide the gesture. */
-export function useLanded(value: number, still: boolean, initial: number): number {
+/** The pot keeps what it holds until the new chips land on it: an empty cloth would hide the gesture. Each payment lands in its turn, even when the next one follows at once. */
+export function useLanded(value: number, still: boolean, initial: number, landing: number = CHIPS_LAND_MS): number {
   const [landed, setLanded] = useState(initial);
+  const air = useRef({ last: 0, timers: new Set<number>() });
   useEffect(() => {
-    const timer = window.setTimeout(() => setLanded(value), still ? 0 : CHIPS_LAND_MS);
-    return () => window.clearTimeout(timer);
+    const now = performance.now();
+    const { timers, last } = air.current;
+    const at = still ? now : Math.max(last, now + landing);
+    air.current.last = at;
+    const timer = window.setTimeout(() => { timers.delete(timer); setLanded(value); }, at - now);
+    timers.add(timer);
+    // The moment belongs to the payment: knowing later how the next one travels must not land this one again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, still]);
+  useEffect(() => {
+    const { timers } = air.current;
+    return () => { timers.forEach((timer) => window.clearTimeout(timer)); timers.clear(); };
+  }, []);
   return still ? value : landed;
 }
 

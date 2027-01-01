@@ -1,6 +1,9 @@
 import { parseAction } from "./action";
 import { DEFAULT_AVATAR, type AvatarConfig } from "@/avatar/config";
 import { anteForRound, rollDie, shuffledDeck } from "./deck";
+import { GAUGE, notchesOf, type Power } from "./gauge";
+import { handCards, handsOf, handSum, live, reachOf } from "./hands";
+import { canBreakTie, canReopen, changeHand, isLasting, offerTo } from "./powers";
 import { hashSeed, mulberry32, secureRandom } from "./rng";
 import { orderFrom, potsOf, resolveShowdown } from "./showdown";
 import { RuleError, type Action, type GameState, type Player, type PublicState, type RoundRecord } from "./types";
@@ -24,10 +27,6 @@ function clone(state: GameState): GameState {
 
 function active(state: GameState): Player[] {
   return state.players.filter((p) => !p.eliminated);
-}
-
-function live(state: GameState): Player[] {
-  return state.players.filter((p) => !p.eliminated && !p.folded);
 }
 
 function byId(state: GameState, id: string): Player {
@@ -55,13 +54,6 @@ function nextLive(state: GameState, fromId: string, pred: (p: Player) => boolean
   return null;
 }
 
-/** How high a captain can bet in total: everything left, but no more than one rival could match. */
-export function reachOf(state: GameState, playerId: string): number {
-  const player = byId(state, playerId);
-  const rivals = live(state).filter((p) => p.id !== playerId).map((p) => p.chips + p.committed);
-  return Math.min(player.chips + player.committed, Math.max(0, ...rivals));
-}
-
 function pay(state: GameState, player: Player, amount: number) {
   const paid = Math.max(0, Math.min(amount, player.chips));
   player.chips -= paid;
@@ -69,6 +61,7 @@ function pay(state: GameState, player: Player, amount: number) {
   state.pot += paid;
   if (player.chips === 0) {
     player.allIn = true;
+    player.allInAt = state.turn;
     player.badge = "ALL-IN";
   }
 }
@@ -83,14 +76,6 @@ function log(state: GameState, line: string) {
 
 function remember(state: GameState, record: RoundRecord) {
   state.history = [...state.history, record].slice(-HISTORY_KEPT);
-}
-
-export function handCards(player: Player): number[] {
-  return [...player.hole, ...player.hits].map((c) => c.value);
-}
-
-export function handSum(player: Player): number {
-  return handCards(player).reduce((a, b) => a + b, 0);
 }
 
 function bettingDone(state: GameState): boolean {
@@ -114,6 +99,7 @@ function returnUnmatched(state: GameState) {
   highest.chips += excess;
   highest.committed -= excess;
   highest.allIn = false;
+  highest.allInAt = null;
   if (highest.badge === "ALL-IN") highest.badge = "RAISE";
   state.pot -= excess;
   state.currentBet = highest.committed;
@@ -156,15 +142,44 @@ function advanceHit(state: GameState, fromId: string) {
   state.toAct = nextLive(state, fromId, (p) => !p.stayed);
 }
 
+/** Once the pots are settled, and only from what the whole table knows by then. */
+function fillGauges(state: GameState) {
+  for (const player of active(state)) {
+    if (!player.power) continue;
+    const sum = state.uncontested || player.folded ? null : handSum(player);
+    player.gauge = Math.min(GAUGE.size, player.gauge + notchesOf(player.hasPlayed, sum, state.limit));
+  }
+}
+
+/** The last bets are closed. Everyone knows who holds the last word, and that it is ready: waiting for them says nothing of their hand. */
+function closeBets(state: GameState) {
+  const last = state.players.find((p) => canReopen(state, p));
+  if (!last) return beginShowdown(state);
+  state.isLastCall = true;
+  state.toAct = last.id;
+}
+
+/** Hands are open: what one of them owes to a power used in secret is told now. Of a hand nobody saw, nothing ever is. */
 function beginShowdown(state: GameState) {
+  state.isLastCall = false;
+  for (const player of live(state)) {
+    if (player.powerUsedAt != null && player.powerToldAt == null && player.powerRound === state.round) player.powerToldAt = state.turn;
+  }
+  const veteran = state.players.find((p) => canBreakTie(state, p));
+  if (!veteran) return settle(state);
+  state.phase = "tiebreak";
+  state.toAct = veteran.id;
+}
+
+/** Pays every pot, once. `bonusId`: whose hand counts one more card for the main one. */
+function settle(state: GameState, bonusId: string | null = null) {
   state.phase = "showdown";
   state.toAct = null;
-  const contenders = live(state);
+  state.bonusId = bonusId;
   const order = orderFrom(seatOrder(state), seatsMap(state), byId(state, state.firstId).seat);
   const payouts: Record<string, number> = {};
-  state.pots = potsOf(state.players).map((pot) => {
-    const hands = contenders.filter((p) => pot.players.includes(p.id)).map((p) => ({ id: p.id, seat: p.seat, cards: handCards(p) }));
-    const result = resolveShowdown(state.limit, hands, pot.amount, order);
+  state.pots = potsOf(state.players).map((pot, rank) => {
+    const result = resolveShowdown(state.limit, handsOf(state, pot.players), pot.amount, order, rank === 0 ? bonusId : null);
     for (const [id, amount] of Object.entries(result.payouts)) payouts[id] = (payouts[id] ?? 0) + amount;
     return { ...pot, winners: result.winners };
   });
@@ -194,6 +209,7 @@ function beginShowdown(state: GameState) {
   };
   remember(state, record);
   state.pot = 0;
+  fillGauges(state);
   log(state, `Showdown. ${state.winners.map((id) => byId(state, id).name).join(", ")} take the pot.`);
 }
 
@@ -224,6 +240,7 @@ function awardFoldWin(state: GameState) {
       })),
   });
   state.pot = 0;
+  fillGauges(state);
   state.phase = "showdown";
   state.toAct = null;
   log(state, `${winner.name} takes the pot. Everyone else folded.`);
@@ -267,6 +284,8 @@ export function startRound(state: GameState) {
   const rand = randOf(state);
   state.round += 1;
   state.uncontested = false;
+  state.isLastCall = false;
+  state.bonusId = null;
   state.pot = 0;
   state.winners = [];
   state.pots = [];
@@ -282,17 +301,21 @@ export function startRound(state: GameState) {
     player.folded = player.eliminated;
     player.stayed = false;
     player.allIn = false;
+    player.allInAt = null;
     player.committed = 0;
     player.acted = false;
     player.revealIndex = null;
     player.hole = [];
     player.hits = [];
     player.badge = null;
+    player.hasPlayed = false;
+    player.peek = null;
     if (player.eliminated) continue;
     player.chips -= state.ante;
     player.committed = state.ante;
     state.pot += state.ante;
     player.allIn = player.chips === 0;
+    player.allInAt = player.allIn ? state.turn : null;
     player.hole = [state.deck.shift()!, state.deck.shift()!, state.deck.shift()!];
   }
   state.currentBet = state.ante;
@@ -302,7 +325,7 @@ export function startRound(state: GameState) {
 }
 
 export function createGame(
-  seats: { id: string; name: string; avatar?: AvatarConfig; isBot?: boolean }[],
+  seats: { id: string; name: string; avatar?: AvatarConfig; isBot?: boolean; power?: Power }[],
   seed: string | null = null,
 ): GameState {
   const rand = seed === null ? secureRandom : mulberry32(hashSeed(seed));
@@ -316,6 +339,7 @@ export function createGame(
     folded: false,
     stayed: false,
     allIn: false,
+    allInAt: null,
     committed: 0,
     acted: false,
     revealIndex: null,
@@ -323,6 +347,13 @@ export function createGame(
     hits: [],
     badge: null,
     seat: index,
+    power: seat.power ?? null,
+    gauge: 0,
+    powerUsedAt: null,
+    powerToldAt: null,
+    powerRound: null,
+    peek: null,
+    hasPlayed: false,
   }));
   const firstId = players[Math.floor(rand() * players.length)].id;
   const state: GameState = {
@@ -347,6 +378,8 @@ export function createGame(
     rngState: seed === null ? 0 : hashSeed(`${seed}-rng`),
     turn: 0,
     uncontested: false,
+    isLastCall: false,
+    bonusId: null,
   };
   startRound(state);
   return state;
@@ -360,7 +393,7 @@ function afterBet(state: GameState, actorId: string) {
   if (bettingDone(state)) {
     returnUnmatched(state);
     if (state.phase === "bet1") beginHitStay(state);
-    else beginShowdown(state);
+    else closeBets(state);
     return;
   }
   state.toAct = nextLive(state, actorId, (p) => p.chips > 0 && (!p.acted || p.committed < state.currentBet));
@@ -368,12 +401,50 @@ function afterBet(state: GameState, actorId: string) {
 
 /** Raise amounts on top of the current bet, or null when no raise is possible. */
 export function raiseBounds(state: GameState, playerId: string): { min: number; max: number } | null {
-  if ((state.phase !== "bet1" && state.phase !== "bet2") || state.toAct !== playerId) return null;
+  if ((state.phase !== "bet1" && state.phase !== "bet2") || state.isLastCall || state.toAct !== playerId) return null;
   const max = reachOf(state, playerId) - state.currentBet;
   return max >= 1 ? { min: 1, max } : null;
 }
 
-export function applyAction(input: GameState, playerId: string, unsafeAction: Action): GameState {
+function raise(state: GameState, player: Player, by: number) {
+  pay(state, player, state.currentBet + by - player.committed);
+  state.currentBet = player.committed;
+  player.acted = true;
+  player.badge = player.allIn ? "ALL-IN" : "RAISE";
+  for (const other of live(state)) {
+    if (other.id !== player.id) other.acted = false;
+  }
+  log(state, `${player.name} raises to ${state.currentBet}.`);
+  afterBet(state, player.id);
+}
+
+/** Spends a power, once, then does what it says. Nothing of this runs unless it is offered: only its owner can know that it was. */
+function applyPower(state: GameState, player: Player, by: number | undefined) {
+  const offer = offerTo(state, player.id);
+  if (!offer) throw new RuleError("no power");
+  if (offer.power === "lastWord" && (by === undefined || by > offer.max)) throw new RuleError("nobody can match that");
+  const isSecret = changeHand(state, player);
+  // The table counts turns: a secret one must not show. Its owner finds it halfway between two of them.
+  if (isSecret) state.turn -= 1;
+  player.powerUsedAt = isSecret ? state.turn + 0.5 : state.turn;
+  player.powerToldAt = isSecret ? null : state.turn;
+  player.powerRound = state.round;
+  if (isSecret) return;
+  log(state, `${player.name} uses a power.`);
+  if (offer.power === "veteran") settle(state, player.id);
+  if (offer.power === "lastWord") {
+    state.isLastCall = false;
+    raise(state, player, by!);
+  }
+  if (offer.power === "secondWind") {
+    player.stayed = true;
+    player.badge = "STAY";
+    advanceHit(state, player.id);
+  }
+}
+
+/** `isAuto`: the table plays for a captain who is not there, or let the time run out. */
+export function applyAction(input: GameState, playerId: string, unsafeAction: Action, isAuto = false): GameState {
   const action = parseAction(unsafeAction);
   const state = clone(input);
   state.turn += 1;
@@ -397,6 +468,21 @@ export function applyAction(input: GameState, playerId: string, unsafeAction: Ac
       for (const seated of active(state)) seated.badge = seated.allIn ? "ALL-IN" : null;
       beginBetting(state, "bet1");
     }
+    return state;
+  }
+
+  // A refused action is thrown away with the whole copy, this included.
+  if (!isAuto) player.hasPlayed = true;
+
+  if (action.type === "power") {
+    applyPower(state, player, action.by);
+    return state;
+  }
+  // The table only waits for one answer: use it, or keep it.
+  if (state.isLastCall || state.phase === "tiebreak") {
+    if (state.toAct !== playerId || action.type !== "keep") throw new RuleError("use it or keep it");
+    if (state.isLastCall) beginShowdown(state);
+    else settle(state);
     return state;
   }
 
@@ -431,15 +517,7 @@ export function applyAction(input: GameState, playerId: string, unsafeAction: Ac
     if (action.type === "raise") {
       const bounds = raiseBounds(state, playerId);
       if (!bounds || action.by > bounds.max) throw new RuleError("nobody can match that");
-      pay(state, player, state.currentBet + action.by - player.committed);
-      state.currentBet = player.committed;
-      player.acted = true;
-      player.badge = player.allIn ? "ALL-IN" : "RAISE";
-      for (const other of live(state)) {
-        if (other.id !== player.id) other.acted = false;
-      }
-      log(state, `${player.name} raises to ${state.currentBet}.`);
-      afterBet(state, playerId);
+      raise(state, player, action.by);
       return state;
     }
     throw new RuleError("bad bet");
@@ -448,6 +526,7 @@ export function applyAction(input: GameState, playerId: string, unsafeAction: Ac
   if (state.phase === "hitstay") {
     if (state.toAct !== playerId) throw new RuleError("not your turn");
     if (player.stayed) throw new RuleError("already stayed");
+    player.peek = null;
     if (action.type === "stay") {
       player.stayed = true;
       player.badge = "STAY";
@@ -474,21 +553,24 @@ export function legalActions(state: GameState, playerId: string): Action["type"]
   const player = state.players.find((p) => p.id === playerId);
   if (!player || player.eliminated || player.folded) return [];
   if (state.phase === "reveal" && player.revealIndex == null) return ["reveal"];
+  const power: Action["type"][] = offerTo(state, playerId) ? ["power"] : [];
+  if (state.isLastCall || state.phase === "tiebreak") return state.toAct === playerId ? [...power, "keep"] : [];
   if ((state.phase === "bet1" || state.phase === "bet2") && state.toAct === playerId) {
     const actions: Action["type"][] = ["fold"];
     if (player.committed === state.currentBet) actions.push("check");
     else actions.push("call");
     if (raiseBounds(state, playerId)) actions.push("raise");
-    return actions;
+    return [...actions, ...power];
   }
   if (state.phase === "hitstay" && state.toAct === playerId && !player.stayed) {
-    return state.deck.length ? ["hit", "stay"] : ["stay"];
+    return state.deck.length ? ["hit", "stay", ...power] : ["stay", ...power];
   }
   return [];
 }
 
 export function publicView(state: GameState, viewerId: string | null): PublicState {
-  const showdown = state.phase === "showdown" || state.phase === "between" || state.phase === "over";
+  const isPaid = state.phase === "showdown" || state.phase === "between" || state.phase === "over";
+  const isOpen = isPaid || state.phase === "tiebreak";
   return {
     phase: state.phase,
     turn: state.turn,
@@ -508,12 +590,16 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
     lastPayouts: state.lastPayouts,
     winners: state.winners,
     // Rooms saved before side pots existed have none.
-    pots: showdown ? state.pots ?? [] : potsOf(state.players),
+    pots: isPaid ? state.pots ?? [] : potsOf(state.players),
     standings: state.standings,
+    isLastCall: state.isLastCall ?? false,
+    bonusId: state.bonusId ?? null,
+    offer: viewerId ? offerTo(state, viewerId) : null,
+    peek: state.players.find((p) => p.id === viewerId)?.peek ?? null,
     you: viewerId,
     players: state.players.map((player) => {
       const mine = player.id === viewerId;
-      const revealAll = showdown && !state.uncontested && !player.folded;
+      const revealAll = isOpen && !state.uncontested && !player.folded;
       const opened = state.phase !== "reveal" && player.revealIndex != null;
       const shown = player.hole.map((card, index) => (revealAll || (opened && player.revealIndex === index) ? card : null));
       const hole = mine ? player.hole : shown;
@@ -522,6 +608,8 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
         ...player.hits,
       ];
       const known = mine || revealAll;
+      // Told once to everyone: around a shared device, its owner may be the one who holds it.
+      const usedAt = player.powerToldAt ?? (mine ? player.powerUsedAt : null) ?? null;
       return {
         id: player.id,
         name: player.name,
@@ -532,9 +620,11 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
         folded: player.folded,
         stayed: player.stayed,
         allIn: player.allIn,
+        allInAt: player.allInAt ?? null,
         committed: player.committed,
         badge: player.badge,
         seat: player.seat,
+        special: player.power ? { power: player.power, gauge: player.gauge, usedAt, isLasting: isLasting(state, player, usedAt) } : null,
         hole,
         shown,
         hits: player.hits,
@@ -550,6 +640,7 @@ export function publicView(state: GameState, viewerId: string | null): PublicSta
 /** What the table plays for an absent captain: never spends a chip. */
 export function autoAction(state: GameState, playerId: string): Action {
   const legal = legalActions(state, playerId);
+  if (legal.includes("keep")) return { type: "keep" };
   if (legal.includes("reveal")) return { type: "reveal", index: Math.floor(secureRandom() * 3) };
   if (legal.includes("check")) return { type: "check" };
   if (legal.includes("stay")) return { type: "stay" };
