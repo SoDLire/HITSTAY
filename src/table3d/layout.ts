@@ -7,8 +7,8 @@ export type Point = readonly [x: number, y: number, z: number];
 export type Frame = { x: number; y: number; width: number; height: number; /** The hand and the buttons lie over its lower part. */ isUnderHud: boolean };
 
 type Shape = {
-  /** Half-axes of the table. */
-  a: number; b: number;
+  /** Half-axes of the table: across, away from the player, then towards them, where its edge leaves the screen. */
+  a: number; b: number; near: number;
   eye: Point; aim: Point; /** Vertical, in degrees. */ fov: number; /** Narrower than this (width over height), the view opens to keep the captains at both ends. */ ratio: number;
   captain: { away: number; scale: number };
   /** Angle the captains take around the table, on each side of its far end. Null: at equal distances from left to right. */
@@ -26,16 +26,20 @@ const PITCH = 0.82;
 
 /** The whole screen: your hand lies on the lower left, the decision on the lower right. */
 const WIDE: Shape = {
-  a: 3.8, b: 1.95, eye: [0, 3.7, 6.5], aim: [0, 0.32, -0.6], fov: 38, ratio: 1.77,
+  a: 3.8, b: 1.95, near: 3.4, eye: [0, 3.7, 6.5], aim: [0, 0.32, -0.6], fov: 38, ratio: 1.77,
   arc: null, reader: 7, captain: { away: 0.62, scale: 1.32 }, cards: { inside: 0.5, scale: 0.92, room: 1.15, tilt: 0.36, peek: PITCH }, plate: { out: 0.22, up: 0.26 },
-  deck: [-0.92, 0, 0.7], die: [0, 0, 0.7], pot: [0.9, 0, 0.7], small: 0.86,
+  deck: [-1, 0, 0.9], die: [0, 0, 0.98], pot: [1.02, 0, 0.9], small: 1.06,
 };
 /** Above or beside the hand and the buttons, on a phone: captains sit all around a long table, the last ones lower. No name comes near a face. */
 const SMALL: Shape = {
-  a: 2.33, b: 2.91, eye: [0, 5.79, 6.55], aim: [0, 1.15, -0.73], fov: 36, ratio: 1.07,
+  a: 2.33, b: 2.91, near: 7, eye: [0, 5.79, 6.55], aim: [0, 1.15, -0.73], fov: 36, ratio: 1.07,
   arc: 1.57, reader: 3.28, captain: { away: 0.4, scale: 1.4 }, cards: { inside: 0.39, scale: 1, room: 0.73, tilt: 0.21, peek: 0.3 }, plate: { out: 0.35, up: 0.51 },
-  deck: [-0.95, 0, 1], die: [0, 0, 0.96], pot: [0.86, 0, 1], small: 0.78,
+  deck: [-0.94, 0, 1.08], die: [0, 0, 1.18], pot: [0.94, 0, 1.08], small: 0.95,
 };
+/** The table of a screen, and that of a phone: their cloths are drawn to these measures. */
+export const TABLES = { wide: WIDE, long: SMALL };
+/** A frame wider than high ends sooner: there the deck, the die and the pot stand this much farther, or their words would fall under it. */
+const FARTHER = 0.2;
 /** Any larger, heads would leave by the top. */
 const GROWN_MAX = 1.3;
 /** A wide frame gets a wide table: captains and names keep the same share of the screen on a short phone. */
@@ -44,8 +48,16 @@ export function shapeOf({ width, height, isUnderHud }: Frame): Shape {
   const stretch = Math.max(1, width / height / shape.ratio);
   // Names keep their size on a short phone: captains grow with the table, or theirs would cover the faces.
   const scale = shape.captain.scale * (isUnderHud ? 1 : Math.min(stretch, GROWN_MAX));
-  return { ...shape, a: shape.a * stretch, captain: { ...shape.captain, scale } };
+  const back = isUnderHud || width < height ? 0 : FARTHER;
+  const [deck, die, pot] = [shape.deck, shape.die, shape.pot].map(([x, y, z]): Point => [x, y, z - back]);
+  return { ...shape, a: shape.a * stretch, captain: { ...shape.captain, scale }, deck, die, pot };
 }
+
+/** Where each stack of the pot stands, before `Shape.small`: the red chips first, in front, where they stay when larger ones join them. They grow away from the amount, which is written on their right. */
+export const STACKS = [[0, 0], [-0.34, 0.05], [-0.16, -0.29], [-0.5, -0.25], [-0.66, 0.08]] as const;
+/** Cards in a full deck, how many sheets are drawn for them, and how far apart. */
+export const DECK = { cards: 35, sheets: 20, step: 0.0165 };
+export const CHIP = { radius: 0.15, thick: 0.05 };
 
 /** From 0, the left end of the table, to 1: the same place for everyone, in playing order. */
 const seatAt = (index: number, count: number): number => 0.5 + ((index + 0.5) / count - 0.5) * 0.96;
@@ -123,7 +135,7 @@ export const BUST = { size: 1.9, below: -0.62 };
 /** Between the eyes, in that square: the drawings all share it. Turned over, they are on the other side of its middle. */
 export const EYES = { x: (0.459 - 0.5) * BUST.size, y: BUST.below + BUST.size * (1 - 0.22) };
 /** A captain who acts, or wins, stands forward: how far up and towards the eye, and how much larger. */
-export const FORWARD = { up: 0.1, near: 0.2, scale: 1.18 };
+export const FORWARD = { up: 0.1, near: 0.2, scale: 1.3 };
 
 const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
 const dot = (p: Point, q: Point): number => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
@@ -146,11 +158,21 @@ export function projector(shape: Shape, frame: Frame): (point: Point) => readonl
   };
 }
 
-/** How high the die stands in its cup, before `Shape.small`. */
+/** How high the die stands on its tip, before `Shape.small`. */
 export const DIE_HIGH = 0.85;
 /** Height of a bet as the page writes it: a share of the frame under the hand (globals.css), pixels on a phone. */
 const writtenHeight = ({ height, isUnderHud }: Frame): number => (isUnderHud ? height * 0.026 : 17);
 const BESIDE_DIE = 0.5;
+
+/** From where they stand to their words, before `Shape.small`. */
+const BEFORE = { deck: 0.36, die: 0.14, pot: 0.26 };
+const BESIDE = { deck: 0.34, pot: 0.24, near: 0.07 };
+/** Where the words of the deck, of the die and of the pot start: before them on the cloth, or beside them when the hand lies just below. */
+export function wordsOf(shape: Shape, { isUnderHud }: Frame): Record<"deck" | "die" | "pot", Point> {
+  const from = ([x, y, z]: Point, right: number, near: number): Point => [x + right * shape.small, y, z + near * shape.small];
+  const pile = (name: "deck" | "pot"): Point => (isUnderHud ? from(shape[name], BESIDE[name], BESIDE.near) : from(shape[name], 0, BEFORE[name]));
+  return { deck: pile("deck"), die: from(shape.die, 0, BEFORE.die), pot: pile("pot") };
+}
 
 /** Where the bet, then the total, of a hand is written: on the cloth before it, beside the die when it would be read on it. */
 export function writtenAt(shape: Shape, frame: Frame, [x, y, z]: Point): Point {

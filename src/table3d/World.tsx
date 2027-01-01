@@ -15,7 +15,6 @@ const WINDOW_S = 1.5;
 const WARM_UP_S = 2;
 /** Longer than this, the tab was hidden: it says nothing about the device. */
 const HIDDEN_S = 0.5;
-const MOON = { isUnderHud: 1, isAlone: -0.4 };
 
 function canDraw(): boolean {
   const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
@@ -129,7 +128,7 @@ export function World({ isOn, looks }: { isOn: boolean; looks: AvatarConfig[] | 
         <Suspense fallback={null}>
           {view && (
             <Prepared>
-              <Cabin sea={view.frame.isUnderHud ? MOON.isUnderHud : MOON.isAlone} isAlone={!view.frame.isUnderHud} />
+              <Cabin frame={view.frame} />
               <Game view={view} isRehearsal={view.deal === 0} />
             </Prepared>
           )}

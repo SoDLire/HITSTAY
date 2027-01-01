@@ -1,17 +1,37 @@
-import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
+import { BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, Float32BufferAttribute, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type Profile = readonly (readonly [out: number, up: number])[];
 
-/** A profile carried around an ellipse of half-axes `a` and `b`. `arc`: only that part of the turn, in radians. */
-export function ringGeometry(a: number, b: number, profile: Profile, repeat: number, steps = 128, [start, end]: readonly [number, number] = [0, Math.PI * 2]): BufferGeometry {
+/** Around the table: an ellipse of half-axes `a` and `b`, longer towards the player. Where its edge is at `t`, in radians, and which way is out. */
+function edgeAt(a: number, b: number, near: number, t: number): { x: number; z: number; out: Vector3 } {
+  const deep = Math.sin(t) > 0 ? near : b;
+  return { x: a * Math.cos(t), z: deep * Math.sin(t), out: new Vector3(deep * Math.cos(t), 0, a * Math.sin(t)).normalize() };
+}
+
+/** The cloth, flat. Its sheet covers it as seen from above, without stretching one half more than the other. */
+export function clothGeometry(a: number, b: number, near: number): BufferGeometry {
+  const geometry = new CircleGeometry(1, 128);
+  const { position, uv } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const [x, up] = [position.getX(i), position.getY(i)];
+    const z = up > 0 ? -up * b : -up * near;
+    position.setXYZ(i, x * a, 0, z);
+    uv.setXY(i, (x + 1) / 2, (near - z) / (b + near));
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** A profile carried around the edge of the table. `arc`: only that part of the turn, in radians. */
+export function ringGeometry(a: number, b: number, profile: Profile, repeat: number, steps = 128, [start, end]: readonly [number, number] = [0, Math.PI * 2], near = b): BufferGeometry {
   const position: number[] = [], uv: number[] = [], index: number[] = [];
   const row = profile.length;
   for (let i = 0; i <= steps; i++) {
     const t = start + (i / steps) * (end - start);
-    const normal = new Vector3(b * Math.cos(t), 0, a * Math.sin(t)).normalize();
+    const edge = edgeAt(a, b, near, t);
     profile.forEach(([out, up], j) => {
-      position.push(a * Math.cos(t) + normal.x * out, up, b * Math.sin(t) + normal.z * out);
+      position.push(edge.x + edge.out.x * out, up, edge.z + edge.out.z * out);
       uv.push((i / steps) * repeat, j / (row - 1));
       if (i < steps && j < row - 1) {
         const at = i * row + j;
@@ -49,31 +69,17 @@ export function dieFaces(radius: number): DieFace[] {
   });
 }
 
-/** A beam cut by hand, longest along x: its edges wander a little, and the ink that follows them too. */
-function hewnGeometry([length, high, deep]: readonly [number, number, number], seed: number): BufferGeometry {
-  const steps = Math.max(2, Math.round(length / 0.45));
-  const box = new BoxGeometry(length, high, deep, steps, 1, 1);
-  const { position } = box.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-    const wave = Math.sin(x * 5.3 + seed * 3.1 + Math.sign(y) * 1.7) + Math.sin(x * 9.7 + seed + Math.sign(z) * 2.3) * 0.6;
-    position.setXYZ(i, x, y + Math.sign(y) * wave * high * 0.035, z + Math.sign(z) * wave * deep * 0.035);
-  }
-  box.computeVertexNormals();
-  return box;
-}
-
 /** Brass straps over the rail, each with a rivet on both shoulders: all in one, they are drawn in one go. `turns`: where, in half turns. `wide`: in metres. */
-export function strapsGeometry(a: number, b: number, profile: Profile, turns: readonly number[], wide: number): BufferGeometry {
+export function strapsGeometry(a: number, b: number, profile: Profile, turns: readonly number[], wide: number, near = b): BufferGeometry {
   const parts = turns.flatMap((turn) => {
     const t = turn * Math.PI;
-    const half = wide / 2 / Math.hypot(a * Math.sin(t), b * Math.cos(t));
-    const normal = new Vector3(b * Math.cos(t), 0, a * Math.sin(t)).normalize();
+    const edge = edgeAt(a, b, near, t);
+    const half = wide / 2 / Math.hypot(a * Math.sin(t), (Math.sin(t) > 0 ? near : b) * Math.cos(t));
     const rivets = [0.3, 0.1].map((out) => {
       const rivet = new SphereGeometry(0.042, 14, 8);
-      return rivet.scale(1, 0.7, 1).translate(a * Math.cos(t) + normal.x * out, 0.195, b * Math.sin(t) + normal.z * out);
+      return rivet.scale(1, 0.7, 1).translate(edge.x + edge.out.x * out, 0.195, edge.z + edge.out.z * out);
     });
-    return [ringGeometry(a, b, profile, 1, 8, [t - half, t + half]), ...rivets];
+    return [ringGeometry(a, b, profile, 1, 8, [t - half, t + half], near), ...rivets];
   });
   return joined(parts);
 }
@@ -100,25 +106,6 @@ export function chipGeometry(radius: number, thick: number, { side, top }: { sid
 export function deckGeometry(sheets: number, [width, step, height]: readonly [number, number, number]): BufferGeometry {
   return joined(Array.from({ length: sheets }, (_, i) =>
     new BoxGeometry(width, step * 0.72, height).rotateY(Math.sin(i * 5.3) * 0.016).translate(Math.sin(i * 9) * 0.009, step * (i + 0.5), Math.cos(i * 6) * 0.009)));
-}
-
-export type Box = { at: readonly [number, number, number]; size: readonly [number, number, number]; /** Around the depth of the room. */ tilt?: number };
-/** Metres of wood in one sheet of it. */
-const SHEET_M = 3;
-
-/** Beams nailed together, drawn in one go. On each, the grain follows the longest side. */
-export function beamsGeometry(beams: readonly Box[]): BufferGeometry {
-  return joined(beams.map(({ at, size, tilt = 0 }) => {
-    const [wide, high, deep] = size;
-    const long = size.indexOf(Math.max(...size));
-    const length = size[long];
-    const beam = hewnGeometry(long === 0 ? [wide, high, deep] : long === 1 ? [high, wide, deep] : [deep, high, wide], at[0] + at[1]);
-    const { uv } = beam.attributes;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (length / SHEET_M) + at[0] * 0.37);
-    if (long === 1) beam.rotateZ(Math.PI / 2);
-    if (long === 2) beam.rotateY(Math.PI / 2);
-    return beam.rotateZ(tilt).translate(...at);
-  }));
 }
 
 /** A flat line along a path, turned to the eye. `aside`: how far it runs from the path. Each step takes six indices, in order: part of it can be shown. */

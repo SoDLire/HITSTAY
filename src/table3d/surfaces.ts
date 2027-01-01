@@ -1,3 +1,4 @@
+import { TABLES } from "./layout";
 import { ART, dice, INK, once, picture, sheet, stroke } from "./textures";
 
 type Ink2d = CanvasRenderingContext2D;
@@ -30,9 +31,9 @@ function knot(g: Ink2d, x: number, y: number, size: number): void {
 }
 
 /** Flat colour, wide veins lighter and darker, then the pen: the grain runs along x and tiles. */
-export const woodTexture = (colour: string, seed = 7) => once(`wood ${colour} ${seed}`, async () => {
+export const woodTexture = (colour: string) => once(`wood ${colour}`, async () => {
   const [canvas, g] = sheet(WOOD.width, WOOD.height);
-  const next = dice(seed);
+  const next = dice(7);
   g.fillStyle = colour;
   g.fillRect(0, 0, WOOD.width, WOOD.height);
   grain(g, next, { count: 7, fill: "#ffcf9626", thick: 20, long: 460 });
@@ -73,25 +74,6 @@ export const railTexture = (colour: string) => once(`rail ${colour}`, async () =
   return canvas;
 }, true);
 
-/** Planks side by side, for the floor and the walls. */
-export const planksTexture = (colour: string) => once(`planks ${colour}`, async () => {
-  const [canvas, g] = sheet(1024, 1024);
-  for (let i = 0; i < 8; i++) {
-    g.drawImage((await woodTexture(colour, 11 + i * 31)).image as HTMLCanvasElement, 0, i * 128, 1024, 128);
-    g.fillStyle = i % 3 ? "#0000001a" : "#ffffff0d";
-    g.fillRect(0, i * 128, 1024, 128);
-    const joint = (i * 397) % 1024;
-    g.fillStyle = INK;
-    g.fillRect(0, i * 128, 1024, 7);
-    g.fillRect(joint, i * 128, 6, 128);
-    for (const x of [joint - 16, joint + 22]) for (const y of [34, 98]) g.fillRect(x, i * 128 + y, 6, 6);
-    // The edge the lamp catches.
-    g.fillStyle = "#ffcf961f";
-    g.fillRect(0, i * 128 + 7, 1024, 5);
-  }
-  return canvas;
-}, true);
-
 /** Old brass: worn bright where it is touched, brown where it is not. */
 export const brassTexture = () => once("brass", async () => {
   const [canvas, g] = sheet(256, 256);
@@ -113,14 +95,15 @@ const GROUPS = { left: { x: 0, width: 593, height: 1 }, right: { x: 598, width: 
 type Wave = { group: keyof typeof GROUPS; x: number; y: number; width: number; isMirrored?: boolean; alpha: number };
 
 /** The sheet of the cloth is square, the table is not: a wave is drawn that many times higher than wide, to be seen as it was painted. */
-const CLOTHS: Record<"wide" | "long", { stretch: number; waves: Wave[] }> = {
-  wide: { stretch: 3.2, waves: [
-    { group: "left", x: 60, y: 640, width: 860, alpha: 0.62 }, { group: "right", x: 1230, y: 620, width: 700, alpha: 0.62 },
-    { group: "right", x: 560, y: 1480, width: 560, alpha: 0.4 }, { group: "right", x: 300, y: 130, width: 400, alpha: 0.34, isMirrored: true }, { group: "right", x: 1330, y: 130, width: 400, alpha: 0.34 },
+const CLOTHS: Record<keyof typeof TABLES, { stretch: number; waves: Wave[] }> = {
+  wide: { stretch: 2.33, waves: [
+    { group: "left", x: 60, y: 467, width: 860, alpha: 0.62 }, { group: "right", x: 1230, y: 452, width: 700, alpha: 0.62 },
+    { group: "right", x: 640, y: 1330, width: 700, alpha: 0.3, isMirrored: true }, { group: "right", x: 300, y: 95, width: 400, alpha: 0.34, isMirrored: true }, { group: "right", x: 1330, y: 95, width: 400, alpha: 0.34 },
   ] },
-  long: { stretch: 1.08, waves: [
-    { group: "left", x: 90, y: 1270, width: 1010, alpha: 0.6 }, { group: "right", x: 1120, y: 1180, width: 800, alpha: 0.6 },
-    { group: "right", x: 120, y: 700, width: 540, alpha: 0.42, isMirrored: true }, { group: "left", x: 1290, y: 640, width: 640, alpha: 0.42, isMirrored: true },
+  long: { stretch: 0.635, waves: [
+    { group: "left", x: 90, y: 746, width: 1010, alpha: 0.6 }, { group: "right", x: 1120, y: 692, width: 800, alpha: 0.6 },
+    { group: "right", x: 120, y: 411, width: 540, alpha: 0.42, isMirrored: true }, { group: "left", x: 1290, y: 376, width: 640, alpha: 0.42, isMirrored: true },
+    { group: "left", x: 420, y: 1120, width: 1240, alpha: 0.36, isMirrored: true },
   ] },
 };
 
@@ -132,7 +115,7 @@ async function drawWaves(g: Ink2d, { stretch, waves }: (typeof CLOTHS)["wide"]):
     const { x: from, width: share, height } = GROUPS[group];
     const [sx, sw, sh] = [(from * image.width) / 1000, (share * image.width) / 1000, height * image.height];
     h.save();
-    h.globalAlpha = alpha;
+    h.globalAlpha = alpha * 0.72;
     h.translate(isMirrored ? x + width : x, y);
     h.scale(isMirrored ? -1 : 1, 1);
     h.drawImage(image, sx, 0, sw, sh, 0, 0, width, ((width * sh) / sw) * stretch);
@@ -147,14 +130,29 @@ async function drawWaves(g: Ink2d, { stretch, waves }: (typeof CLOTHS)["wide"]):
   g.drawImage(own, 0, 0);
 }
 
-/** Night-blue cloth, almost black under the rail: painted waves towards the edge, a gold thread. */
-export const clothTexture = (kind: keyof typeof CLOTHS) => once(`cloth ${kind}`, async () => {
+/** The lamp on the cloth, darker and darker towards the rail. `middle`: how far down the sheet the seats on both sides are. */
+function lightCloth(g: Ink2d, middle: number): void {
+  for (const [top, tall] of [[0, middle], [middle, 2048 - middle]]) {
+    g.save();
+    g.beginPath();
+    g.rect(0, top, 2048, tall);
+    g.clip();
+    g.translate(1024, middle);
+    g.scale(1, tall / 1024);
+    const depth = g.createRadialGradient(0, 0, 60, 0, 0, 1024);
+    for (const [at, colour] of [[0, "#234767"], [0.35, "#1c3b58"], [0.72, "#142d47"], [0.93, "#0c1d33"], [1, "#060f1e"]] as const) depth.addColorStop(at, colour);
+    g.fillStyle = depth;
+    g.fillRect(-1024, -1024, 2048, 2048);
+    g.restore();
+  }
+}
+
+/** Night-blue cloth, almost black under the rail, and painted waves towards the edge. */
+export const clothTexture = (kind: keyof typeof TABLES) => once(`cloth ${kind}`, async () => {
   const [canvas, g] = sheet(2048, 2048);
   const next = dice(41);
-  const depth = g.createRadialGradient(1024, 1120, 60, 1024, 1024, 1024);
-  for (const [at, colour] of [[0, "#2f5d8c"], [0.35, "#204467"], [0.72, "#122b49"], [0.93, "#0a1a31"], [1, "#050d1b"]] as const) depth.addColorStop(at, colour);
-  g.fillStyle = depth;
-  g.fillRect(0, 0, 2048, 2048);
+  const { b, near } = TABLES[kind];
+  lightCloth(g, (2048 * b) / (b + near));
   // Brushed, as the painted table: wide strokes first, then the weave that catches the light.
   for (let i = 0; i < 70; i++) {
     g.fillStyle = i % 2 ? "#8fc0f009" : "#00081a12";
@@ -165,30 +163,8 @@ export const clothTexture = (kind: keyof typeof CLOTHS) => once(`cloth ${kind}`,
     g.fillRect(next() * 2048, next() * 2048, 4 + next() * 12, 2 + next() * 2);
   }
   await drawWaves(g, CLOTHS[kind]);
-  for (const [radius, width, colour] of [[962, 9, "#050b16"], [958, 5, "#b98d42"], [940, 2, "#b98d42a0"]] as const) {
-    g.beginPath();
-    g.arc(1024, 1024, radius, 0, 7);
-    g.lineWidth = width;
-    g.strokeStyle = colour;
-    g.stroke();
-  }
   return canvas;
 });
-
-/** Strands twisted around each other: runs along x. */
-export const ropeTexture = () => once("rope", async () => {
-  const [canvas, g] = sheet(64, 64);
-  g.fillStyle = "#8a6a42";
-  g.fillRect(0, 0, 64, 64);
-  const strand = (colour: string, width: number, aside: number) => {
-    g.lineWidth = width;
-    g.strokeStyle = colour;
-    for (const x of [-64, 0, 64]) { g.beginPath(); g.moveTo(x + aside, 64); g.quadraticCurveTo(x + 40 + aside, 40, x + 64 + aside, 0); g.stroke(); }
-  };
-  strand("#c49d64", 14, 24);
-  strand(INK, 8, 0);
-  return canvas;
-}, true);
 
 /** Light around a flame: it melts into the dark of the room, so that no disc shows on the windows. */
 export const haloTexture = () => once("halo", async () => {
@@ -225,20 +201,5 @@ export const emberTexture = () => once("ember", async () => {
   for (const [at, colour] of [[0, "#fffbe8"], [0.45, "#ffe9ae"], [0.75, "#ffbe5a"], [1, "#d06a1c"]] as const) ember.addColorStop(at, colour);
   g.fillStyle = ember;
   g.fillRect(0, 0, 128, 128);
-  return canvas;
-});
-
-/** What the moon draws in the dust: soft on both sides, gone before the floor. */
-export const shaftTexture = () => once("shaft", async () => {
-  const [canvas, g] = sheet(64, 128);
-  const across = g.createLinearGradient(0, 0, 64, 0);
-  for (const [at, alpha] of [[0, 0], [0.3, 1], [0.7, 1], [1, 0]]) across.addColorStop(at, `rgba(120, 170, 240, ${alpha})`);
-  g.fillStyle = across;
-  g.fillRect(0, 0, 64, 128);
-  g.globalCompositeOperation = "destination-in";
-  const down = g.createLinearGradient(0, 0, 0, 128);
-  for (const [at, alpha] of [[0, 1], [0.5, 0.5], [1, 0]]) down.addColorStop(at, `rgba(0, 0, 0, ${alpha})`);
-  g.fillStyle = down;
-  g.fillRect(0, 0, 64, 128);
   return canvas;
 });

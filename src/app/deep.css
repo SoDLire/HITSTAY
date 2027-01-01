@@ -30,16 +30,18 @@
 .deep .status .link, .deep .status time { padding-inline: 10px; background: #0a0f17d9; border-radius: 99px; }
 
 @media (min-width: 861px) and (min-height: 501px) {
-  .deep .pile > small, .deep .die > small { margin-top: calc(var(--u) * 2); }
-  .deep .pot .amount { margin-top: calc(var(--u) * 1.2); }
+  .deep .die > small { margin-top: calc(var(--u) * 0.3); }
+  /* The hand and the buttons start just below the deck and the pot: their words stand on their right. */
+  .deep .pile > small, .deep .pot .amount { translate: 0 -100%; }
+  .deep .pot.split .amount { align-items: flex-start; }
   .deep .plate em.won { padding: 0 0.5em; font-size: calc(var(--u) * 2.1); line-height: 1.35; }
   .deep .shout { --s: calc(var(--u) * 15); z-index: 14; left: var(--say-at-x); top: 10.5%; translate: -50% -50%; font-size: calc(var(--u) * 1.55); }
 }
 @media (max-width: 860px), (max-height: 500px) {
   .deep.settled .centre { visibility: visible; }
   .deep .plate { --name: min(calc(7.6em - var(--seats) * 0.4em), calc(100cqw / var(--seats) - 2px)); width: var(--name); font-size: max(11.5px, var(--u) * 1.22); }
-  .deep .pile > small, .deep .die > small { margin-top: calc(var(--u) * 1.9); }
-  .deep .pot .amount { margin-top: calc(var(--u) * 1.2); }
+  .deep .pile > small, .deep .die > small { margin-top: calc(var(--u) * 0.2); }
+  .deep .pot .amount { margin-top: 0; }
   /* What a captain who folded had paid is in the pot: hands need the room once they are read. */
   .deep.settled .dim .stake { clip-path: inset(50%); }
   .deep .pot small { max-width: none; }

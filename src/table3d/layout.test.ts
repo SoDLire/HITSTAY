@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { behind, BUST, CARD, DIE_HIGH, EYES, FORWARD, isTurnedOver, layHand, openingOf, projector, seatsOf, shapeOf, sideOf, writtenAt, type Frame, type Laid, type Seat } from "./layout";
+import { stacksOf } from "@/ui/ChipPile";
+import { behind, BUST, CARD, CHIP, DECK, DIE_HIGH, EYES, FORWARD, isTurnedOver, layHand, openingOf, projector, seatsOf, shapeOf, sideOf, STACKS, wordsOf, writtenAt, type Frame, type Laid, type Point, type Seat } from "./layout";
 
 const DESKTOP: Frame = { x: 0, y: 0, width: 1440, height: 810, isUnderHud: true };
 /** As phone.css frames the table above the hand, or beside it. */
@@ -152,7 +153,7 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     }
   });
 
-  /** As high as it stands in its cup, and as wide. */
+  /** As high as it stands on its tip, and as wide. */
   const outlineOfDie = (): Spot[] => {
     const [halfWidth, height] = [0.42 * shape.small, DIE_HIGH * shape.small];
     const [x, , z] = shape.die;
@@ -175,6 +176,83 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
       const gaps = layHand(shape, seat, shown(count)).cards.map((card) => gapBetween(outline(card, seat.turn, NUMBER), die));
       expect(Math.min(...gaps)).toBeGreaterThan(-1);
     }
+  });
+});
+
+/** The outline of points as they are seen. */
+function around(points: Spot[]): Spot[] {
+  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const half = (line: Spot[]): Spot[] => line.reduce<Spot[]>((kept, point) => {
+    const turn = ([[ax, ay], [bx, by]]: Spot[]) => (bx - ax) * (point[1] - ay) - (by - ay) * (point[0] - ax);
+    const last = kept.findLastIndex((_, i) => i < 1 || turn(kept.slice(i - 1, i + 1)) > 0);
+    return [...kept.slice(0, last + 1), point];
+  }, []).slice(0, -1);
+  return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+describe("the deck, the die and the pot", () => {
+  const SQUARE: Spot[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const ROUND: Spot[] = Array.from({ length: 12 }, (_, i) => [Math.cos((i * Math.PI) / 6), Math.sin((i * Math.PI) / 6)]);
+  const LONGEST = 9;
+  const scene = (frame: Frame) => {
+    const shape = shapeOf(frame);
+    const project = projector(shape, frame);
+    const seen = (point: Point): Spot => [(project(point)[0] * frame.width) / 100, (project(point)[1] * frame.height) / 100];
+    const standing = ([x, , z]: Point, [aside, ahead]: Spot, foot: Spot[], [halfWidth, halfDepth]: Spot, high: number): Spot[] => around([0, high].flatMap((y) => foot.map(([i, j]) =>
+      seen([x + (aside + i * halfWidth) * shape.small, y * shape.small, z + (ahead + j * halfDepth) * shape.small]))));
+    const deck = (count: number) => standing(shape.deck, [0, 0], SQUARE, [CARD.width / 2 + 0.05, CARD.height / 2 + 0.04], Math.ceil((count / DECK.cards) * DECK.sheets) * DECK.step);
+    /** Each place at its highest, over every pot a table can hold. */
+    const pot = (captains: number) => {
+      const highest = Array.from({ length: 29 * captains }, (_, i) => stacksOf(i + 1).reverse()).reduce<number[]>((most, stacks) => STACKS.map((_, k) => Math.max(most[k] ?? 0, stacks[k]?.count ?? 0)), []);
+      return highest.flatMap((count, k) => (count ? [standing(shape.pot, STACKS[k], ROUND, [CHIP.radius, CHIP.radius], count * CHIP.thick)] : []));
+    };
+    const hands = (captains: number) => seatsOf(shape, captains).flatMap((seat) => Array.from({ length: LONGEST - 2 }, (_, i) => ({ seat, ...layHand(shape, seat, Array<boolean>(3 + i).fill(false)) })));
+    const bets = (captains: number) => hands(captains).map(({ front }) => seen(writtenAt(shape, frame, front)));
+    const cards = (captains: number) => hands(captains).flatMap(({ seat: { turn }, cards: laid }) => laid.map(({ at: [x, y, z], scale }) => around(SQUARE.map(([i, j]) => {
+      const [across, ahead] = [(i * CARD.width * scale) / 2, (j * CARD.height * scale) / 2];
+      const flat = ahead * Math.cos(shape.cards.tilt);
+      return seen([x + across * Math.cos(turn) + flat * Math.sin(turn), y - ahead * Math.sin(shape.cards.tilt), z - across * Math.sin(turn) + flat * Math.cos(turn)]);
+    }))));
+    return { shape, seen, deck, pot, bets, cards, words: wordsOf(shape, frame) };
+  };
+
+  it.each(FRAMES.flatMap(([name, frame]) => SEATED.map((count) => [count, name, frame] as const)))("leave the cards and the bets of %i captains to be read on a %s, however long the hands and large the pot", (count, _, frame) => {
+    const { deck, pot, bets, cards } = scene(frame);
+    const piles = [deck(DECK.cards - 3 * count), ...pot(count)];
+    const [halfWidth, high] = frame.isUnderHud ? [22, 18] : [17, 14];
+    for (const pile of piles) {
+      for (const [x, y] of bets(count)) expect(gapBetween(box(x, y, halfWidth, 0, high), pile)).toBeGreaterThan(-1.5);
+      for (const card of cards(count)) expect(gapBetween(card, pile)).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(FRAMES)("stand clear of the die on a %s", (_, frame) => {
+    const { shape: { die: [x, , z], small }, seen, deck, pot } = scene(frame);
+    const die = around([[0, 0], [0, DIE_HIGH], ...[-0.42, 0.42].flatMap((side) => [[side, 0.25], [side, 0.6]])].map(([side, up]) => seen([x + side * small, up * small, z])));
+    for (const pile of [deck(DECK.cards), ...pot(6)]) expect(gapBetween(die, pile)).toBeGreaterThan(0);
+  });
+
+  it("have their words beside them on a desktop: clear of the die, of the hand, of the buttons and of every bet", () => {
+    /** As the styles give them, in parts of the screen: how high the hand and the buttons reach. */
+    const HUD = { hand: 0.735, buttons: 0.715 } as const;
+    const { shape, seen, bets, words } = scene(DESKTOP);
+    const [deckAt, potAt] = [seen(words.deck), seen(words.pot)];
+    const die = seen([shape.die[0] - 0.42 * shape.small, 0.4 * shape.small, shape.die[2]])[0];
+    expect(deckAt[0] + 20).toBeLessThan(die);
+    expect(deckAt[1]).toBeLessThan(HUD.hand * DESKTOP.height);
+    expect(potAt[0]).toBeGreaterThan(DESKTOP.width - die);
+    expect(potAt[1]).toBeLessThan(HUD.buttons * DESKTOP.height);
+    /** With the largest pot of a table. */
+    const amount = box(potAt[0] + 72, potAt[1], 72, 42, 0);
+    for (const count of SEATED) for (const [x, y] of bets(count)) expect(gapBetween(box(x, y, 24, 0, 20), amount), `${count} captains`).toBeGreaterThan(-1);
+  });
+
+  it.each(FRAMES.filter(([name]) => name.includes("on its side")))("keep their words in the screen of a %s", (_, frame) => {
+    const { seen, words } = scene(frame);
+    expect(seen(words.deck)[1] + 15).toBeLessThan(frame.height);
+    expect(seen(words.pot)[1] + 34).toBeLessThan(frame.height);
+    /** "POT 174", most of it on the right of its place. */
+    expect(seen(words.pot)[0] + 80).toBeLessThan(frame.width);
   });
 });
 

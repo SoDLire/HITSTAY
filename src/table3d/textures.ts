@@ -144,7 +144,7 @@ export const burstTexture = () => once("burst", async () => {
 
 export const cardTexture = (value: number | null) => once(`card ${value}`, async () => {
   const [canvas, g] = sheet(330, 480);
-  stamp(g, await picture(value === null ? `${ART}/cardback.webp` : `${ART}/card-face.webp`), 330, 480);
+  stamp(g, await picture(value === null ? `${ART}/card-back-flat.webp` : `${ART}/card-face.webp`), 330, 480);
   if (value === null) return canvas;
   g.fillStyle = value < 0 ? "#a5281f" : INK;
   g.font = `700 230px ${await fontOf("display")}`;
@@ -153,17 +153,17 @@ export const cardTexture = (value: number | null) => once(`card ${value}`, async
   return canvas;
 });
 
-/** Waves cut in the ivory, in the lower corners: pale enough for the number to come first. */
-function engrave(g: CanvasRenderingContext2D): void {
+/** Waves cut in the ivory: in the lower corners only, and pale enough, where a number comes first. */
+function engrave(g: CanvasRenderingContext2D, isBlank: boolean): void {
   g.save();
   g.beginPath();
-  for (const [x, y] of [[256, 74], [448, 406], [64, 406]]) g.lineTo(x, y);
+  for (const [x, y] of [[256, 62], [458, 412], [54, 412]]) g.lineTo(x, y);
   g.clip();
   g.strokeStyle = "#c9ab70";
   g.lineWidth = 3;
   for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) for (const radius of [34, 24, 14]) {
     const x = 32 + i * 56 + (row % 2) * 28;
-    if (Math.abs(x - 256) < 70 + row * 26) continue;
+    if (!isBlank && Math.abs(x - 256) < 70 + row * 26) continue;
     g.beginPath();
     g.arc(x, 412 - row * 24, radius, Math.PI, 0);
     g.stroke();
@@ -171,8 +171,8 @@ function engrave(g: CanvasRenderingContext2D): void {
   g.restore();
 }
 
-/** One face of the die: a triangle pointing up, brass around ivory. */
-const dieTexture = (value: number) => once(`die ${value}`, async () => {
+/** One face of the die: a triangle pointing up, brass around ivory. Null: one that was not drawn. */
+const dieTexture = (value: number | null) => once(`die ${value}`, async () => {
   const [canvas, g] = sheet(512, 444);
   const triangle = (inset: number, fill: string) => {
     const cx = 256, cy = 296;
@@ -186,22 +186,24 @@ const dieTexture = (value: number) => once(`die ${value}`, async () => {
     g.stroke();
   };
   triangle(0.98, "#b98c38");
-  triangle(0.8, "#f4ead0");
-  engrave(g);
+  triangle(0.85, "#f4ead0");
+  engrave(g, value === null);
   // The brass catches the light on its left edge.
   g.fillStyle = "#ffe7a8";
   g.beginPath();
-  for (const [x, y] of [[250, 34], [24, 424], [44, 424], [252, 64]]) g.lineTo(x, y);
+  for (const [x, y] of [[250, 30], [22, 426], [36, 426], [252, 52]]) g.lineTo(x, y);
   g.fill();
+  if (value === null) return canvas;
   g.fillStyle = INK;
-  g.font = `700 ${value > 9 ? 170 : 210}px ${await fontOf("display")}`;
+  g.font = `700 ${value > 9 ? 190 : 236}px ${await fontOf("display")}`;
   g.textAlign = "center";
-  g.fillText(String(value), 256, 365);
+  g.fillText(String(value), 256, 375);
   return canvas;
 });
 
-let faces: Promise<CanvasTexture[]> | undefined;
-export const dieTextures = (): Promise<CanvasTexture[]> => (faces ??= Promise.all(VALUES.map(dieTexture)));
+type DieTextures = { numbers: CanvasTexture[]; blank: CanvasTexture };
+let faces: Promise<DieTextures> | undefined;
+export const dieTextures = (): Promise<DieTextures> => (faces ??= Promise.all([Promise.all(VALUES.map(dieTexture)), dieTexture(null)]).then(([numbers, blank]) => ({ numbers, blank })));
 
 const CHIP_COLOURS = { red: ["#c0261f", "#d9372c"], teal: ["#17706f", "#239694"], brass: ["#a9781f", "#d3a03a"] } as const;
 export type ChipKind = keyof typeof CHIP_COLOURS;
@@ -261,21 +263,16 @@ export const plateTexture = (name: string, chips: number) => once(`plate ${name}
   return canvas;
 });
 
-/** The painted sky, with its lightning or without it. */
-export const stormTexture = (hasBolt: boolean) => once(`storm ${hasBolt}`, async () => {
-  const calm = await picture("/assets/essai-3d/storm-calm.webp");
-  const image = hasBolt ? await picture(`${ART}/storm.webp`) : calm;
-  const [canvas, g] = sheet(3600, 669);
-  // The sky goes on at both ends, folded back and forth over a part without the moon nor the lightning.
-  const [scale, tall] = [calm.width / 1200, calm.height];
-  for (const [from, width, start, way] of [[0, 480, 1200, -1], [960, 240, 2400, 1]]) {
-    for (let fold = 0; fold * width < 1200; fold++) {
-      const x = start + way * fold * width - (way < 0 ? width : 0);
-      g.setTransform(fold % 2 ? 1 : -1, 0, 0, 1, fold % 2 ? x : x + width, 0);
-      g.drawImage(calm, from * scale, 0, width * scale, tall, 0, 0, width, 669);
-    }
-  }
-  g.setTransform(1, 0, 0, 1, 1200, 0);
-  g.drawImage(image, 0, 0, 1200, 669);
+/** A picture of the project, as it is painted. */
+const painted = (src: string) => once(src, async () => {
+  const image = await picture(src);
+  const [canvas, g] = sheet(image.width, image.height);
+  stamp(g, image, canvas.width, canvas.height);
   return canvas;
 });
+
+/** The room, without what is seen through its windows. */
+export const cabinTexture = () => painted(`${ART}/cabin-open.webp`);
+
+/** The sky and the sea, with the lightning or without it. */
+export const stormTexture = (hasBolt: boolean) => painted(hasBolt ? `${ART}/storm.webp` : "/assets/essai-3d/storm-calm.webp");

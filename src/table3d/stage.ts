@@ -32,7 +32,8 @@ export const CEL = /* glsl */ `
     float swell = tone * (0.35 + 0.65 * smoothstep(0.25, 0.6, inkNoise(at * vec3(3.1, 2.3, 4.7) + 9.0))) * 0.36;
     return (1.0 - smoothstep(swell - wide * 0.6, swell + wide * 0.6, abs(fract(line) - 0.5))) * step(0.03, swell) * (1.0 - smoothstep(0.35, 0.7, wide));
   }
-  vec3 cel(vec3 base, vec3 normalInView, vec3 at, float open, float hatched, float rimmed) {
+  /** shade: what is left of a colour where the lamp does not reach. */
+  vec3 cel(vec3 base, vec3 normalInView, vec3 at, vec3 shade, float open, float hatched, float rimmed) {
     vec3 n = normalize(normalInView * mat3(viewMatrix));
     float rough = inkNoise(at * 2.3);
     float facing = dot(n, normalize(uLamp - at));
@@ -42,7 +43,7 @@ export const CEL = /* glsl */ `
     float pool = 1.0 - 0.45 * smoothstep(3.7, 3.74, away);
     // The lamp stops before the walls: back there, only the lanterns and the storm.
     lit *= 1.0 - smoothstep(4.7, 4.74, away);
-    vec3 colour = mix(base * vec3(0.2, 0.25, 0.46) + vec3(0.002, 0.005, 0.014), base * vec3(1.14, 0.98, 0.78), lit);
+    vec3 colour = mix(base * shade + vec3(0.002, 0.005, 0.014), base * vec3(1.14, 0.98, 0.78), lit);
     colour *= mix(vec3(0.1, 0.17, 0.4), vec3(1.0), pool);
     float warm = 0.0;
     for (int i = 0; i < 2; i++) {
@@ -92,10 +93,16 @@ export function celShade(shader: Shader): void {
     #else
       const float hatched = 1.0, rimmed = 1.0;
     #endif
+    // Blue on the cloth would glow, and ivory would turn to lead: on flat things, a shadow is only dark.
+    #ifdef FLAT_CEL
+      const vec3 shade = vec3(0.26, 0.2, 0.17);
+    #else
+      const vec3 shade = vec3(0.2, 0.25, 0.46);
+    #endif
     vec3 inRoom = cameraPosition - vViewPosition * mat3(viewMatrix);
     #ifdef METAL_CEL
       diffuseColor.rgb = brassy(diffuseColor.rgb, normal, inRoom);
     #endif
-    outgoingLight = cel(diffuseColor.rgb, normal, inRoom, smoothstep(0.3, 0.42, direct), hatched, rimmed);
+    outgoingLight = cel(diffuseColor.rgb, normal, inRoom, shade, smoothstep(0.3, 0.42, direct), hatched, rimmed);
     #include <opaque_fragment>`);
 }

@@ -45,6 +45,8 @@ Format téléphone, 1er janvier 2027, **à valider** : mêmes codes que sur PC. 
 
 Gain d'une manche, 1er janvier 2027, **à valider** : quand le pot part, la pièce s'assombrit et le gagnant s'avance dans un rayonnement de traits d'encre dorés, posé contre les fenêtres, derrière tout le monde. Il ne couvre ni visage ni carte. À la fin de la partie, le dernier capitaine en lice garde cette lumière. Une annonce tombe entre la lanterne et le titre, sans cacher ni l'une ni l'autre.
 
+Cadrage de la table 3D, 1er janvier 2027, **à valider** (demande de Sofiaan : « passe à la suite des améliorations graphiques ») : complète les deux paragraphes « table 3D » ci-dessus, toujours vers l'image de référence ; le filet or du tapis, lui, disparaît. La cabine est un décor peint, avec ses fenêtres penchées ; derrière elles, la mer, la pluie, la lune et un éclair toutes les onze secondes environ. La table est vue de plus près : sur PC comme sur téléphone, son bord côté joueur sort de l'écran. Le dé est posé sur sa pointe et ne montre qu'un chiffre, la limite. Pioche, dé et pot sont plus gros ; sur PC, leurs nombres s'écrivent à leur droite, sur téléphone dessous. Le dos des cartes est bleu nuit, ancre et vagues or. Le capitaine qui agit est plus grand qu'avant (1,3 fois les autres au lieu de 1,18). Ni la pioche ni les jetons ne cachent une carte ou une mise, même avec une longue main et un gros pot.
+
 ## Références à ajouter au dépôt (images originales communiquées par Sofiaan)
 - V2 table : image(20261224-110244).png — composition améliorée, mais caractères trop génériques et tenues insuffisamment pirates.
 - V2 éditeur : image(20261224-110245).png — organisation des catégories intéressante.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Vector3 } from "three";
-import { beamsGeometry, chipGeometry, deckGeometry, ringGeometry, strapsGeometry, strokeGeometry } from "./shapes";
+import { chipGeometry, clothGeometry, deckGeometry, ringGeometry, strapsGeometry, strokeGeometry } from "./shapes";
 
 const PATH = [0, 1, 2, 3].map((x) => new Vector3(x, 0, 0));
 const EYE = new Vector3(1.5, 0, 10);
@@ -68,13 +68,23 @@ describe("shapes drawn in one go", () => {
     expect(max.x - min.x).toBeLessThan(0.65);
   });
 
-  it("puts each beam where it was, whichever way it runs", () => {
-    for (const size of [[4, 0.3, 0.3], [0.3, 4, 0.3], [0.3, 0.3, 4]] as const) {
-      const { min, max } = box(beamsGeometry([{ at: [1, 2, 3], size }]));
-      const centre = new Vector3().addVectors(min, max).divideScalar(2);
-      const extent = new Vector3().subVectors(max, min).toArray();
-      expect(centre.distanceTo(new Vector3(1, 2, 3))).toBeLessThan(0.06);
-      size.forEach((side, axis) => expect(Math.abs(extent[axis] - side)).toBeLessThan(0.08));
+  it("is longer towards the player, without a break where both halves meet", () => {
+    const around = ringGeometry(3, 2, [[0.3, 0]], 1, 64, undefined, 5).attributes.position;
+    const points = Array.from({ length: around.count }, (_, i) => new Vector3().fromBufferAttribute(around, i));
+    expect(Math.min(...points.map(({ z }) => z))).toBeCloseTo(-2.3);
+    expect(Math.max(...points.map(({ z }) => z))).toBeCloseTo(5.3);
+    points.slice(1).forEach((point, i) => expect(point.distanceTo(points[i])).toBeLessThan(0.6));
+  });
+
+  it("lays the cloth up to the rail, face up, and its sheet over it without stretching one half more than the other", () => {
+    const cloth = clothGeometry(3, 2, 5);
+    const { position, normal, uv } = cloth.attributes;
+    const { min, max } = box(cloth);
+    [min.x, max.x, min.z, max.z].forEach((side, i) => expect(side).toBeCloseTo([-3, 3, -2, 5][i], 2));
+    for (let i = 0; i < position.count; i++) {
+      expect(normal.getY(i)).toBeCloseTo(1);
+      expect(uv.getX(i)).toBeCloseTo((position.getX(i) + 3) / 6);
+      expect(uv.getY(i)).toBeCloseTo((5 - position.getZ(i)) / 7);
     }
   });
 });

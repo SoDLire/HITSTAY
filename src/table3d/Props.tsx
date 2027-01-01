@@ -1,13 +1,13 @@
 import { useThree, type ThreeElements } from "@react-three/fiber";
 import { use, useMemo, useRef, useState } from "react";
-import { AdditiveBlending, MathUtils, Quaternion, Shape, ShapeGeometry, Vector2, Vector3, type Group, type Mesh, type MeshBasicMaterial, type Texture } from "three";
+import { AdditiveBlending, MathUtils, Quaternion, Shape, ShapeGeometry, Vector3, type Group, type Mesh, type MeshBasicMaterial, type Texture } from "three";
 import { stacksOf } from "@/ui/ChipPile";
 import { ROLL_MS } from "@/ui/Die";
 import { VALUES } from "@/ui/dieShape";
 import { Cel } from "./Cel";
 import { Ink } from "./Ink";
-import { CARD, type Point } from "./layout";
-import { chipGeometry, deckGeometry, dieFaces, ringGeometry, strapsGeometry, strokeGeometry } from "./shapes";
+import { CARD, CHIP, DECK, STACKS, type Point } from "./layout";
+import { chipGeometry, clothGeometry, deckGeometry, dieFaces, ringGeometry, strapsGeometry, strokeGeometry } from "./shapes";
 import { brassTexture, clothTexture, railTexture, woodTexture } from "./surfaces";
 import { burstTexture, cardTexture, CHIP_SHEET, chipTexture, dieTextures, INK, type ChipKind } from "./textures";
 import { useDisposal } from "./useDisposal";
@@ -26,22 +26,23 @@ const SKIRT = [[0.02, -0.85], [0.16, -0.5], [0.24, -0.2], [0.36, -0.2]] as const
 /** Brass thread on the inner edge of the wood. */
 const THREAD = [[0.052, 0.13], [0.018, 0.098]] as const;
 
-export function TableTop({ a, b }: { a: number; b: number }) {
+export function TableTop({ a, b, near = b }: { a: number; b: number; near?: number }) {
   const cloth = use(clothTexture(b > a ? "long" : "wide"));
-  const wood = use(railTexture("#5d2e1b"));
+  const wood = use(railTexture("#4d2718"));
   const dark = use(woodTexture("#2c1a18"));
   const brass = use(brassTexture());
-  const [rail, skirt, thread, straps] = useMemo(() => [ringGeometry(a, b, RAIL, 5), ringGeometry(a, b, SKIRT, 5), ringGeometry(a, b, THREAD, 1), strapsGeometry(a, b, STRAP, STRAPS, 0.34)], [a, b]);
+  const [flat, rail, skirt, thread, straps] = useMemo(() => {
+    const ring = (profile: Parameters<typeof ringGeometry>[2], repeat: number) => ringGeometry(a, b, profile, repeat, 160, undefined, near);
+    return [clothGeometry(a, b, near), ring(RAIL, 6), ring(SKIRT, 6), ring(THREAD, 1), strapsGeometry(a, b, STRAP, STRAPS, 0.34, near)];
+  }, [a, b, near]);
+  useDisposal(flat);
   useDisposal(rail);
   useDisposal(skirt);
   useDisposal(thread);
   useDisposal(straps);
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} scale={[a, b, 1]} receiveShadow>
-        <circleGeometry args={[1, 96]} />
-        <Cel isFlat map={cloth} />
-      </mesh>
+      <mesh geometry={flat} receiveShadow><Cel isFlat map={cloth} /></mesh>
       <mesh geometry={rail} castShadow receiveShadow>
         <Cel map={wood} side={2} />
         <Ink width={0.026} />
@@ -92,7 +93,6 @@ export function Card({ value, isLit = false, isHeld = false, delay = 0, ...place
   );
 }
 
-const CHIP = { radius: 0.15, thick: 0.05 };
 const CHIP_SHAPE = chipGeometry(CHIP.radius, CHIP.thick, CHIP_SHEET);
 
 export function Chip({ kind = "red", ...place }: Place & { kind?: ChipKind }) {
@@ -100,12 +100,9 @@ export function Chip({ kind = "red", ...place }: Place & { kind?: ChipKind }) {
   return <mesh {...place} geometry={CHIP_SHAPE} castShadow receiveShadow><Cel isFlat map={map} /><Ink width={0.012} /></mesh>;
 }
 
-/** Where each stack stands, the first ones in front. */
-const STACKS = [[0, 0], [0.34, 0.05], [0.16, -0.29], [0.5, -0.25], [0.68, 0.08]] as const;
-
 /** Sorted like a croupier would, as on the painted table. Real stacks are never straight. */
 export function ChipPile({ amount }: { amount: number }) {
-  return stacksOf(amount).flatMap(({ kind, count }, s) => Array.from({ length: count }, (_, i) => (
+  return stacksOf(amount).reverse().flatMap(({ kind, count }, s) => Array.from({ length: count }, (_, i) => (
     <Chip key={`${s} ${kind} ${i}`} kind={kind} position={[STACKS[s][0] + Math.sin(i * 7 + s) * 0.012, CHIP.thick * (i + 0.5), STACKS[s][1] + Math.cos(i * 5 + s) * 0.012]} rotation={[0, i * 1.7 + s, 0]} />
   )));
 }
@@ -163,21 +160,19 @@ const DIE = 0.42;
 const ROLL = ROLL_MS / 1000;
 const FACES = dieFaces(DIE);
 const TUMBLE = new Vector3(0.3, 0.25, -1).normalize();
-/** It comes to rest in a brass cup, leaning back: the drawn number looks at the player and no other face can be mistaken for it. */
+/** It comes to rest on its tip: the face that looks at the player is the only one with a number. */
 const REST = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.98);
-/** Both from the outside in: that way they look up, and do not stand in their own shadow. */
-const CUP = [[0.46, 0], [0.455, 0.03], [0.42, 0.06], [0.395, 0.09], [0.41, 0.115], [0.405, 0.14], [0.375, 0.155], [0.34, 0.145], [0.3, 0.1]].map(([x, y]) => new Vector2(x, y));
-const LINING = [[0.33, 0.14], [0.2, 0.04], [0, 0.03]].map(([x, y]) => new Vector2(x, y));
 
 /** Rolls in from the left and stops with the drawn number in front: the game decides, not the physics. Each throw is a new die. */
 export function Die({ value, isThrown }: { value: number; isThrown: boolean }) {
   const root = useRef<Group>(null);
+  const shade = useRef<Mesh>(null);
   const time = useRef(isThrown ? 0 : ROLL);
   const [hasLanded, setHasLanded] = useState(false);
-  const textures = use(dieTextures());
+  const { numbers, blank } = use(dieTextures());
   const spin = useMemo(() => new Quaternion(), []);
   useMotion((_, delta) => {
-    if (!root.current) return;
+    if (!root.current || !shade.current) return;
     time.current = Math.min(ROLL, time.current + delta);
     const t = time.current / ROLL;
     const left = (1 - t) ** 2;
@@ -185,16 +180,18 @@ export function Die({ value, isThrown }: { value: number; isThrown: boolean }) {
     spin.setFromAxisAngle(TUMBLE, left * 11);
     root.current.quaternion.copy(spin).multiply(REST).multiply(FACES[VALUES.indexOf(value as (typeof VALUES)[number])].upright);
     root.current.position.set(-left * 2.6, 0.43 + bounce * 0.9, left * 0.5);
+    shade.current.position.set(-left * 2.6 + 0.05, 0.012, left * 0.5 + 0.06);
+    shade.current.scale.setScalar(1 - bounce * 0.35);
     if (t === 1 && isThrown && !hasLanded) setHasLanded(true);
   });
   return (
     <>
       <group ref={root}>
-        {FACES.map(({ geometry }, i) => <mesh key={i} geometry={geometry} castShadow><Cel isFlat map={textures[i]} /></mesh>)}
+        {FACES.map(({ geometry }, i) => <mesh key={i} geometry={geometry}><Cel isFlat map={VALUES[i] === value ? numbers[i] : blank} /></mesh>)}
         <mesh><octahedronGeometry args={[DIE * 0.99]} /><meshBasicMaterial color={INK} /><Ink width={0.022} /></mesh>
       </group>
-      <mesh castShadow receiveShadow><latheGeometry args={[CUP, 48]} /><Cel isMetal color={BRASS} /><Ink width={0.014} /></mesh>
-      <mesh receiveShadow><latheGeometry args={[LINING, 32]} /><Cel isFlat color="#1b3157" /></mesh>
+      {/* Its own shadow would be that of its square waist: a slab, away from the tip it stands on. */}
+      <mesh ref={shade} rotation-x={-Math.PI / 2}><circleGeometry args={[0.36, 40]} /><meshBasicMaterial color={INK} transparent opacity={0.5} depthWrite={false} /></mesh>
       {hasLanded && <Burst position={[0, 0.06, 0]} size={1.7} />}
     </>
   );
@@ -217,9 +214,6 @@ export function Burst({ position, size }: { position: [number, number, number]; 
   return <mesh ref={mesh} position={position} rotation-x={-Math.PI / 2} scale={0}><planeGeometry /><meshBasicMaterial map={map} transparent depthWrite={false} blending={AdditiveBlending} /></mesh>;
 }
 
-/** Cards in a full deck, how many sheets are drawn for them, and how far apart. */
-const DECK = { cards: 35, sheets: 12, step: 0.024 };
-
 export function Deck({ count, ...place }: Place & { count: number }) {
   const back = use(cardTexture(null));
   const sheets = Math.ceil((count / DECK.cards) * DECK.sheets);
@@ -231,7 +225,7 @@ function Sheets({ count, back }: { count: number; back: Texture }) {
   useDisposal(pile);
   return (
     <>
-      <mesh geometry={pile} castShadow><Cel isFlat color="#ecd9a8" /><Ink width={0.007} /></mesh>
+      <mesh geometry={pile} castShadow><Cel isFlat color="#ecd9a8" /><Ink width={0.005} /></mesh>
       <mesh geometry={CARD_SHAPE} position-y={count * DECK.step + 0.003} rotation-x={-Math.PI / 2} receiveShadow><Cel isFlat map={back} /></mesh>
     </>
   );

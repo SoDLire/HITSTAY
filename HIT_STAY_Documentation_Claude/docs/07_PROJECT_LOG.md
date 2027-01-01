@@ -685,4 +685,32 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Non testé : le portable des photos, vrai téléphone, Safari, une partie dans Firefox.
 - Ouvert : ce portable joue encore sur la table peinte à la deuxième manche. La table 3D n'y a donc pas pris le relais, sans que la raison soit connue.
 - Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
-- Prochaine action concrète : mettre en ligne, puis Sofiaan regarde le menu et une partie sur ce portable.
+- Mise en ligne : commit `fbe6a09`, à la demande de Sofiaan, avec la même commande et les mêmes réglages que les fois précédentes. Observé ensuite sur le site, dans Chrome : plus aucun mode de fusion autre que `screen`, pirates entiers au menu et à la table peinte à six, y compris lumière cassée exprès ; à deux, un PC et un téléphone simulé, une manche jouée jusqu'au gain sans erreur.
+- Prochaine action concrète : Sofiaan regarde le menu et une partie sur ce portable, et envoie le haut de la page `chrome://gpu` pour comprendre pourquoi la table 3D ne s'y lance pas.
+
+## 1er janvier 2027 — La table 3D se rapproche de l'image de référence
+
+- **Demandé par Sofiaan** : « passe à la suite des améliorations graphiques ».
+- Fait :
+  - Cabine : les planches, caisses et cordages construits en 3D sont remplacés par la cabine peinte, avec la mer, la pluie, la lune et l'éclair derrière les fenêtres (`Room` dans `Cabin.tsx`). L'éclair de la scène et celui du ciel tombent ensemble.
+  - Table : plus longue vers le joueur (`near` dans `layout.ts`), tapis plus sombre, filets or retirés.
+  - Dé sur sa pointe, un seul chiffre, une ombre ronde dessous (la vraie ombre était un carré détaché du dé) ; pioche et pot plus gros ; dos de carte bleu nuit (`card-back-flat.webp`, tiré de `card-back.webp`, qui n'est pas modifié).
+  - Nombre de la pioche et montant du pot placés par `wordsOf`, à droite sur PC, dessous sur téléphone.
+  - Ciel calme (`storm-calm.webp`) repeint là où l'éclair avait été effacé : il restait un rectangle flou.
+  - Code retiré avec ce qu'il dessinait : cordage, tonneau, caisse, poutres, lumière de lune. Plus de lignes retirées qu'ajoutées.
+- Corrigé en route : à deux et à six sur PC, la pioche couvrait la mise du capitaine de gauche ; sur téléphone couché, le montant du pot sortait de l'écran ; l'annonce à l'encre mordait le crâne du capitaine agrandi. Les deux premiers ont leur test.
+- Observé, dans Chrome, version compilée :
+  - PC 1672×941, 1440×810 et 1366×768, tablette 820×1180, téléphone simulé debout 390×844 et 360×640, couché 844×390 et 740×360, de deux à six capitaines selon l'écran : rien ne se recouvre, aucune erreur. Après le dernier réglage des piles sur téléphone, seuls 390×844, 740×360, 1366×768 et le PC à six ont été repris en photo ; les autres tailles reposent sur les tests.
+  - Effets coupés : douze secondes filmées, aucun éclair. Table peinte de secours sans WebGL et page `/essai-3d` : affichées.
+  - En ligne à deux, sur ce PC, un PC et un téléphone simulé : une manche jouée jusqu'au gain, aucune erreur.
+  - Images par seconde contre la version en ligne `fbe6a09` : PC 127 contre 128 ; PC ralenti quatre fois, entre 24 et 47 contre 23 et 41 ; téléphone simulé ralenti quatre fois, 36 et 39 contre 31 et 34. La mesure ralentie varie beaucoup d'un passage à l'autre : elle ne montre pas de perte, pas de gain prouvé non plus.
+  - Tests : 628 sur 628, types et lint sans remarque.
+- Relecture par un second agent et second avis : rien de grave, aucune carte secrète exposée. Corrigé à la suite :
+  - Sur téléphone à cinq ou six, une longue main posait sa mise quelques pixels sur la pioche ou les jetons. Les piles sont avancées ; un test le vérifie sur les neuf formats, de deux à six capitaines, de trois à neuf cartes et pour tous les pots. Il échoue bien avec l'ancien réglage.
+  - L'éclair pouvait se voir deux fois, en miroir, sur un écran très large.
+  - Éclat de dorure en trop au bas du dos de carte ; paramètre inutilisé retiré.
+- Limites connues, sur la page d'essai seulement : le décor peint ne tourne pas avec la table, et les vagues du tapis y sont un peu tassées. La caméra du jeu ne bouge jamais.
+- Non testé : vrai téléphone, Safari, Firefox, le portable des photos. Ce portable joue sur la table peinte : rien de ce travail ne s'y verra tant que la 3D ne s'y lance pas.
+- Avis de Sofiaan sur les images avant / après : « Niquel push ».
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie. Le site de test montre encore `fbe6a09`.
+- Prochaine action concrète : mettre cette version sur le site de test si Sofiaan le demande, puis l'essayer sur un vrai téléphone.

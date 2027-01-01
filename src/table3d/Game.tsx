@@ -168,7 +168,7 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
   return (
     <>
       <Hush isOn={isPaidOut} />
-      <TableTop a={shape.a} b={shape.b} />
+      <TableTop a={shape.a} b={shape.b} near={shape.near} />
       {captains.map((captain, i) => {
         const seat = seats[i];
         const { cards } = layHand(shape, seat, captain.cards.map(({ value }) => value === null));

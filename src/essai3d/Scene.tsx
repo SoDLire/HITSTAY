@@ -139,9 +139,6 @@ function Prepared({ children }: { children: ReactNode }) {
   return <group ref={root}>{children}</group>;
 }
 
-/** A phone looks from higher up. */
-const Room = () => <Cabin sea={useStage() === TALL ? -1.1 : 1} />;
-
 export function Scene(props: Props) {
   return (
     <Canvas shadows="percentage" flat dpr={[1, 2]} camera={{ position: WIDE.eye, fov: WIDE.fov, near: 0.1, far: 60 }}>
@@ -150,7 +147,7 @@ export function Scene(props: Props) {
       <spotLight position={STAGE.uLamp.value} angle={0.74} penumbra={0} decay={0} intensity={Math.PI} castShadow shadow-mapSize={[4096, 4096]} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-camera-near={2} shadow-camera-far={12} />
       <Suspense fallback={null}>
         <Prepared>
-          <Room />
+          <Cabin />
           <Game {...props} />
         </Prepared>
       </Suspense>
