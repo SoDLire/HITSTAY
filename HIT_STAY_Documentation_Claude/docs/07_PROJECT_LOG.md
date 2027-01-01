@@ -757,5 +757,6 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Le Pavillon fantôme, le Ressac et la Brume n'existent pas dans le code ni dans les documents : le retour d'un éliminé n'a pas pu être joué. Un test vérifie qu'un éliminé garde sa jauge, y compris après une sauvegarde.
 - À trancher : un pouvoir secret utilisé puis couché n'est jamais annoncé. Les adversaires voient donc encore « prêt » sur un pouvoir dépensé.
 - Non testé : vrai téléphone, Safari, Firefox, le portable des photos, des parties entre vraies personnes.
-- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
-- Prochaine action concrète : Sofiaan regarde les deux vidéos, joue une partie et valide ou corrige les six règles.
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie. C'est `e5f7f56`.
+- Mise en ligne : 1er janvier 2027, à la demande de Sofiaan, le site de test montre `e5f7f56`. Le premier essai a été refusé (« Not authorized »), le second est passé avec le même compte ; cause non établie. Observé sur le site, dans Chrome : 23 manches en solo à six sur PC, 19 manches en ligne à trois, 1 047 réponses contrôlées, aucune fuite, aucune erreur ; menu affiché sur PC et téléphone simulé.
+- Prochaine action concrète : Sofiaan joue sur le site et valide ou corrige les six règles.
