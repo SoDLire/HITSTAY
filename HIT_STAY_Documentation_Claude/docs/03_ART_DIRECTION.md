@@ -35,6 +35,8 @@ Table 3D, 31 décembre 2026, **à valider** (proposition pour se rapprocher de l
 
 Mouvement, 31 décembre 2026, **à valider** : deux courbes pour tout le jeu, l'une qui se pose (`--settle`), l'autre qui rebondit (`--spring`). D'un dessin à l'autre, le relais se fait tête sur tête, sans fondu entre deux corps.
 
+Format téléphone, 1er janvier 2027, **à valider** : mêmes codes que sur PC. Phase en haut, action principale au pinceau rouge, autres boutons bleu nuit à filet laiton, consigne sur une trace d'encre, main du joueur tout en bas. Une étiquette de nom se pose sous le visage, jamais dessus. Les annonces à l'encre tombent dans le vide sous la table. Une carte lisible n'est jamais recouverte par une carte cachée.
+
 ## Références à ajouter au dépôt (images originales communiquées par Sofiaan)
 - V2 table : image(20261224-110244).png — composition améliorée, mais caractères trop génériques et tenues insuffisamment pirates.
 - V2 éditeur : image(20261224-110245).png — organisation des catégories intéressante.

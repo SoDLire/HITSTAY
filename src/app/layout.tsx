@@ -3,6 +3,7 @@ import { Alegreya, Alegreya_SC, IBM_Plex_Mono, Zen_Kaku_Gothic_New } from "next/
 import "./globals.css";
 import "./effects.css";
 import "./scene.css";
+import "./phone.css";
 import "./deep.css";
 import "./home.css";
 

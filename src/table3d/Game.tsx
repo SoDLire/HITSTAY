@@ -146,7 +146,7 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
       <TableTop a={shape.a} b={shape.b} />
       {captains.map((captain, i) => {
         const seat = seats[i];
-        const { cards } = layHand(shape, seat, captain.cards.length);
+        const { cards } = layHand(shape, seat, captain.cards.map(({ value }) => value === null));
         const drawn = <DrawnCaptain look={captain.look} lean={leans[i]} order={i} position={seat.chair} scale={shape.captain.scale} isReaching={captain.isReaching && !isReached} isForward={captain.isActing || (isPaidOut && captain.isWinner)} isOut={captain.isOut} tone={toneOf(captain)} />;
         return (
           <group key={captain.id}>

@@ -1,0 +1,139 @@
+/* A phone. Held upright, the captains sit all around a long table and your hand lies at its near end; on its side, the hand and the buttons stand beside the table. */
+@media (max-width: 860px), (max-height: 500px) {
+  .topbar { padding: 4px 8px; }
+  /* Away from the table, every button of the top of the screen is in sight: one line for all of them. */
+  .sea:not(:has(.table)) .topbar strong { font-size: 13px; white-space: nowrap; overflow: hidden; }
+  .sea:not(:has(.table)) .topbar strong span, .topbar strong i::before { display: none; }
+  .topbar nav:not([popover]) { flex-wrap: nowrap; gap: 4px; }
+  .topbar nav:not([popover]) button { font-size: 12px; padding: 4px 6px; min-width: 38px; }
+  .sea:has(.table) .topbar { padding: 4px 8px; }
+  .sea:has(.table) .topbar strong { padding-left: calc(var(--u) * 0.8); font-size: calc(var(--u) * 2); }
+  .steps [aria-current] { font-size: calc(var(--u) * 2.1); }
+  .round-info { font: 500 13px / 1.3 var(--font-capitals), serif; letter-spacing: 0.04em; color: #d9c397; text-shadow: 0 1px 3px #000; }
+
+  /* The painted table. Its far edge stands just high enough for a name, two rows of cards and a stake above the die: captains take all the rest. */
+  .scene { --board: max(130cqw, 220cqh); --arc: 12cqh; --w: min(calc(var(--round) * 0.96 / var(--seats)), max(52px, 30cqh)); --card: min(calc(var(--w) * 0.385), 32px); --bust: calc(var(--w) * 1.85); --centre: 46px; --need: calc(var(--card) * 2.91 + 46px + var(--centre) + 3cqh); --title: 12px; --rim: max(var(--need), 100cqh - var(--bust) - var(--title)); }
+  .seat { --w: inherit; --b: min(var(--bust), 100cqh - var(--rim) + 3cqh + var(--w) * 0.08); --top: calc(var(--w) * (0.1 + 0.54 * var(--drop))); }
+  .seat > .avatar { margin-left: 50%; translate: -50% 0; }
+  /* Narrow and tall: only the cloth fills the screen, further down than the picture goes. */
+  .stage::after { height: calc(var(--rim) + 100vh); background: linear-gradient(#0000 calc(var(--board) * 0.45), #324761 calc(var(--board) * 0.78)), url(/assets/table/board.webp) top center / 100% auto no-repeat, linear-gradient(#0000 calc(var(--board) * 0.6), #324761 calc(var(--board) * 0.6)); }
+  .felt { opacity: 0.7; background-size: 180px; height: calc(var(--rim) + 100vh); mask: url(/assets/table/cloth.webp) top center / 100% auto no-repeat, linear-gradient(#0000 calc(var(--board) * 0.8065), #000 calc(var(--board) * 0.8065)); }
+  .spot { gap: 1px; }
+  .plate { padding: 0 3px 1px; gap: 0 3px; font: 500 12px / 1.15 var(--font-capitals), serif; }
+  .plate b { flex-basis: 100%; text-align: center; font-weight: 700; }
+  .plate .chips { font: 700 1.15em / 1.05 var(--font-display), serif; font-variant-numeric: lining-nums; }
+  /* What is said of a captain sits on the upper edge of the plate, under the chin. Your tag and what you did share one line. */
+  .plate .you, .plate em { position: absolute; bottom: calc(100% - 1px); left: 50%; translate: -50% 0; padding: 0 5px; font: 700 11px / 1.25 var(--font-capitals), serif; letter-spacing: 0.03em; white-space: nowrap; }
+  .plate em.raise { padding: 0 5px; font-size: 11px; border-width: 1px; }
+  .plate em.won { font-size: 14px; }
+  .spot:has(.you ~ em), .raiser .spot { z-index: 13; }
+  .plate:has(em) .you { left: -4px; translate: 0; padding: 0 3px; letter-spacing: 0; }
+  .plate .you ~ em, .seat.active .plate .you ~ em { left: 32px; translate: 0; padding: 0 3px; }
+  .plate .you ~ em.raise b { font-size: 1.45em; }
+  /* The amount says it all when a name plate is 60 px wide. */
+  .plate em.raise span { position: absolute; clip-path: inset(50%); }
+  /* The round is settled: hands need the room, and each total already recalls the limit. */
+  .settled .centre { visibility: hidden; }
+  /* A hidden card only has to be counted: it slides under its neighbour and leaves the room to the ones that can be read. */
+  .mini { --card: min(calc(var(--w) * 0.385), 32px, calc(var(--w) * 0.96 / (var(--row) * 0.8 + 0.2))); padding-right: calc(var(--card) * 0.2); }
+  .mini .hit-card { font-size: calc(var(--card) * 0.4); margin-right: calc(var(--card) * -0.2); }
+  /* Three rows and more: each one covers the blank foot of the row above. */
+  .mini { --tuck: calc(var(--card) * 0.3 * min(1, var(--row) - 2)); padding-bottom: var(--tuck); }
+  .mini .hit-card { margin-bottom: calc(var(--tuck) * -1); }
+  .mini .hit-card:not(.back) { z-index: 2; }
+  .mini .hit-card:has(+ .back) { margin-right: 0; }
+  .mini .hit-card.back:not(:last-child) { margin-right: calc(var(--card) * -0.72); }
+  .mini .hit-card:not(.back) ~ .back { margin: 0 0 0 calc(var(--card) * -0.72); }
+  .mini .hit-card:not(.back) + .back { z-index: 1; }
+  .mini .flip > * { border-width: 1px; border-radius: 3px; }
+  .mini .hit-card.minus strong { font-size: 1.8em; }
+  /* One line, whatever the amount: a second one would land on the deck. */
+  .stake, .total { font: 700 14px / 1 var(--font-display), serif; white-space: nowrap; }
+  .stake::before { margin-right: 4px; }
+  .total { padding: 1px 5px; line-height: 1.15; }
+  .seat.raiser .stake { font-size: 17px; line-height: 0.9; }
+  /* Deck, limit and pot on one thin line. The amount stays by the die, clear of the last seat. */
+  .centre { bottom: calc(4px + (var(--rim) - var(--need)) / 2); gap: 14px; }
+  .centre > div { display: flex; align-items: center; gap: 4px; }
+  .centre small { padding: 0 3px; }
+  .scene .pile .hit-card { width: 28px; }
+  .die strong { width: 40px; font-size: 18px; }
+  .centre > .pot { flex-direction: row-reverse; justify-content: flex-end; }
+  .chip-pile { scale: -1 1; width: 46px; }
+  /* Several pots: their amounts need the room of the chips. */
+  .pot.split .chip-pile { display: none; }
+  .pot.split .amount { justify-items: start; }
+  .pot strong { font-size: 22px; line-height: 0.95; }
+  .pot small { max-width: calc(50cqw - 54px); text-align: center; }
+
+  .hand { min-height: 0; justify-content: flex-start; }
+  .hand .hit-card { margin-inline: calc(var(--card) * -0.05); }
+  .readout { min-width: 0; gap: calc(var(--u) * 0.5); justify-items: center; font-family: var(--font-display), serif; }
+  .gauge { font-size: calc(var(--u) * 2.5); }
+  .gauge b { font-size: calc(var(--u) * 4.8); }
+  .purse .chips { font-size: calc(var(--u) * 2.4); }
+  .shout { display: none; }
+  .actions { position: relative; min-height: 0; gap: calc(var(--u) * 0.6); }
+  .actions::before { inset: calc(var(--u) * -1.4) calc(var(--u) * -3) calc(var(--u) * -1); }
+  .callout p { font-size: 14px; text-wrap: balance; }
+  .actions button, .actions .button { min-height: 44px; font-size: max(14px, var(--u) * 1.6); }
+  .actions .hitstay button { min-height: 56px; font-size: max(20px, var(--u) * 2.2); }
+  .actions .stepper button { font-size: 20px; }
+  /* A thin line, but still a full-size target. */
+  .tools .link::after { content: ""; position: absolute; inset: -6px 0; }
+  .bet { gap: 6px 8px; }
+  .bet .quick { grid-column: 1 / -1; order: 1; }
+  .bet .quick button { padding: 0 4px; border-width: 1.5px; }
+}
+
+@media (max-width: 860px) and (min-height: 501px), (max-width: 860px) and (orientation: portrait) {
+  .sea { --u: min(2.564vw, 1.3vh, 12px); }
+  .sea:has(.table) { height: max(100dvh, 540px); }
+  .scene { --title: calc(var(--u) * 5); }
+  /* --dock: the tallest decision and your hand. The table keeps its place whatever is asked: anything taller grows over the cloth. */
+  .table { --dock: max(calc(var(--u) * 41.5), 300px); height: 100%; grid-template-rows: minmax(0, 1fr) var(--dock); }
+  .dock { position: static; z-index: 20; grid-template-columns: minmax(0, 1fr); align-content: end; gap: calc(var(--u) * 1.4); max-width: calc(var(--u) * 56); padding: 0 calc(var(--u) * 1.2) max(var(--u) * 0.8, env(safe-area-inset-bottom)); }
+  .dock::before { inset: auto 0 0; height: calc(var(--dock) * 0.7); background: linear-gradient(#05080d00, #05080db3); }
+  .status { display: contents; }
+  .steps { position: absolute; top: calc(var(--u) * 1.1); left: 50%; translate: -50% 0; }
+  .round-info { position: absolute; top: calc(var(--u) * 3.5); left: 50%; translate: -50% 0; white-space: nowrap; }
+  .tools .icon { position: absolute; top: 4px; right: 54px; }
+  .tools time { position: absolute; top: max(calc(var(--u) * 5.2), 44px); left: 8px; }
+  .tools .link { position: absolute; top: max(calc(var(--u) * 5.2), 44px); right: 8px; min-height: 32px; font-size: 14px; }
+  .mine { order: 2; align-items: end; justify-content: space-between; gap: calc(var(--u) * 1.2); }
+  .hand { --most: calc(var(--u) * 9); max-width: none; }
+  .readout { flex: 0 0 calc(var(--u) * 11); padding-bottom: calc(var(--u) * 1.4); }
+}
+/* Short phones, or a browser with its bars open: the slider alone is enough to pick an amount. */
+@media (max-width: 860px) and (max-height: 760px), (max-height: 500px) {
+  .bet .quick { display: none; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .sea { --u: 9px; }
+  /* When the dock needs more, the page scrolls: every button stays within reach. */
+  .sea:has(.table) { height: auto; min-height: 100dvh; }
+  .table { min-height: 100dvh; grid-template: minmax(min-content, 1fr) / minmax(0, 1fr) minmax(300px, 40%); }
+  .dock { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; padding: 4px 16px 8px; }
+  .dock::before { inset: 0 -12px 0 -24px; background: linear-gradient(90deg, #0b142000, #0b1420e6 32px); }
+  /* The round buttons of the top of the screen keep their corner. */
+  .status { justify-self: stretch; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; min-height: 44px; padding: 4px 48px 0 0; background: none; border: 0; }
+  .tools { grid-area: 1 / 2 / 3; }
+  /* Over the windows, beside the dock: there is no room left between the title and the round buttons. */
+  .tools time, .tools .link { position: absolute; right: calc(100% + 12px); white-space: nowrap; }
+  .tools .link { top: 4px; min-height: 32px; font-size: 14px; }
+  .tools time { top: 40px; }
+  .round-info { white-space: nowrap; }
+  .mine { margin: 4px 0 8px; }
+  .hand { --most: 60px; }
+  .readout { flex: 0 0 40%; }
+  .callout strong, .callout.turn strong { font-size: 17px; }
+  .callout p { font-size: 13px; line-height: 1.2; }
+}
+/* The smallest phones: what the callout says fits on one line, and the pot stays in sight. */
+@media (max-width: 350px) {
+  .sea:not(:has(.table)) .topbar { padding-inline: 4px; }
+  .sea:not(:has(.table)) .topbar strong { display: none; }
+  .topbar nav:not([popover]) { flex: 1; justify-content: space-between; }
+  .callout p { font-size: 12.5px; }
+}

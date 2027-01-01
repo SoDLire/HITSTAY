@@ -89,7 +89,7 @@ function rehearsalOf(looks: AvatarConfig[]): Shown {
   const isUnderHud = !window.matchMedia(SMALL_SCREEN).matches;
   return {
     deal: 0, turn: 0, round: 0, limit: 8, deckCount: 35, pot: 40, isAnte: false, flights: [], isSettled: false, payTime: 0, isLate: true, still: false, isLive: false,
-    frame: { x: 0, y: 0, width: window.innerWidth, height: isUnderHud ? window.innerHeight : window.innerWidth * 0.77, isUnderHud },
+    frame: { x: 0, y: 0, width: window.innerWidth, height: isUnderHud ? window.innerHeight : Math.min(window.innerHeight, window.innerWidth * 1.1), isUnderHud },
     seats: looks.map((look, i) => ({ id: `rehearsal-${i}`, look, cards: [{ key: "hole-0", value: null, order: null, isExtra: false }], isOut: false, isActive: true, isWinner: false, isActing: true, isReaching: true })),
   };
 }

@@ -2,11 +2,20 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { CREW } from "@/avatar/crew";
 import { leanOf } from "@/avatar/lean";
-import { CARD, DIE_HIGH, EYES, layHand, onLeaning, openingOf, projector, seatsOf, shapeOf, writtenAt, type Frame, type Laid } from "./layout";
+import { BUST, CARD, DIE_HIGH, EYES, layHand, onLeaning, openingOf, projector, seatsOf, shapeOf, sideOf, writtenAt, type Frame, type Laid, type Seat } from "./layout";
 
 const DESKTOP: Frame = { x: 0, y: 0, width: 1440, height: 810, isUnderHud: true };
-const PHONE: Frame = { x: 0, y: 53, width: 390, height: 299, isUnderHud: false };
-const FRAMES = [["desktop", DESKTOP], ["phone", PHONE], ["short phone", { ...PHONE, width: 375, height: 207 }]] as const;
+/** As phone.css frames the table above the hand, or beside it. */
+const phone = (width: number, height: number): Frame => ({ x: 0, y: 0, width, height, isUnderHud: false });
+const FRAMES = [["desktop", DESKTOP], ["phone", phone(390, 429)], ["tall phone", phone(360, 417)], ["short phone", phone(375, 307)], ["very small phone", phone(320, 262)], ["phone on its side", phone(506, 390)], ["phone on its side, under the bars of a browser", phone(506, 330)], ["small phone on its side", phone(367, 375)], ["tablet", phone(768, 526)]] as const;
+const SEATED = [2, 3, 4, 5, 6];
+/** Half the size of a name plate, in pixels: the largest deep.css gives it on such a screen. */
+const plateSize = ({ width, height, isUnderHud }: Frame, count: number): Spot => {
+  if (isUnderHud) return [75, 14];
+  const letter = width > height * 1.3 && width < 600 ? 11.5 : Math.max(11.5, Math.min(width * 0.02564, 12) * 1.22);
+  const seats = Math.max(count, 3);
+  return [Math.min((7.6 - seats * 0.4) * letter, width / seats - 2) / 2, letter * 1.3];
+};
 
 type Spot = readonly [number, number];
 /** How far two flat outlines are from each other, in pixels: under 0, they overlap. */
@@ -21,8 +30,13 @@ function gapBetween(p: Spot[], q: Spot[]): number {
   return Math.max(...gaps);
 }
 
+const box = (x: number, y: number, halfWidth: number, up: number, down: number): Spot[] => [[x - halfWidth, y - up], [x + halfWidth, y - up], [x + halfWidth, y + down], [x - halfWidth, y + down]];
+
 /** What its number takes of a card, at most: "-1". */
 const NUMBER: Spot = [0.5, 0.34];
+
+/** Hands as they are played, true for a hidden card: one of the first three is shown, then every card drawn is. */
+const PLAYED = [0, 1, 2].flatMap((shown) => [0, 1, 2, 3, 5].map((drawn) => [0, 1, 2].map((i) => i !== shown).concat(Array<boolean>(drawn).fill(false))));
 
 describe.each(FRAMES)("the table on a %s", (_, frame) => {
   const shape = shapeOf(frame);
@@ -40,17 +54,68 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     }
   });
 
-  it.each([2, 3, 4, 5, 6])("keeps the names of %i captains in the frame, from left to right", (count) => {
+  it.each(SEATED)("keeps the names of %i captains in the frame, from left to right", (count) => {
     const lefts = seatsOf(shape, count).map(({ plate }) => projector(shape, frame)(plate)[0]);
     expect(lefts).toEqual([...lefts].sort((p, q) => p - q));
     expect(Math.min(...lefts)).toBeGreaterThan(4);
     expect(Math.max(...lefts)).toBeLessThan(96);
   });
 
+  const shown = (count: number): boolean[] => Array<boolean>(count).fill(false);
+  const seen = (point: readonly [number, number, number]): Spot => {
+    const [left, top] = projector(shape, frame)([...point]);
+    return [(left * frame.width) / 100, (top * frame.height) / 100];
+  };
+  const plateOf = (seat: Seat, count: number): Spot[] => {
+    const [halfWidth, halfHeight] = plateSize(frame, count);
+    const [x, y] = seen(seat.plate);
+    // At both ends, the page moves a name back into the screen.
+    return box(Math.min(Math.max(x, halfWidth + 3), frame.width - halfWidth - 3), y, halfWidth, halfHeight, halfHeight);
+  };
+
+  it.each(SEATED)("lays none of %i names over another", (count) => {
+    const plates = seatsOf(shape, count).map((seat) => plateOf(seat, count));
+    plates.slice(1).forEach((plate, i) => expect(gapBetween(plate, plates[i])).toBeGreaterThan(-1));
+  });
+
+  /** From the brows to the mouth. */
+  const faceOf = ({ chair: [x, , z] }: Seat, side: number): Spot[] => {
+    const { scale } = shape.captain;
+    const eyes: readonly [number, number, number] = [x + EYES.x * scale * (side < 0 ? -1 : 1), EYES.y * scale, z];
+    const [left, top] = seen(eyes);
+    const size = BUST.size * scale * (seen([eyes[0] + 1, eyes[1], z])[0] - left);
+    return box(left, top, size * 0.08, size * 0.05, size * 0.1);
+  };
+
+  it.each(SEATED)("lays none of %i names over a face, and keeps faces in the frame", (count) => {
+    const seats = seatsOf(shape, count);
+    const faces = seats.map((seat, i) => faceOf(seat, sideOf(i, count)));
+    faces.forEach((face) => {
+      expect(Math.min(...face.map(([x]) => x))).toBeGreaterThan(4);
+      expect(Math.max(...face.map(([x]) => x))).toBeLessThan(frame.width - 4);
+      seats.forEach((seat) => expect(gapBetween(plateOf(seat, count), face)).toBeGreaterThan(-1));
+    });
+  });
+
+  /** Lower than another one of the same row, a card lies under it. */
+  const isUnder = (card: Laid, other: Laid, turn: number): boolean =>
+    card.at[1] < other.at[1] && Math.abs((card.at[0] - other.at[0]) * Math.sin(turn) + (card.at[2] - other.at[2]) * Math.cos(turn)) < 0.01;
+
+  it("never hides a card that can be read, whatever is hidden beside it", () => {
+    for (const hidden of PLAYED) for (const seat of seatsOf(shape, 6)) {
+      const { cards } = layHand(shape, seat, hidden);
+      cards.filter((_, i) => !hidden[i]).forEach((card) => {
+        const number = outline(card, seat.turn, NUMBER);
+        const inFront = cards.filter((other) => other !== card && !isUnder(other, card, seat.turn));
+        inFront.forEach((other) => expect(gapBetween(number, outline(other, seat.turn)), hidden.join()).toBeGreaterThan(-1));
+      });
+    }
+  });
+
   it.each([3, 4, 6, 9, 13])("lays %i cards without one covering the number of another", (count) => {
     const seats = seatsOf(shape, 6);
     for (const seat of seats) {
-      const { cards } = layHand(shape, seat, count);
+      const { cards } = layHand(shape, seat, shown(count));
       expect(cards).toHaveLength(count);
       cards.forEach((card, i) => cards.slice(i + 1).forEach((other) => {
         const apart = Math.hypot(card.at[0] - other.at[0], card.at[2] - other.at[2]);
@@ -68,7 +133,7 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
   });
 
   it.each([3, 4, 6, 9, 13])("keeps %i cards apart from those of the next captain", (count) => {
-    const hands = seatsOf(shape, 6).map((seat) => layHand(shape, seat, count).cards.map((card) => outline(card, seat.turn)));
+    const hands = seatsOf(shape, 6).map((seat) => layHand(shape, seat, shown(count)).cards.map((card) => outline(card, seat.turn)));
     hands.slice(1).forEach((hand, i) => {
       const gaps = hand.flatMap((card) => hands[i].map((other) => gapBetween(card, other)));
       expect(Math.min(...gaps)).toBeGreaterThan(0);
@@ -76,12 +141,9 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
   });
 
   it.each([3, 4, 6, 9, 13])("never hides the number of one of %i cards, behind another or behind a name", (count) => {
-    const [halfWidth, halfHeight] = frame.isUnderHud ? [75, 14] : [frame.width / 14, 16];
     for (const seat of seatsOf(shape, 6)) {
-      const [left, top] = projector(shape, frame)(seat.plate);
-      const [x, y] = [(left * frame.width) / 100, (top * frame.height) / 100];
-      const plate: Spot[] = [[x - halfWidth, y - halfHeight], [x + halfWidth, y - halfHeight], [x + halfWidth, y + halfHeight], [x - halfWidth, y + halfHeight]];
-      const { cards } = layHand(shape, seat, count);
+      const plate = plateOf(seat, 6);
+      const { cards } = layHand(shape, seat, shown(count));
       cards.forEach((card, i) => {
         const inFront = [plate, ...cards.slice(i + 1).map((other) => outline(other, seat.turn))];
         const number = outline(card, seat.turn, NUMBER);
@@ -90,10 +152,6 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     }
   });
 
-  const seen = (point: readonly [number, number, number]): Spot => {
-    const [left, top] = projector(shape, frame)([...point]);
-    return [(left * frame.width) / 100, (top * frame.height) / 100];
-  };
   /** As high as it stands in its cup, and as wide. */
   const outlineOfDie = (): Spot[] => {
     const [halfWidth, height] = [0.42 * shape.small, DIE_HIGH * shape.small];
@@ -105,9 +163,8 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     const [halfWidth, height] = frame.isUnderHud ? [24, 20] : [20, 15];
     for (const seats of [3, 5]) {
       const seat = seatsOf(shape, seats)[(seats - 1) / 2];
-      const [x, y] = seen(writtenAt(shape, frame, layHand(shape, seat, count).front));
-      const bet: Spot[] = [[x - halfWidth, y], [x + halfWidth, y], [x + halfWidth, y + height], [x - halfWidth, y + height]];
-      expect(gapBetween(bet, outlineOfDie())).toBeGreaterThan(-1);
+      const [x, y] = seen(writtenAt(shape, frame, layHand(shape, seat, shown(count)).front));
+      expect(gapBetween(box(x, y, halfWidth, 0, height), outlineOfDie())).toBeGreaterThan(-1);
     }
   });
 
@@ -115,7 +172,7 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     const die = outlineOfDie();
     for (const seats of [3, 5]) {
       const seat = seatsOf(shape, seats)[(seats - 1) / 2];
-      const gaps = layHand(shape, seat, count).cards.map((card) => gapBetween(outline(card, seat.turn, NUMBER), die));
+      const gaps = layHand(shape, seat, shown(count)).cards.map((card) => gapBetween(outline(card, seat.turn, NUMBER), die));
       expect(Math.min(...gaps)).toBeGreaterThan(-1);
     }
   });
@@ -134,11 +191,5 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     expect(left[0]).toBeGreaterThan(0.5);
     expect(right[0]).toBeCloseTo(-left[0]);
     expect(right[1]).toBeCloseTo(left[1]);
-  });
-
-  it("leaves each of six captains the width of a name", () => {
-    const lefts = seatsOf(shape, 6).map(({ plate }) => (projector(shape, frame)(plate)[0] * frame.width) / 100);
-    const nameWidth = frame.isUnderHud ? 150 : frame.width / 7;
-    lefts.slice(1).forEach((left, i) => expect(left - lefts[i]).toBeGreaterThan(nameWidth));
   });
 });

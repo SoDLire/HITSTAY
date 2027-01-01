@@ -33,7 +33,7 @@ function spotsOf(view: PublicState, frame: Frame): Spots {
   };
   const seats = seatsOf(shape, view.players.length).map((seat, i) => {
     const player = view.players[i];
-    const { front } = layHand(shape, seat, player.shown.length + player.hits.length);
+    const { front } = layHand(shape, seat, [...player.shown.map((card) => card === null), ...player.hits.map(() => false)]);
     return { ...at("plate", seat.plate), ...at("front", writtenAt(shape, frame, front)), ...say([seat.chair[0], EYES.y * shape.captain.scale, seat.chair[2]]) } as CSSProperties;
   });
   return { seats, centre: { ...at("deck", shape.deck), ...at("die", shape.die), ...at("pot", shape.pot) } as CSSProperties };

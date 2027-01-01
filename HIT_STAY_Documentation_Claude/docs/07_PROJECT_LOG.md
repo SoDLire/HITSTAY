@@ -489,3 +489,39 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - **À valider par Sofiaan** : le nouveau tapis, le bois et la lumière ; la pose commune de Kaito, Akane, Genzo et Suzu ; le style 3D en jeu.
 - Commit : « feat: table 3D dans le vrai jeu, pirates de gauche tournés vers la table », sur `essai/table-3d`, demandé par Sofiaan (« Oui »). `main` non touchée.
 - Prochaine action proposée : le format téléphone (visages dégagés, boutons au pinceau comme sur PC).
+
+## 1er janvier 2027 — Format téléphone (même branche)
+
+- **Demandé par Sofiaan** : « Oui, passe au format téléphone », en réponse à la proposition « dégager les visages cachés par les étiquettes de nom et refaire les boutons au pinceau, comme sur PC ». La disposition précise est **une proposition**.
+- État initial : commit `4b4a708`, déjà poussé. Règles, moteur et serveur : non touchés. Aucun nouvel asset dans le jeu, aucun téléchargement.
+
+| Sujet | Fait |
+|---|---|
+| Visages | Étiquettes plus petites, posées sous les visages ; table plus profonde, vue d'un peu plus haut |
+| Boutons | Action principale au pinceau rouge, les autres bleu nuit à filet laiton, comme sur PC. Hit et Stay ont la même taille |
+| Bas de l'écran | Main du joueur, total et jetons tout en bas, sous le pouce ; la consigne et les boutons juste au-dessus |
+| Haut de l'écran | Phase et manche en titre ; journal et réglages à droite |
+| Annonces | L'encre tombe sous la table, plus sur les visages |
+| Téléphone couché | Même table que debout, à gauche ; main et boutons à droite. En ligne, temps restant et « Quitter la salle » passent au-dessus des fenêtres |
+| Cartes | Une carte lisible n'est plus recouverte quand des cartes cachées sont posées entre elle et la précédente (défaut trouvé en relecture, sur tous les écrans, avec un test) |
+
+- Fichiers : nouveau `src/app/phone.css` ; `src/app/{globals,scene,deep}.css`, `src/app/layout.tsx`, `src/table3d/{layout,useTable3d}.ts`, `src/table3d/{Game,World}.tsx`, test `layout`, docs 03 et 07.
+- Relecture par un second agent : aucun secret exposé. Quatre défauts sérieux, corrigés : en-têtes des menus sans style sur téléphone, carte lisible recouverte, table qui changeait de forme selon la barre du navigateur téléphone couché, taille de Hit/Stay écrasée. Corrigés aussi : zone de toucher trop petite pour « Quitter la salle », texte de 10,5 px, tests trop faibles.
+- Commandes : `tsc --noEmit`, `eslint src`, `vitest run` (562 tests sur 562) et `next build` : réussis. La toute dernière retouche (place du mot « Pot » sur les écrans courts) est du CSS seul : recompilée et rejouée, tests non relancés.
+- Observé dans Chrome :
+  - PC inchangé : ancien et nouveau style comparés élément par élément, du choix de la carte au résultat, 1440×810, même tirage : 0 différence sur 1 409 éléments.
+  - Menus téléphone (accueil, solo, local, en ligne, salle, éditeur, règles) comparés de la même façon en 390×844, 320×568 et 844×390 : identiques, sauf le menu des réglages des écrans en ligne (marges des lignes et icône changées de 2 à 4 px).
+  - Version compilée finale, à 6, sans erreur, rien ne dépasse de l'écran : 390×844, 375×553 (petit iPhone avec les barres du navigateur), 844×390. Écart entre « Limite » et le pot mesuré sur cinq formats, jusqu'à un pot de 180 : au moins 8 px.
+  - Compilations juste avant, qui ne diffèrent que par quelques lignes de style : 320×568 à 5 et 6, 360×640 à 6, 667×375 à 5, 390×844 en table peinte, menu des réglages et historique ; en ligne, PC et téléphone jusqu'à l'abattage : 49 messages contrôlés, aucune carte secrète.
+  - Plus tôt dans ce travail : 360×640, 768×1024, 320×568 en ligne, 2 et 4 joueurs, anglais, nom long, réglages, journal, fin de partie, et trois parties de 44 secondes à mémoire stable.
+- Cadence, format téléphone à 6, processeur ralenti quatre fois, un autre jeu ouvert en même temps, ancienne et nouvelle version en alternance, deux mesures chacune : 24 et 26 images par seconde avant, 24 et 24 maintenant. Les images les plus lentes prennent environ 7 ms de plus (62 et 61 ms avant, 70 et 68 maintenant). C'est loin d'être fluide dans ces conditions, avant comme maintenant. La mesure varie beaucoup avec la charge du PC : 36 et 40 images par seconde un peu plus tard, sur la même version.
+- Deux arrêts de page (« Target crashed ») vus pendant les tests. Le premier a été reproduit exprès en coupant le script de test ; le second est arrivé sur une mesure limitée à 26 secondes, alors qu'elle en dure 24 à 27. Relancée deux fois sans coupure : aucun arrêt. La cause est donc très probablement la coupure du test, pas le jeu.
+- Limites :
+  - Téléphone debout, table 3D : « Suit », « Hit » et « +5 » ne restent plus au-dessus du nom. L'encre les annonce, et les jetons et cartes posés les montrent. « Stay », « Couché », « Tapis » et le gain restent affichés. Sur PC, « Stay » ne reste pas affiché : c'était déjà le cas, non touché.
+  - Un nom long est coupé (« Maximil… »).
+  - Quand un capitaine se penche, sa main cache un moment les cartes voisines.
+- Non testé : vrai téléphone, Safari, Firefox.
+- Images et film : `presentation/table-3d/` (`0-film-telephone`, `3-avant-maintenant-telephone`, `7-telephone-couche`, `8-telephone-une-manche`).
+- **À valider par Sofiaan** : la disposition téléphone, debout et couché ; les étiquettes gardées ou non au-dessus des noms ; et toujours le style 3D en jeu.
+- Commit : « feat: format téléphone de la table », sur `essai/table-3d`, demandé par Sofiaan (« Oui tu peux »). `main` non touchée.
+- Prochaine action concrète : Sofiaan essaie sur son vrai téléphone, puis valide ou corrige la disposition.
