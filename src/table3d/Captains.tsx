@@ -1,10 +1,11 @@
 import { useThree } from "@react-three/fiber";
 import { use, useLayoutEffect, useMemo, useRef } from "react";
-import { DoubleSide, MathUtils, MeshBasicMaterial, type Camera, type Group, type Mesh, type Texture, type Vector3 } from "three";
+import { DoubleSide, MathUtils, MeshBasicMaterial, Vector2, type Camera, type Group, type Mesh, type Texture, type Vector3 } from "three";
 import type { AvatarConfig } from "@/avatar/config";
 import { BUST, FORWARD, type Point } from "./layout";
 import { STAGE } from "./stage";
 import { captainTexture } from "./textures";
+import { ORDER } from "./Halo";
 import { useMotion } from "./useMotion";
 
 type Props = {
@@ -15,24 +16,31 @@ type Props = {
   tone: number; /** Out of the round: the colours are gone too. */ isOut?: boolean;
 };
 
-/** A drawing keeps its own two tones: it only takes the moon on its upper edge, the lightning, and the dark of the table below. */
+/** From a lantern to the captains it still lights. */
+const LANTERN_REACH = 3;
+
+/** A drawing keeps its own two tones: it only takes the moon and a lantern along its contour, the lightning, and the dark of the table below. */
 function drawnMaterial(map: Texture) {
   const material = new MeshBasicMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: DoubleSide });
-  const own = { uTone: { value: 1 }, uGrey: { value: 0 } };
+  const own = { uTone: { value: 1 }, uGrey: { value: 0 }, uSide: { value: new Vector2(1, 0) } };
   material.userData = own;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own, { uFlash: STAGE.uFlash });
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uTone, uGrey, uFlash;")
+      .replace("#include <common>", "#include <common>\nuniform float uTone, uGrey, uFlash;\nuniform vec2 uSide;")
+      .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
+        /** From 0, inside the drawing, to 1 when nothing is drawn that far away: read in a small copy of it, where a lock of hair does not count. */
+        float bare(vec2 away) { return 1.0 - smoothstep(0.25, 0.7, texture2D(map, vMapUv + away, 2.0).a); }`)
       .replace("#include <opaque_fragment>", `
-        float edge = step(0.5, texture2D(map, vMapUv + vec2(0.0, 0.005)).a) * (1.0 - smoothstep(0.3, 0.6, texture2D(map, vMapUv + vec2(0.0, 0.017)).a));
         float sunk = 0.55 * smoothstep(0.31, 0.29, vMapUv.y) + 0.3 * smoothstep(0.2, 0.18, vMapUv.y);
         vec3 drawn = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3, 0.59, 0.11))), uGrey) * uTone;
         outgoingLight = drawn * mix(vec3(1.06, 0.98, 0.86), vec3(0.16, 0.2, 0.36), sunk) + drawn * vec3(0.2, 0.3, 0.55) * uFlash;
-        // Every drawing looks away from the lantern on its side: the flame falls on its back, whichever way it is turned, until its hand is lost.
-        float back = step(0.5, texture2D(map, vMapUv + vec2(0.006, 0.0)).a) * (1.0 - smoothstep(0.3, 0.6, texture2D(map, vMapUv + vec2(0.021, 0.004)).a));
-        outgoingLight += (drawn * 0.9 + 0.1) * vec3(1.0, 0.46, 0.12) * back * uTone * (1.0 - uGrey);
-        outgoingLight += vec3(0.16, 0.36, 0.8) * edge * (0.6 + 1.6 * uFlash);
+        // Light runs inside the contour, which stays black: the moon from above, and the nearest lantern on its own side until the hand is lost.
+        float edge = bare(vec2(0.0, 0.022)) * (1.0 - bare(vec2(0.0, 0.008)));
+        outgoingLight += (drawn * 0.5 + 0.06) * vec3(0.45, 0.75, 1.4) * edge * (0.7 + 1.6 * uFlash);
+        float lamp = uSide.y * uTone * (1.0 - uGrey);
+        float flank = bare(vec2(uSide.x * 0.026, 0.006)) * (1.0 - bare(vec2(uSide.x * 0.008, 0.0)));
+        outgoingLight += ((drawn * 0.6 + 0.05) * flank + drawn * 0.35 * bare(vec2(uSide.x * 0.06, 0.02))) * vec3(1.0, 0.52, 0.16) * lamp;
         #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => "drawn captain";
@@ -61,7 +69,11 @@ export function DrawnCaptain({ look, isTurnedOver, order, position, scale, isFor
     own.tone = MathUtils.damp(own.tone, tone, 6, delta);
     own.grey = MathUtils.damp(own.grey, isOut ? 0.85 : 0, 6, delta);
     own.forward = MathUtils.damp(own.forward, isForward ? 1 : 0, 9, delta);
-    const { turn, tilt } = towards(camera, root.current.parent!.position);
+    const place = root.current.parent!.position;
+    const { turn, tilt } = towards(camera, place);
+    const lantern = STAGE.uGlows.value[place.x < 0 ? 0 : 1];
+    const aside = lantern.x - place.x;
+    material.userData.uSide.value.set(Math.sign(aside) * (isTurnedOver ? -1 : 1), Math.max(0, 1 - Math.abs(aside) / LANTERN_REACH));
     root.current.rotation.set(tilt, turn, 0, "YXZ");
     root.current.position.y = Math.sin(time * 1.3 + order) * 0.008;
     bust.current.position.set(0, BUST.below + BUST.size / 2 + own.forward * FORWARD.up, own.forward * FORWARD.near);
@@ -73,7 +85,7 @@ export function DrawnCaptain({ look, isTurnedOver, order, position, scale, isFor
     <group position={position} scale={scale}>
       <group ref={root}>
         <group scale-x={isTurnedOver ? -1 : 1}>
-          <mesh ref={bust} material={material}><planeGeometry args={[BUST.size, BUST.size]} /></mesh>
+          <mesh ref={bust} material={material} renderOrder={ORDER.captain}><planeGeometry args={[BUST.size, BUST.size]} /></mesh>
         </group>
       </group>
     </group>

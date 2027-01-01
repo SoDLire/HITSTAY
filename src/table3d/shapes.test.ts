@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Vector3 } from "three";
-import { strokeGeometry } from "./shapes";
+import { beamsGeometry, chipGeometry, deckGeometry, ringGeometry, strapsGeometry, strokeGeometry } from "./shapes";
 
 const PATH = [0, 1, 2, 3].map((x) => new Vector3(x, 0, 0));
 const EYE = new Vector3(1.5, 0, 10);
@@ -22,6 +22,59 @@ describe("the trail of a thrown chip", () => {
     expect(index).toHaveLength((PATH.length - 1) * 6);
     for (let step = 0; step < PATH.length - 1; step++) {
       expect([...new Set(index.slice(step * 6, step * 6 + 6))].sort((a, b) => a - b)).toEqual([0, 1, 2, 3].map((i) => step * 2 + i));
+    }
+  });
+});
+
+const box = (geometry: ReturnType<typeof deckGeometry>) => {
+  geometry.computeBoundingBox();
+  return geometry.boundingBox!;
+};
+
+describe("shapes drawn in one go", () => {
+  it("stacks the deck from the cloth up, one sheet above the other", () => {
+    const step = 0.02;
+    const { min, max } = box(deckGeometry(5, [0.6, step, 0.9]));
+    expect(min.y).toBeGreaterThanOrEqual(0);
+    expect(max.y).toBeLessThanOrEqual(5 * step);
+    expect(max.y).toBeGreaterThan(4 * step);
+  });
+
+  it("keeps the edge of a chip and its faces apart in their one sheet", () => {
+    const { uv, normal } = chipGeometry(0.2, 0.05, { side: 64, top: 512 }).attributes;
+    const limit = 512 / (512 + 64);
+    for (let i = 0; i < uv.count; i++) {
+      const isFace = Math.abs(normal.getY(i)) > 0.5;
+      if (isFace) expect(uv.getY(i)).toBeLessThanOrEqual(limit + 1e-6);
+      else expect(uv.getY(i)).toBeGreaterThanOrEqual(limit - 1e-6);
+    }
+  });
+
+  it("closes a whole ring, and stops a part of one where asked", () => {
+    const profile = [[0, 0], [0.1, 0.1]] as const;
+    const whole = ringGeometry(2, 1, profile, 1, 16).attributes.position;
+    const [first, last] = [0, whole.count - profile.length].map((i) => new Vector3().fromBufferAttribute(whole, i));
+    expect(first.distanceTo(last)).toBeCloseTo(0);
+    const quarter = ringGeometry(2, 1, profile, 1, 16, [0, Math.PI / 2]).attributes.position;
+    const end = new Vector3().fromBufferAttribute(quarter, quarter.count - profile.length);
+    expect(end.distanceTo(new Vector3(0, 0, 1))).toBeCloseTo(0);
+  });
+
+  it("lays a strap of the asked width across the rail, where asked", () => {
+    const { min, max } = box(strapsGeometry(3, 2, [[0, 0], [0.4, 0.1]], [0.5], 0.5));
+    expect(min.z).toBeGreaterThan(1.9);
+    expect(max.x).toBeCloseTo(-min.x);
+    expect(max.x - min.x).toBeGreaterThan(0.45);
+    expect(max.x - min.x).toBeLessThan(0.65);
+  });
+
+  it("puts each beam where it was, whichever way it runs", () => {
+    for (const size of [[4, 0.3, 0.3], [0.3, 4, 0.3], [0.3, 0.3, 4]] as const) {
+      const { min, max } = box(beamsGeometry([{ at: [1, 2, 3], size }]));
+      const centre = new Vector3().addVectors(min, max).divideScalar(2);
+      const extent = new Vector3().subVectors(max, min).toArray();
+      expect(centre.distanceTo(new Vector3(1, 2, 3))).toBeLessThan(0.06);
+      size.forEach((side, axis) => expect(Math.abs(extent[axis] - side)).toBeLessThan(0.08));
     }
   });
 });

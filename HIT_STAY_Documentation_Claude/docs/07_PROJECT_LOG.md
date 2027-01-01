@@ -556,3 +556,58 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - **À valider par Sofiaan** : la façon dont le capitaine qui agit s'avance.
 - Commit : « feat: retirer la main des capitaines », sur `essai/table-3d`, demandé par Sofiaan (« Oui tu peux »). `main` non touchée.
 - Prochaine action concrète : Sofiaan joue une partie, sur PC puis sur son vrai téléphone, et valide ou corrige ; décision à prendre sur les dessins penchés inutilisés.
+
+## 1er janvier 2027 — Version de test en ligne (même branche)
+
+- **Demandé par Sofiaan** : « On peut upload sur un site vercel ou pas ? », puis « Moi je veux que je puisse y jouer avec mes amis ». Accord donné pour une base Neon gratuite.
+- Adresse donnée à Sofiaan, pas écrite ici parce que le dépôt est public : toute personne qui a le lien peut jouer. C'est **une version de test**, pas une publication ; le nom n'est toujours pas validé.
+- Code en ligne : commit `231cdc2`, sans changement du jeu, plus deux fichiers de réglage : `vercel.json` (serveur à Francfort, moteurs de recherche priés de ne pas afficher le site) et `.vercelignore` (documents, outils et dessins penchés non envoyés).
+- Projet Vercel séparé des autres, mis en ligne depuis le PC et non relié à GitHub : un envoi sur GitHub ne change donc pas le site. Base Neon neuve, offre gratuite, Francfort, liée à ce seul projet.
+- Remettre en ligne une nouvelle version : `vercel deploy --prod` depuis le dossier de la branche.
+- Observé :
+  - Compilation sur Vercel réussie, table des salles créée (`migrate: applied 001_rooms.sql`).
+  - Page ouverte sans connexion, consigne « ne pas afficher » présente.
+  - À deux, PC et téléphone simulés dans Chrome, jusqu'au résultat : 48 messages contrôlés, aucune carte secrète, aucune erreur.
+  - À quatre, trois joueurs pilotés par le réseau et un téléphone simulé, trois manches complètes : 161 messages contrôlés, aucune carte secrète, aucune erreur. Réponse en 46 ms le plus souvent, 202 ms au pire, depuis le PC de Sofiaan.
+  - À six, cinq joueurs pilotés par le réseau et un téléphone simulé, deux manches complètes : 227 messages contrôlés, aucune carte secrète, aucune erreur. Le capitaine qui agit s'avance, regardé à quatre places.
+  - Journal du serveur relu : quatre lignes, toutes le même avertissement de la bibliothèque Postgres sur le nom du mode de chiffrement ; la connexion est bien chiffrée et vérifiée. Aucune erreur du jeu.
+- Limites :
+  - Offre gratuite de Vercel : un million de requêtes par mois, soit environ 40 heures de partie à six (calculé, non mesuré). Au-delà, le site peut être mis en pause.
+  - Une salle laissée ouverte continue d'interroger le serveur, même sans jouer : quitter la salle à la fin.
+  - Création de salles à encadrer avant une vraie sortie.
+- Non testé : vrais téléphones, Safari, Firefox, connexions mobiles lentes.
+- Commit de `vercel.json` et `.vercelignore` : pas encore fait, en attente de l'accord de Sofiaan. Cette section est commitée avec le rendu décrit juste après.
+- Prochaine action concrète : Sofiaan joue avec ses amis et dit ce qui gêne.
+
+## 1er janvier 2027 — Lumière et matières de la table 3D (même branche)
+
+- **Demandé par Sofiaan** : « À l'aide de tout ce que tu as installer ! Améliore le jeu graphiquement stp ». Cible retenue : son image de référence.
+- État initial : commit `231cdc2`. Règles, serveur, réseau, disposition de la table et dessins des pirates : non touchés.
+
+| Sujet | Fait |
+|---|---|
+| Lanternes | Redessinées (papier qui éclaire, montures de laiton, encre noire). Sur PC, sorties de dessous le titre et les boutons ; sur téléphone, visibles pour la première fois. Toujours derrière les têtes |
+| Lumière | Chaude et par aplats près des lanternes, pièce bleu nuit ailleurs, rayons de lune aux bords doux |
+| Tapis | Grandes vagues reprises du dessin `rail.webp` du projet ; la rose des vents est partie |
+| Table | Bois verni avec veines et nœuds, attaches de laiton courbes avec rivets, socle du dé en laiton et velours, paquet et jetons plus nets |
+| Cabine | Pluie plus fine et variée, tonneaux cerclés de fer, caisses et poutres assemblées |
+| Pirates | Liseré bleu découpé remplacé par une lumière douce à l'intérieur du contour |
+
+- Défauts anciens corrigés au passage : le halo des lanternes coupait en deux les pirates penchés en arrière ; l'attache de laiton placée sous le total de la main gênait sa lecture.
+- Fichiers : `src/table3d/{Cabin,Captains,Cel,Decor,Game,Ink,Props,World}.tsx`, `src/table3d/{shapes,stage,textures}.ts` ; nouveaux `src/table3d/{Halo.tsx,surfaces.ts}` et `public/assets/table/waves.webp` (138 Ko) ; tests `shapes` ; docs 03 et 07.
+- Outils : guides Three.js lus pour la lumière, la composition, les formes, la pluie et la fluidité ; `threejs-devtools` pour peser la scène avant et après. Non utilisés, parce qu'ils visent le réalisme ou créent des modèles qui ne vont pas avec l'encre : Blender, `prop-forge`, `realistic`, `photorealistic-materials`, `dollkit`, `mesh-miser`, `procedural-texture-generation`, `blender-image-to-3d`. `img2threejs` : son contrôle de départ ne marche pas sous Windows. Aucune image générée, aucun crédit dépensé.
+- Commandes, sur la version finale : `tsc --noEmit`, `eslint src`, `vitest run` (545 tests sur 545, dont 5 nouveaux) et `next build` : réussis.
+- Observé dans Chrome, sans erreur :
+  - Version finale, à 6 : une manche entière jusqu'au gagnant en 1600×900 et 390×844 ; trois manches entières et le début d'une quatrième en 1440×810 ; une demi-minute de jeu en 1366×768, 1920×1080, 768×1024 et 360×640.
+  - Compilation juste avant, qui ne diffère que par l'intensité de la lumière sur les pirates : 2 et 4 joueurs sur PC et téléphone, téléphone tourné en pleine partie (la scène reste affichée sur chaque image), animations réduites du système, table peinte de secours, page `/essai-3d`.
+  - Poids de la scène, lu avec `threejs-devtools` : 145 dessins par image au lieu de 325, environ 49 000 triangles au lieu de 88 000.
+  - Cadence, ancienne et nouvelle version mesurées en alternance alors que d'autres programmes occupaient le processeur : PC 131 images par seconde pour les deux ; téléphone simulé, processeur ralenti quatre fois : 32 à 33 au lieu de 25 à 28, trois mesures de chaque.
+- Relecture par un second agent : un défaut grave (en tournant un téléphone, la scène pouvait s'effacer le temps de dessiner l'autre tapis) et deux moyens (contour des montures, épaisseur d'encre des caisses), corrigés.
+- Limites :
+  - Sur PC, l'annonce de Renji cache un instant la lanterne de droite.
+  - Sur un téléphone de 360 pixels de large, le haut de la lanterne de droite passe derrière le bouton des réglages.
+  - La table peinte de secours n'a pas changé.
+- Non testé : vrai téléphone, Safari, Firefox.
+- **À valider par Sofiaan** : l'ensemble du rendu. Le site de test en ligne montre toujours la version d'avant.
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
+- Prochaine action concrète : Sofiaan regarde le rendu, puis valide ou corrige.

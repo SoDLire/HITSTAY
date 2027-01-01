@@ -4,7 +4,7 @@ import { avatarLayers, type AvatarLayer } from "@/avatar/layers";
 import { VALUES } from "@/ui/dieShape";
 
 export const INK = "#14110f";
-const ART = "/assets/table";
+export const ART = "/assets/table";
 
 /** Where the table is framed above the hand (globals.css has the same). */
 export const SMALL_SCREEN = "(max-width: 860px), (max-height: 500px)";
@@ -19,7 +19,7 @@ async function textureOf(made: Promise<HTMLCanvasElement>, isTiled: boolean): Pr
 
 const cache = new Map<string, Promise<CanvasTexture>>();
 /** `use()` needs the same promise at every render. */
-function once(key: string, make: () => Promise<HTMLCanvasElement>, isTiled = false): Promise<CanvasTexture> {
+export function once(key: string, make: () => Promise<HTMLCanvasElement>, isTiled = false): Promise<CanvasTexture> {
   const made = cache.get(key) ?? textureOf(make(), isTiled);
   cache.set(key, made);
   return made;
@@ -42,19 +42,19 @@ export function recent(key: string, make: () => Promise<HTMLCanvasElement>): Pro
 }
 
 /** Decoded away from the page, and only once: an `<img>` is decoded again when a canvas in main memory draws it. */
-async function picture(src: string): Promise<ImageBitmap> {
+export async function picture(src: string): Promise<ImageBitmap> {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`${src}: ${response.status}`);
   return createImageBitmap(await response.blob());
 }
 
 /** Draws it, then lets go of it: sixty layers would weigh 250 MB on a phone. */
-function stamp(g: CanvasRenderingContext2D, image: ImageBitmap, width: number, height: number): void {
+export function stamp(g: CanvasRenderingContext2D, image: ImageBitmap, width: number, height: number): void {
   g.drawImage(image, 0, 0, width, height);
   image.close();
 }
 
-function sheet(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function sheet(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -102,176 +102,19 @@ async function flatten(layers: AvatarLayer[]): Promise<HTMLCanvasElement> {
 export const captainTexture = (look: AvatarConfig) => recent(JSON.stringify(look), () => flatten(avatarLayers(look)));
 
 /** The same strokes at every visit. */
-function dice(seed: number): () => number {
+export function dice(seed: number): () => number {
   let state = seed;
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
 }
 
 /** A pen stroke along x: thin at both ends, and never quite straight. */
-function stroke(g: CanvasRenderingContext2D, x: number, y: number, length: number, thick: number, bend: number): void {
+export function stroke(g: CanvasRenderingContext2D, x: number, y: number, length: number, thick: number, bend: number): void {
   g.beginPath();
   g.moveTo(x, y);
   g.quadraticCurveTo(x + length * 0.45, y + bend - thick, x + length, y + bend * 0.4);
   g.quadraticCurveTo(x + length * 0.5, y + bend + thick, x, y);
   g.fill();
 }
-
-/** Flat colour, two or three lighter veins and a few pen strokes: the grain runs along x and tiles. */
-export const woodTexture = (colour: string, seed = 7) => once(`wood ${colour} ${seed}`, async () => {
-  const [canvas, g] = sheet(1024, 128);
-  const next = dice(seed);
-  g.fillStyle = colour;
-  g.fillRect(0, 0, 1024, 128);
-  const strokes = (count: number, fill: string, thick: number) => {
-    g.fillStyle = fill;
-    for (let i = 0; i < count; i++) {
-      const [x, y, length, bend] = [next() * 1024, 8 + next() * 112, 160 + next() * 420, (next() - 0.5) * 10];
-      for (const shift of [0, -1024]) stroke(g, x + shift, y, length, thick * (0.6 + next() * 0.4), bend);
-    }
-  };
-  strokes(4, "#ffd9a81f", 9);
-  strokes(4, "#0000002e", 8);
-  strokes(9, INK, 2.6);
-  return canvas;
-}, true);
-
-/** The rail is polished by the sleeves: the lamp runs along its two edges, in strokes that break here and there. */
-export const railTexture = (colour: string) => once(`rail ${colour}`, async () => {
-  const [canvas, g] = sheet(1024, 128);
-  g.drawImage((await woodTexture(colour)).image as HTMLCanvasElement, 0, 0);
-  const next = dice(19);
-  for (const [y, thick, fill] of [[72, 5, "#ffb868b0"], [66, 3, "#ffe2b4a0"], [40, 3.4, "#e8a25a90"]] as const) {
-    g.fillStyle = fill;
-    for (let x = next() * 60; x < 1024; x += 150 + next() * 190) {
-      const [level, length, width, bend] = [y + (next() - 0.5) * 5, 90 + next() * 200, thick * (0.6 + next() * 0.5), (next() - 0.5) * 3];
-      for (const shift of [0, -1024]) stroke(g, x + shift, level, length, width, bend);
-    }
-  }
-  return canvas;
-}, true);
-
-/** Planks side by side, for the floor and the walls. */
-export const planksTexture = (colour: string) => once(`planks ${colour}`, async () => {
-  const [canvas, g] = sheet(1024, 1024);
-  for (let i = 0; i < 8; i++) {
-    g.drawImage((await woodTexture(colour, 11 + i * 31)).image as HTMLCanvasElement, 0, i * 128);
-    g.fillStyle = i % 3 ? "#0000001a" : "#ffffff0d";
-    g.fillRect(0, i * 128, 1024, 128);
-    const joint = (i * 397) % 1024;
-    g.fillStyle = INK;
-    g.fillRect(0, i * 128, 1024, 6);
-    g.fillRect(joint, i * 128, 6, 128);
-    for (const x of [joint - 16, joint + 22]) for (const y of [34, 98]) g.fillRect(x, i * 128 + y, 6, 6);
-  }
-  return canvas;
-}, true);
-
-type Curl = { x: number; y: number; size: number; turn: number; way: 1 | -1 };
-
-/** A wave as a brush leaves it: strands that sweep in together, swell, and wind up into a crest. */
-function curl(g: CanvasRenderingContext2D, { x, y, size, turn, way }: Curl, colours: readonly string[]): void {
-  const steps = 56;
-  g.save();
-  g.translate(x, y);
-  g.rotate(turn);
-  g.scale(way, 1);
-  colours.forEach((colour, strand) => {
-    const from = strand * 0.3 - 0.95;
-    const sides: [number, number][][] = [[], []];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const angle = from + t * (6.6 - strand * 0.6);
-      const reach = size * 0.9 ** strand * Math.exp(-0.33 * angle);
-      const half = size * 0.052 * Math.sin(Math.PI * t ** 0.85) ** 0.75 * (1 - strand * 0.1);
-      sides.forEach((side, s) => side.push([Math.cos(angle) * (reach + (s ? -half : half)), Math.sin(angle) * (reach + (s ? -half : half))]));
-    }
-    g.beginPath();
-    for (const [px, py] of [...sides[0], ...sides[1].reverse()]) g.lineTo(px, py);
-    g.fillStyle = colour;
-    g.fill();
-  });
-  g.restore();
-}
-
-/** The table is about that much wider than deep: what is drawn on the cloth is squeezed first, to be seen round. */
-const CLOTH_WIDE = 1.8;
-const WAVES = 13;
-
-/** Night-blue cloth, almost black under the rail: brushed waves around the edge, a gold thread, a compass under the pot. */
-export const clothTexture = () => once("cloth", async () => {
-  const [canvas, g] = sheet(2048, 2048);
-  const next = dice(41);
-  const depth = g.createRadialGradient(1024, 1080, 120, 1024, 1024, 1024);
-  for (const [at, colour] of [[0, "#28507a"], [0.45, "#1c3a5e"], [0.8, "#122743"], [1, "#0b1830"]] as const) depth.addColorStop(at, colour);
-  g.fillStyle = depth;
-  g.fillRect(0, 0, 2048, 2048);
-  // The weave catches the light here and there.
-  for (let i = 0; i < 5200; i++) {
-    g.fillStyle = i % 2 ? "#9cc4ec0d" : "#00000022";
-    g.fillRect(next() * 2048, next() * 2048, 5 + next() * 16, 2 + next() * 2);
-  }
-  for (let i = 0; i < WAVES; i++) {
-    const angle = ((i + next() * 0.5) / WAVES) * Math.PI * 2;
-    const reach = 600 + next() * 190;
-    const size = 175 + next() * 130;
-    g.save();
-    g.translate(1024 + Math.cos(angle) * reach, 1024 + Math.sin(angle) * reach);
-    g.scale(1 / CLOTH_WIDE, 1);
-    curl(g, { x: 0, y: 0, size, turn: angle + 1.2 + next() * 0.8, way: i % 2 ? 1 : -1 }, ["#5d86b0b0", "#3a6089c0", "#6f99c38c", "#31557cc0", "#5d86b08c"]);
-    g.restore();
-  }
-  const ring = (radius: number, width: number, colour: string) => {
-    g.beginPath();
-    g.arc(1024, 1024, radius, 0, 7);
-    g.lineWidth = width;
-    g.strokeStyle = colour;
-    g.stroke();
-  };
-  ring(948, 6, "#a37f3c");
-  ring(930, 2.5, "#a37f3c");
-  g.save();
-  g.translate(1024, 1024);
-  g.strokeStyle = g.fillStyle = "#3f6c9a59";
-  for (const radius of [330, 312, 205]) { g.beginPath(); g.arc(0, 0, radius, 0, 7); g.lineWidth = radius === 330 ? 7 : 3; g.stroke(); }
-  for (let i = 0; i < 16; i++) {
-    const reach = i % 4 === 0 ? 300 : i % 2 === 0 ? 215 : 120;
-    g.beginPath();
-    g.moveTo(0, -reach);
-    g.lineTo(reach * 0.12, -reach * 0.16);
-    g.lineTo(0, 0);
-    g.fill();
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(0, -reach);
-    g.lineTo(-reach * 0.12, -reach * 0.16);
-    g.lineTo(0, 0);
-    g.stroke();
-    g.rotate(Math.PI / 8);
-  }
-  g.restore();
-  return canvas;
-});
-
-/** Strands twisted around each other: runs along x. */
-export const ropeTexture = () => once("rope", async () => {
-  const [canvas, g] = sheet(64, 64);
-  g.fillStyle = "#a98a5c";
-  g.fillRect(0, 0, 64, 64);
-  g.lineWidth = 7;
-  g.strokeStyle = INK;
-  for (const x of [-64, 0, 64]) { g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + 40, 40, x + 64, 0); g.stroke(); }
-  return canvas;
-}, true);
-
-/** Light around a flame: it melts into the dark of the room, so that no disc shows on the windows. */
-export const haloTexture = () => once("halo", async () => {
-  const [canvas, g] = sheet(512, 512);
-  const glow = g.createRadialGradient(256, 256, 0, 256, 256, 256);
-  for (const [at, alpha] of [[0, 0.62], [0.22, 0.4], [0.5, 0.13], [0.78, 0.03], [1, 0]]) glow.addColorStop(at, `rgba(255, 142, 48, ${alpha})`);
-  g.fillStyle = glow;
-  g.fillRect(0, 0, 512, 512);
-  return canvas;
-});
 
 /** Speed lines drawn where something lands. */
 export const burstTexture = () => once("burst", async () => {
@@ -297,6 +140,24 @@ export const cardTexture = (value: number | null) => once(`card ${value}`, async
   return canvas;
 });
 
+/** Waves cut in the ivory, in the lower corners: pale enough for the number to come first. */
+function engrave(g: CanvasRenderingContext2D): void {
+  g.save();
+  g.beginPath();
+  for (const [x, y] of [[256, 74], [448, 406], [64, 406]]) g.lineTo(x, y);
+  g.clip();
+  g.strokeStyle = "#c9ab70";
+  g.lineWidth = 3;
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) for (const radius of [34, 24, 14]) {
+    const x = 32 + i * 56 + (row % 2) * 28;
+    if (Math.abs(x - 256) < 70 + row * 26) continue;
+    g.beginPath();
+    g.arc(x, 412 - row * 24, radius, Math.PI, 0);
+    g.stroke();
+  }
+  g.restore();
+}
+
 /** One face of the die: a triangle pointing up, brass around ivory. */
 const dieTexture = (value: number) => once(`die ${value}`, async () => {
   const [canvas, g] = sheet(512, 444);
@@ -311,8 +172,14 @@ const dieTexture = (value: number) => once(`die ${value}`, async () => {
     g.lineWidth = 9;
     g.stroke();
   };
-  triangle(0.98, "#c39d49");
-  triangle(0.8, "#f1e8cf");
+  triangle(0.98, "#b98c38");
+  triangle(0.8, "#f4ead0");
+  engrave(g);
+  // The brass catches the light on its left edge.
+  g.fillStyle = "#ffe7a8";
+  g.beginPath();
+  for (const [x, y] of [[250, 34], [24, 424], [44, 424], [252, 64]]) g.lineTo(x, y);
+  g.fill();
   g.fillStyle = INK;
   g.font = `700 ${value > 9 ? 170 : 210}px ${await fontOf("display")}`;
   g.textAlign = "center";
@@ -326,21 +193,25 @@ export const dieTextures = (): Promise<CanvasTexture[]> => (faces ??= Promise.al
 const CHIP_COLOURS = { red: ["#c0261f", "#d9372c"], teal: ["#17706f", "#239694"], brass: ["#a9781f", "#d3a03a"] } as const;
 export type ChipKind = keyof typeof CHIP_COLOURS;
 
-export const chipTexture = (kind: ChipKind, part: "side" | "top") => once(`chip ${kind} ${part}`, async () => {
+/** The top in a square, and the edge in a strip above it: a chip is drawn in one go (`chipGeometry` has the same). */
+export const CHIP_SHEET = { side: 64, top: 512 };
+
+export const chipTexture = (kind: ChipKind) => once(`chip ${kind}`, async () => {
   const [dark, light] = CHIP_COLOURS[kind];
-  const [canvas, g] = sheet(512, part === "side" ? 64 : 512);
-  if (part === "side") {
-    for (let i = 0; i < 16; i++) {
-      g.fillStyle = i % 2 ? "#efe4c6" : dark;
-      g.fillRect(i * 32, 0, 32, 64);
-      g.fillStyle = INK;
-      g.fillRect(i * 32, 0, 3, 64);
-    }
-    g.fillRect(0, 0, 512, 7);
-    g.fillRect(0, 57, 512, 7);
-    return canvas;
+  const [canvas, g] = sheet(CHIP_SHEET.top, CHIP_SHEET.top + CHIP_SHEET.side);
+  for (let i = 0; i < 16; i++) {
+    g.fillStyle = i % 2 ? "#efe4c6" : dark;
+    g.fillRect(i * 32, 0, 32, 64);
+    g.fillStyle = INK;
+    g.fillRect(i * 32, 0, 3, 64);
   }
-  g.translate(256, 256);
+  g.fillStyle = "#ffffff59";
+  g.fillRect(0, 7, 512, 9);
+  g.fillStyle = INK;
+  g.fillRect(0, 0, 512, 7);
+  g.fillRect(0, 57, 512, 7);
+  g.translate(256, 64 + 256);
+  const disc = (radius: number, fill: string) => { g.beginPath(); g.arc(0, 0, radius, 0, 7); g.fillStyle = fill; g.fill(); };
   for (let i = 0; i < 16; i++) {
     g.beginPath();
     g.moveTo(0, 0);
@@ -348,17 +219,10 @@ export const chipTexture = (kind: ChipKind, part: "side" | "top") => once(`chip 
     g.fillStyle = i % 2 ? "#efe4c6" : light;
     g.fill();
   }
-  for (const [radius, fill] of [[176, INK], [168, "#efe4c6"], [152, INK], [145, light]] as const) {
-    g.beginPath();
-    g.arc(0, 0, radius, 0, 7);
-    g.fillStyle = fill;
-    g.fill();
-  }
-  g.beginPath();
-  g.arc(0, 0, 250, 0, 7);
-  g.lineWidth = 12;
-  g.strokeStyle = INK;
-  g.stroke();
+  for (const [radius, fill] of [[176, INK], [168, "#efe4c6"], [152, INK], [145, light], [118, dark], [111, light]] as const) disc(radius, fill);
+  const ring = (radius: number, width: number, colour: string, from = 0, to = 7) => { g.beginPath(); g.arc(0, 0, radius, from, to); g.lineWidth = width; g.strokeStyle = colour; g.stroke(); };
+  ring(132, 7, "#ffffff66", 3.4, 4.9);
+  ring(250, 12, INK);
   return canvas;
 });
 
@@ -381,19 +245,6 @@ export const plateTexture = (name: string, chips: number) => once(`plate ${name}
   g.textAlign = "right";
   g.fillStyle = "#ffc266";
   g.fillText(String(chips), 448, 88);
-  return canvas;
-});
-
-/** Paper stretched over hoops, lit from inside. */
-export const paperTexture = () => once("paper", async () => {
-  const [canvas, g] = sheet(512, 256);
-  [["#e07a22", 0], ["#ffa63a", 34], ["#ffd06a", 78], ["#fff0b0", 112], ["#ffd06a", 176], ["#ffa63a", 214], ["#d96c1e", 238]].forEach(([colour, y]) => {
-    g.fillStyle = colour as string;
-    g.fillRect(0, y as number, 512, 256);
-  });
-  g.fillStyle = "#5a2a10";
-  for (let i = 0; i < 12; i++) g.fillRect(i * 42.7, 0, 4, 256);
-  for (let i = 1; i < 7; i++) g.fillRect(0, i * 36.5, 512, 3);
   return canvas;
 });
 

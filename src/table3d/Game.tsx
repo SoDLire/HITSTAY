@@ -1,18 +1,20 @@
 import { useThree } from "@react-three/fiber";
 import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AdditiveBlending, MathUtils, Vector3, type Group, type Sprite, type SpriteMaterial } from "three";
+import { MathUtils, Vector3, type Group, type Sprite, type SpriteMaterial } from "three";
 import { CARD_COUNTS } from "@/hitstay/deck";
 import { BET, PAYMENT, useLanded, type Flight } from "@/ui/motion";
 import { DrawnCaptain } from "./Captains";
+import { Halo } from "./Halo";
 import { isTurnedOver, layHand, seatsOf, shapeOf, type Laid, type Point } from "./layout";
 import type { Shown, ShownCard } from "./link";
 import { Burst, Card, ChipPile, Deck, Die, TableTop, ThrownChip } from "./Props";
-import { burstTexture, captainTexture, cardTexture, chipTexture, haloTexture } from "./textures";
+import { clothTexture } from "./surfaces";
+import { burstTexture, captainTexture, cardTexture, chipTexture } from "./textures";
 import { useMotion } from "./useMotion";
 
 /** Asked for at once: a picture first drawn when a card turns or a chip lands would blank the whole scene. */
 const SOON = [null, ...Object.keys(CARD_COUNTS).map(Number)].map(cardTexture);
-const chips = () => (["red", "teal", "brass"] as const).flatMap((kind) => [chipTexture(kind, "side"), chipTexture(kind, "top")]);
+const chips = () => (["red", "teal", "brass"] as const).map(chipTexture);
 
 /** From one captain to the next when hands turn over (effects.css has the same). */
 const TURN_S = 0.15;
@@ -53,7 +55,6 @@ function DealtCard({ card, laid, deck, turn, tilt, delay }: { card: ShownCard; l
 
 /** The lamp leans over whoever the table is waiting for, then over whoever wins. */
 function Aura({ position, isOn, color }: { position: Point; isOn: boolean; color: string }) {
-  const map = use(haloTexture());
   const sprite = useRef<Sprite>(null);
   useMotion((time, delta) => {
     if (!sprite.current) return;
@@ -61,7 +62,7 @@ function Aura({ position, isOn, color }: { position: Point; isOn: boolean; color
     material.opacity = MathUtils.damp(material.opacity, isOn ? 0.62 + Math.sin(time * 3.4) * 0.1 : 0, 5, delta);
     sprite.current.visible = material.opacity > 0.01;
   });
-  return <sprite ref={sprite} position={position} scale={3.6} visible={false}><spriteMaterial map={map} color={color} transparent opacity={0} depthWrite={false} blending={AdditiveBlending} /></sprite>;
+  return <Halo ref={sprite} position={position} scale={4} visible={false} color={color} opacity={0} isBehind />;
 }
 
 function Pot({ amount, isAnte, still, isGone }: { amount: number; isAnte: boolean; still: boolean; isGone: boolean }) {
@@ -102,7 +103,8 @@ const TONE = { aside: 0.62, lost: 0.6, out: 0.42 };
 export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean }) {
   const { seats: captains, frame, deal, turn, flights, still, isSettled } = view;
   captains.forEach(({ look }) => captainTexture(look));
-  [...SOON, burstTexture(), ...chips()].forEach((picture) => use(picture));
+  // Both cloths: a phone that turns on its side goes from one to the other.
+  [...SOON, burstTexture(), ...chips(), clothTexture("wide"), clothTexture("long")].forEach((picture) => use(picture));
   // With the effects off, a picture is only drawn when it is asked for: whose turn it is changes no object by itself.
   const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => invalidate());
@@ -138,7 +140,7 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
           <group key={captain.id}>
             {/* Someone may join with a look nobody has seen yet: the table does not wait for it. */}
             {isRehearsal ? drawn : <Suspense fallback={null}>{drawn}</Suspense>}
-            <Aura position={[seat.chair[0], 0.75, seat.chair[2] - 0.35]} isOn={captain.isActive || (isPaidOut && captain.isWinner)} color={captain.isWinner ? "#ffd27a" : "#ffb765"} />
+            <Aura position={[seat.chair[0], 0.9, seat.chair[2] - 1.2]} isOn={captain.isActive || (isPaidOut && captain.isWinner)} color={captain.isWinner ? "#ffd27a" : "#ffb765"} />
             {captain.cards.map((card, n) => <DealtCard key={`${deal} ${card.key}`} card={card} laid={cards[n]} deck={shape.deck} turn={seat.turn} tilt={shape.cards.tilt} delay={isSettled ? i * TURN_S : 0} />)}
           </group>
         );

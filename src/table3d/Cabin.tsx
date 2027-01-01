@@ -4,14 +4,13 @@ import { answerAt, mood } from "@/ui/mood";
 import { Cel } from "./Cel";
 import { Barrel, Coil, Crate, Dust, Lantern, Moonlight, Rope } from "./Decor";
 import { Ink } from "./Ink";
-import { hewnGeometry } from "./shapes";
+import { beamsGeometry, type Box } from "./shapes";
 import { STAGE } from "./stage";
-import { planksTexture, stormTexture, woodTexture } from "./textures";
-import { useDisposal } from "./useDisposal";
+import { planksTexture, woodTexture } from "./surfaces";
+import { stormTexture } from "./textures";
 import { useMotion } from "./useMotion";
 
 type Point = [number, number, number];
-type Box = { at: Point; size: Point; tilt?: number };
 
 const BACK = -5.2;
 const POSTS = [-6.6, -3.3, 0, 3.3, 6.6];
@@ -36,24 +35,20 @@ const ROPES: Point[][] = [
   [[-5.45, 2.4, -1.6], [-5.5, 1.1, -1.35], [-5.3, 0.1, -1.4], [-5.5, -1.2, -1.5]],
 ];
 
-function Beam({ at, size, tilt = 0 }: Box) {
-  const wood = use(woodTexture("#5a3327"));
-  // The grain follows the longest side.
-  const long = size.indexOf(Math.max(...size));
-  const [geometry, map] = useMemo(() => {
-    const [length, high, deep] = long === 0 ? size : long === 1 ? [size[1], size[0], size[2]] : [size[2], size[1], size[0]];
-    const own = wood.clone();
-    own.repeat.set(length / 3, 1);
-    own.offset.x = at[0] * 0.37;
-    own.needsUpdate = true;
-    return [hewnGeometry([length, high, deep], at[0] + at[1]), own];
-  }, [at, size, long, wood]);
-  useDisposal(geometry);
+const isThick = ({ size }: Box) => Math.min(...size) > 0.15;
+const ALL = [...BEAMS, ...STRUTS];
+const TIMBER = beamsGeometry(ALL.filter(isThick));
+const BARS = beamsGeometry(ALL.filter((beam) => !isThick(beam)));
+/** Where the lanterns hang: clear of the title and of the buttons, close enough to light the table, and behind every head, which leans back towards them. */
+const LANTERNS: Record<"wide" | "alone", [Point, Point]> = { wide: [[-3.3, 3.5, -3], [3.25, 3.57, -3]], alone: [[-3.05, 3.34, -4.1], [3.05, 3.34, -4.1]] };
+
+function Frame() {
+  const wood = use(woodTexture("#54301f"));
   return (
-    <mesh geometry={geometry} position={at} rotation={long === 0 ? [0, 0, tilt] : long === 1 ? [0, 0, Math.PI / 2 + tilt] : [0, Math.PI / 2, 0]}>
-      <Cel map={map} />
-      <Ink width={Math.min(...size) > 0.2 ? 0.032 : 0.016} />
-    </mesh>
+    <>
+      <mesh geometry={TIMBER}><Cel map={wood} /><Ink width={0.032} /></mesh>
+      <mesh geometry={BARS}><Cel map={wood} /><Ink width={0.016} /></mesh>
+    </>
   );
 }
 
@@ -64,12 +59,14 @@ const SEA_FRAGMENT = /* glsl */ `
   uniform float uTime, uFlash;
   varying vec2 vUv;
   float dice(float n) { return fract(sin(n * 91.7) * 4375.5); }
+  /** Long thin strokes, each at its own pace; the seed tells one curtain of rain from another. */
   float rain(vec2 at, float seed) {
-    at.x += at.y * 0.22;
+    at.x += at.y * 0.3;
     float column = floor(at.x);
-    float speed = 1.6 + dice(column + seed);
-    float fall = fract(at.y * 0.16 + uTime * speed + dice(column * 1.7 + seed));
-    return step(0.62, dice(column * 3.1 + seed)) * step(abs(fract(at.x) - 0.5), 0.07) * step(fall, 0.2);
+    float own = dice(column * 3.1 + seed);
+    float fall = fract(at.y * (0.1 + 0.08 * own) + uTime * (1.5 + own) + dice(column * 1.7 + seed));
+    float thin = 1.0 - smoothstep(0.03, 0.09, abs(fract(at.x) - 0.5));
+    return step(0.45, own) * thin * smoothstep(0.0, 0.04, fall) * (1.0 - smoothstep(0.08, 0.24, fall));
   }
   void main() {
     vec2 at = vUv;
@@ -79,8 +76,8 @@ const SEA_FRAGMENT = /* glsl */ `
     float strike = step(0.2, uFlash);
     vec3 colour = mix(texture2D(uCalm, at).rgb * 0.42, texture2D(uBolt, at).rgb * (1.0 + 0.5 * uFlash), strike);
     colour += vec3(0.05, 0.09, 0.16) * uFlash;
-    float drops = rain(vUv * vec2(210.0, 26.0), 1.0) * 0.5 + rain(vUv * vec2(130.0, 17.0), 5.0) * 0.8;
-    colour = mix(colour, vec3(0.42, 0.62, 0.86), min(1.0, drops) * 0.42);
+    float drops = rain(vUv * vec2(330.0, 30.0), 1.0) * 0.35 + rain(vUv * vec2(210.0, 21.0), 5.0) * 0.55 + rain(vUv * vec2(120.0, 13.0), 9.0) * 0.8;
+    colour = mix(colour, vec3(0.5, 0.68, 0.92), min(1.0, drops) * 0.5);
     gl_FragColor = vec4(colour, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -118,9 +115,10 @@ function Sea({ height }: { height: number }) {
   );
 }
 
-/** A real room: its windows, posts and beams slide over the storm when the camera moves. */
-export function Cabin({ sea = 1 }: { sea?: number }) {
-  const planks = use(planksTexture("#452a2a"));
+/** A real room, darker than the captains who sit before it. `isAlone`: the table has its own part of the screen, as on a phone. */
+export function Cabin({ sea = 1, isAlone = false }: { sea?: number; isAlone?: boolean }) {
+  const planks = use(planksTexture("#3f2826"));
+  const [left, right] = LANTERNS[isAlone ? "alone" : "wide"];
   const [floor, wall] = useMemo(() => [[5, 4, Math.PI / 2], [2.4, 1, Math.PI / 2]].map(([x, y, turn]) => {
     const map = planks.clone();
     map.repeat.set(x, y);
@@ -137,15 +135,15 @@ export function Cabin({ sea = 1 }: { sea?: number }) {
       {[-1, 1].map((side) => <mesh key={side} position={[side * 6.9, 1, -0.5]} rotation-y={(-side * Math.PI) / 2}><planeGeometry args={[12, 7]} /><Cel map={wall} /></mesh>)}
       {/* What is above the windows and the beams stays in the dark. */}
       <mesh position={[0, 4.6, BACK]}><planeGeometry args={[14, 3]} /><meshBasicMaterial color="#070b14" /></mesh>
-      {[...BEAMS, ...STRUTS].map((beam) => <Beam key={beam.at.join()} {...beam} />)}
+      <Frame />
       {ROPES.map((through) => <Rope key={through[0].join()} through={through} />)}
       <Barrel position={[-5.35, -2.3, -3.9]} scale={2.3} />
       <Barrel position={[-4.2, -2.3, -4.5]} scale={2} rotation={[0, 1, 0]} />
       <Crate position={[5.2, -2.3, -4]} size={1.9} rotation={[0, -0.3, 0]} />
       <Crate position={[5.15, -0.4, -4.1]} size={1} rotation={[0, 0.35, 0]} />
       <Coil position={[-5.35, 0.24, -3.9]} />
-      <Lantern index={0} position={[-4.35, 3.7, -2]} phase={0} />
-      <Lantern index={1} position={[4.35, 3.8, -2]} phase={2.1} />
+      <Lantern index={0} position={left} scale={1.1} phase={0} />
+      <Lantern index={1} position={right} scale={1.1} phase={2.1} />
       <Dust />
     </group>
   );

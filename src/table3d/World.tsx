@@ -124,7 +124,7 @@ export function World({ isOn, looks }: { isOn: boolean; looks: AvatarConfig[] | 
         <Suspense fallback={null}>
           {view && (
             <Prepared>
-              <Cabin sea={view.frame.isUnderHud ? MOON.isUnderHud : MOON.isAlone} />
+              <Cabin sea={view.frame.isUnderHud ? MOON.isUnderHud : MOON.isAlone} isAlone={!view.frame.isUnderHud} />
               <Game view={view} isRehearsal={view.deal === 0} />
             </Prepared>
           )}
