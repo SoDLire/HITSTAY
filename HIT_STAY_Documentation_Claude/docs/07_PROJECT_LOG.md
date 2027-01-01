@@ -611,3 +611,17 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - **À valider par Sofiaan** : l'ensemble du rendu. Le site de test en ligne montre toujours la version d'avant.
 - Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
 - Prochaine action concrète : Sofiaan regarde le rendu, puis valide ou corrige.
+
+## 1er janvier 2027 — Nouveau rendu en ligne (même branche)
+
+- **Demandé par Sofiaan** : « Oui », à la question de mettre le nouveau rendu sur le site de test.
+- Code en ligne : commit `2c06917`, avec les mêmes `vercel.json` et `.vercelignore` que la première fois. Commande : `vercel deploy --prod`, compilation réussie.
+- Observé en ligne, dans Chrome :
+  - Le site répond, la consigne « ne pas afficher dans les moteurs de recherche » est présente, le nouveau tapis est servi.
+  - À deux, PC et téléphone simulés : nouveau décor affiché des deux côtés, aucune erreur.
+  - À six, cinq joueurs pilotés par le réseau et un téléphone simulé, trois manches complètes : 219 messages contrôlés, aucune carte secrète, aucune erreur. Réponse en 56 ms le plus souvent, 869 ms au pire.
+  - Journal du serveur des minutes de test : 13 lignes classées « erreur », toutes le même avertissement de la bibliothèque Postgres que la première fois ; chaque requête concernée a répondu 200. Aucune erreur du jeu.
+- Limite : en ligne, le bouton « Quitter la salle » et le chrono touchent le haut d'une lanterne.
+- Non testé : vrais téléphones, Safari, Firefox.
+- Commit : cette section est commitée seule, à la demande de Sofiaan. `vercel.json` et `.vercelignore` ne sont toujours pas commités.
+- Prochaine action concrète : Sofiaan joue avec ses amis et dit ce qui gêne.
