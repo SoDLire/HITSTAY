@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { sfx } from "@/audio/table";
 import type { PublicState } from "@/hitstay/types";
 import { ALL_IN, freshAllIn, raiserOf } from "./motion";
-import { mood, swellOf, TIGHTER } from "./mood";
+import { mood, swellOf, tensionAfter, TIGHTER } from "./mood";
 
 /* Every captain is a real player, always in frame, at the same place. Only the captain who acts stands forward; light and sea answer the game. */
 
@@ -17,9 +17,6 @@ export function useWeather(view: PublicState) {
   }, [view]);
   useEffect(() => () => { mood.swell = 0; }, []);
 }
-
-/** How fast the frame tightens, then lets go: nine tenths of the way in 150 ms. */
-const TENSING = 15;
 
 /** The frame tightens a little while an all-in is told. One value for everyone: a second all-in holds it longer, it never fights the first. */
 export function useTension(stage: RefObject<HTMLElement | null>, view: PublicState, since: number, still: boolean) {
@@ -37,7 +34,7 @@ export function useTension(stage: RefObject<HTMLElement | null>, view: PublicSta
     let last = performance.now();
     const step = (now: number) => {
       const goal = now < until.current ? 1 : 0;
-      mood.tension = goal + (mood.tension - goal) * Math.exp((-TENSING * Math.min(50, now - last)) / 1000);
+      mood.tension = tensionAfter(mood.tension, goal, now - last);
       last = now;
       const isOver = goal === 0 && mood.tension < 0.002;
       if (isOver) mood.tension = 0;

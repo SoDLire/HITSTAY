@@ -1,7 +1,8 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { stacksOf } from "@/ui/ChipPile";
-import { behind, BUST, CARD, CHIP, DECK, DIE_HIGH, EYES, FORWARD, isTurnedOver, layHand, openingOf, projector, seatsOf, shapeOf, sideOf, STACKS, wordsOf, writtenAt, type Frame, type Laid, type Point, type Seat } from "./layout";
+import { FACES } from "@/ui/dieShape";
+import { behind, BUST, CARD, CHIP, DECK, DIE, EYES, flightAt, FORWARD, isTurnedOver, layHand, openingOf, projector, sayAt, seatsOf, shapeOf, sideOf, STACKS, wordsOf, writtenAt, type Frame, type Laid, type Point, type Seat } from "./layout";
 
 const DESKTOP: Frame = { x: 0, y: 0, width: 1440, height: 810, isUnderHud: true };
 /** As phone.css frames the table above the hand, or beside it. */
@@ -30,6 +31,23 @@ function gapBetween(p: Spot[], q: Spot[]): number {
 }
 
 const box = (x: number, y: number, halfWidth: number, up: number, down: number): Spot[] => [[x - halfWidth, y - up], [x + halfWidth, y - up], [x + halfWidth, y + down], [x - halfWidth, y + down]];
+
+/** The outline of points as they are seen. */
+function around(points: Spot[]): Spot[] {
+  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const half = (line: Spot[]): Spot[] => line.reduce<Spot[]>((kept, point) => {
+    const turn = ([[ax, ay], [bx, by]]: Spot[]) => (bx - ax) * (point[1] - ay) - (by - ay) * (point[0] - ax);
+    const last = kept.findLastIndex((_, i) => i < 1 || turn(kept.slice(i - 1, i + 1)) > 0);
+    return [...kept.slice(0, last + 1), point];
+  }, []).slice(0, -1);
+  return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+/** The corners of the die as it stands, from its lower point. */
+const DIE_CORNERS = [...new Set(FACES.flat())].map(([x, y, z]): Point => {
+  const [cos, sin] = [Math.cos(DIE.lean), Math.sin(DIE.lean)];
+  return [x * DIE.size, (cos + y * cos + z * sin) * DIE.size, (z * cos - y * sin - sin) * DIE.size];
+});
 
 /** What its number takes of a card, at most: "-1". */
 const NUMBER: Spot = [0.5, 0.34];
@@ -153,12 +171,20 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     }
   });
 
-  /** As high as it stands on its tip, and as wide. */
-  const outlineOfDie = (): Spot[] => {
-    const [halfWidth, height] = [0.42 * shape.small, DIE_HIGH * shape.small];
-    const [x, , z] = shape.die;
-    return ([[x - halfWidth, 0, z], [x + halfWidth, 0, z], [x, height, z]] as const).map(seen);
-  };
+  it.each(SEATED)("throws a bet without passing over the cards of the others, at a table of %i", (count) => {
+    const hands = seatsOf(shape, count).map((seat) => ({ seat, ...layHand(shape, seat, shown(3)) }));
+    hands.forEach(({ front }, i) => {
+      const others = hands.filter((_, j) => j !== i).flatMap(({ seat, cards }) => cards.map((card) => outline(card, seat.turn)));
+      for (let t = 0; t <= 1; t += 1 / 16) {
+        const [x, y, z] = flightAt(front, shape.pot, t);
+        const [middle, high] = seen([x, y, z]);
+        const radius = seen([x + CHIP.radius * shape.small, y, z])[0] - middle;
+        others.forEach((card) => expect(gapBetween(box(middle, high, radius, radius / 2, radius / 2), card)).toBeGreaterThan(-1));
+      }
+    });
+  });
+
+  const outlineOfDie = (): Spot[] => around(DIE_CORNERS.map(([x, y, z]) => seen([shape.die[0] + x * shape.small, y * shape.small, shape.die[2] + z * shape.small])));
 
   it.each([3, 4, 5, 6, 8, 9])("never writes the bet of the captain in the middle on the die, with %i cards", (count) => {
     const [halfWidth, height] = frame.isUnderHud ? [24, 20] : [20, 15];
@@ -178,17 +204,6 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     }
   });
 });
-
-/** The outline of points as they are seen. */
-function around(points: Spot[]): Spot[] {
-  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-  const half = (line: Spot[]): Spot[] => line.reduce<Spot[]>((kept, point) => {
-    const turn = ([[ax, ay], [bx, by]]: Spot[]) => (bx - ax) * (point[1] - ay) - (by - ay) * (point[0] - ax);
-    const last = kept.findLastIndex((_, i) => i < 1 || turn(kept.slice(i - 1, i + 1)) > 0);
-    return [...kept.slice(0, last + 1), point];
-  }, []).slice(0, -1);
-  return [...half(sorted), ...half([...sorted].reverse())];
-}
 
 describe("the deck, the die and the pot", () => {
   const SQUARE: Spot[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
@@ -213,7 +228,8 @@ describe("the deck, the die and the pot", () => {
       const flat = ahead * Math.cos(shape.cards.tilt);
       return seen([x + across * Math.cos(turn) + flat * Math.sin(turn), y - ahead * Math.sin(shape.cards.tilt), z - across * Math.sin(turn) + flat * Math.cos(turn)]);
     }))));
-    return { shape, seen, deck, pot, bets, cards, words: wordsOf(shape, frame) };
+    const die = around(DIE_CORNERS.map(([x, y, z]) => seen([shape.die[0] + x * shape.small, y * shape.small, shape.die[2] + z * shape.small])));
+    return { shape, seen, die, deck, pot, bets, cards, words: wordsOf(shape, frame) };
   };
 
   it.each(FRAMES.flatMap(([name, frame]) => SEATED.map((count) => [count, name, frame] as const)))("leave the cards and the bets of %i captains to be read on a %s, however long the hands and large the pot", (count, _, frame) => {
@@ -227,18 +243,21 @@ describe("the deck, the die and the pot", () => {
   });
 
   it.each(FRAMES)("stand clear of the die on a %s", (_, frame) => {
-    const { shape: { die: [x, , z], small }, seen, deck, pot } = scene(frame);
-    const die = around([[0, 0], [0, DIE_HIGH], ...[-0.42, 0.42].flatMap((side) => [[side, 0.25], [side, 0.6]])].map(([side, up]) => seen([x + side * small, up * small, z])));
+    const { die, deck, pot } = scene(frame);
     for (const pile of [deck(DECK.cards), ...pot(6)]) expect(gapBetween(die, pile)).toBeGreaterThan(0);
   });
 
   it("have their words beside them on a desktop: clear of the die, of the hand, of the buttons and of every bet", () => {
     /** As the styles give them, in parts of the screen: how high the hand and the buttons reach. */
-    const HUD = { hand: 0.735, buttons: 0.715 } as const;
-    const { shape, seen, bets, words } = scene(DESKTOP);
+    const HUD = { hand: 0.735, buttons: 0.695 } as const;
+    /** Your hand may cover the foot of the deck, seen from above: never its back. */
+    const FOOT = 0.04;
+    const { die: dieAt, deck, pot, seen, bets, words } = scene(DESKTOP);
     const [deckAt, potAt] = [seen(words.deck), seen(words.pot)];
-    const die = seen([shape.die[0] - 0.42 * shape.small, 0.4 * shape.small, shape.die[2]])[0];
-    expect(deckAt[0] + 20).toBeLessThan(die);
+    const die = Math.min(...dieAt.map(([x]) => x));
+    for (const pile of [deck(DECK.cards), ...pot(6)]) expect(Math.max(...pile.map(([, y]) => y))).toBeLessThan((HUD.hand + FOOT) * DESKTOP.height);
+    /** Its number ends there, and your hand starts below it. */
+    expect(deckAt[0]).toBeLessThan(Math.min(...deck(DECK.cards).map(([x]) => x)) + 8);
     expect(deckAt[1]).toBeLessThan(HUD.hand * DESKTOP.height);
     expect(potAt[0]).toBeGreaterThan(DESKTOP.width - die);
     expect(potAt[1]).toBeLessThan(HUD.buttons * DESKTOP.height);
@@ -253,6 +272,31 @@ describe("the deck, the die and the pot", () => {
     expect(seen(words.pot)[1] + 34).toBeLessThan(frame.height);
     /** "POT 174", most of it on the right of its place. */
     expect(seen(words.pot)[0] + 80).toBeLessThan(frame.width);
+  });
+});
+
+describe("what a captain says, on a desktop", () => {
+  const shape = shapeOf(DESKTOP);
+  const project = projector(shape, DESKTOP);
+  /** The splash of ink it is written on, without its thin ends, in percent of the screen. */
+  const INK = { half: 6, bottom: 17 };
+  /** At the height of the ink, standing forward: hair goes that far on each side of the eyes. */
+  const HAIR = 3;
+
+  it.each(SEATED)("is written beside the head of each of %i captains, never on it, and clear of the title, of the logo and of the menu", (count) => {
+    for (const [i, { chair: [x, , z] }] of seatsOf(shape, count).entries()) {
+      const head = project([x, EYES.y * shape.captain.scale, z])[0];
+      const at = sayAt(head);
+      expect(Math.abs(at - head), `captain ${i}`).toBeGreaterThan(INK.half + HAIR);
+      expect(Math.abs(at - head), `captain ${i}`).toBeLessThan(16);
+      expect(Math.abs(at - 50)).toBeGreaterThan(INK.half + 6);
+      expect(at - INK.half).toBeGreaterThan(14);
+      expect(at + INK.half).toBeLessThan(91.5);
+    }
+  });
+
+  it.each(SEATED)("covers none of the faces of %i captains", (count) => {
+    for (const { chair: [x, , z] } of seatsOf(shape, count)) expect(project([x, EYES.y * shape.captain.scale, z])[1] - 6).toBeGreaterThan(INK.bottom);
   });
 });
 

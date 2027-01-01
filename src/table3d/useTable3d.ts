@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { PublicState } from "@/hitstay/types";
 import { flightsOf, type Gesture } from "@/ui/motion";
-import { EYES, layHand, projector, seatsOf, shapeOf, wordsOf, writtenAt, type Frame, type Point } from "./layout";
+import { EYES, layHand, projector, sayAt, seatsOf, shapeOf, wordsOf, writtenAt, type Frame, type Point } from "./layout";
 import { hush, show, status, toShown, useCell } from "./link";
 
 /** `.scene` in the page, and whether the hand and the buttons lie over it. */
@@ -13,9 +13,6 @@ function measure(scene: HTMLElement): Frame | null {
   return { x: box.x - page.x, y: box.y - page.y, width: box.width, height: box.height, isUnderHud: dock.top < box.bottom - 1 && dock.left < box.right - 1 };
 }
 
-/** In percent of the width, from the side where a captain sits: what they say is between the lantern and the title, clear of every head that stands forward. */
-const SAY = 31.5;
-
 type Spots = { seats: CSSProperties[]; centre: CSSProperties };
 
 function spotsOf(view: PublicState, frame: Frame): Spots {
@@ -25,10 +22,10 @@ function spotsOf(view: PublicState, frame: Frame): Spots {
     const [left, top] = project(point);
     return { [`--${name}-x`]: `${left.toFixed(2)}%`, [`--${name}-y`]: `${top.toFixed(2)}%` };
   };
-  /** What a captain says is written on the windows, beside them: clear of the title, and of every face. */
+  /** What a captain says is written on the windows, beside them. */
   const say = (head: Point) => {
     const [left] = project(head);
-    const x = left < 50 ? SAY : 100 - SAY;
+    const x = sayAt(left);
     return { "--say-at-x": `${x.toFixed(2)}%`, "--speaks": x > left ? 1 : -1 };
   };
   const seats = seatsOf(shape, view.players.length).map((seat, i) => {

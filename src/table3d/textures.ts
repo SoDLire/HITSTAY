@@ -1,7 +1,6 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import type { AvatarConfig } from "@/avatar/config";
 import { avatarLayers, type AvatarLayer } from "@/avatar/layers";
-import { VALUES } from "@/ui/dieShape";
 
 export const INK = "#14110f";
 /** A card whose sign was changed (globals.css has the same). */
@@ -156,57 +155,47 @@ export const cardTexture = (value: number | null, isTurned = false) => once(`car
   return canvas;
 });
 
-/** Waves cut in the ivory: in the lower corners only, and pale enough, where a number comes first. */
-function engrave(g: CanvasRenderingContext2D, isBlank: boolean): void {
-  g.save();
-  g.beginPath();
-  for (const [x, y] of [[256, 62], [458, 412], [54, 412]]) g.lineTo(x, y);
-  g.clip();
-  g.strokeStyle = "#c9ab70";
-  g.lineWidth = 3;
-  for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) for (const radius of [34, 24, 14]) {
-    const x = 32 + i * 56 + (row % 2) * 28;
-    if (!isBlank && Math.abs(x - 256) < 70 + row * 26) continue;
-    g.beginPath();
-    g.arc(x, 412 - row * 24, radius, Math.PI, 0);
-    g.stroke();
-  }
-  g.restore();
-}
-
-/** One face of the die: a triangle pointing up, brass around ivory. Null: one that was not drawn. */
-const dieTexture = (value: number | null) => once(`die ${value}`, async () => {
+/** One face of the die, drawn with its point up: ivory, an engraved frame, and waves that fill it where nothing has to be read. */
+export const dieTexture = (value: number | null) => once(`die ${value}`, async () => {
   const [canvas, g] = sheet(512, 444);
-  const triangle = (inset: number, fill: string) => {
-    const cx = 256, cy = 296;
+  const triangle = (inset: number) => {
+    const [cx, cy] = [256, 296];
     g.beginPath();
     for (const [x, y] of [[256, 0], [512, 444], [0, 444]]) g.lineTo(cx + (x - cx) * inset, cy + (y - cy) * inset);
     g.closePath();
-    g.fillStyle = fill;
-    g.fill();
-    g.strokeStyle = INK;
-    g.lineWidth = 9;
-    g.stroke();
   };
-  triangle(0.98, "#b98c38");
-  triangle(0.85, "#f4ead0");
-  engrave(g, value === null);
-  // The brass catches the light on its left edge.
-  g.fillStyle = "#ffe7a8";
-  g.beginPath();
-  for (const [x, y] of [[250, 30], [22, 426], [36, 426], [252, 52]]) g.lineTo(x, y);
-  g.fill();
+  g.fillStyle = "#eadcb8";
+  g.fillRect(0, 0, 512, 444);
+  g.lineJoin = "round";
+  for (const [inset, width, colour] of [[0.93, 9, INK], [0.8, 4, "#9a7a42"]] as const) {
+    triangle(inset);
+    g.lineWidth = width;
+    g.strokeStyle = colour;
+    g.stroke();
+  }
+  g.save();
+  triangle(0.76);
+  g.clip();
+  g.strokeStyle = "#b99c63";
+  g.lineWidth = 3;
+  // A number is read head down on this sheet (`dieGeometry`): its waves stay in the two corners above it.
+  for (let row = 0; row < 12; row++) for (let i = -1; i < 10; i++) for (const radius of [34, 24, 14]) {
+    const [x, y] = [32 + i * 56 + (row % 2) * 28, 412 - row * 24];
+    if (value !== null && Math.abs(x - 256) < 120 + row * 40) continue;
+    g.beginPath();
+    g.arc(x, y, radius, Math.PI, 0);
+    g.stroke();
+  }
+  g.restore();
   if (value === null) return canvas;
+  g.translate(256, 300);
+  g.rotate(Math.PI);
   g.fillStyle = INK;
-  g.font = `700 ${value > 9 ? 190 : 236}px ${await fontOf("display")}`;
+  g.font = `700 ${value > 9 ? 200 : 250}px ${await fontOf("display")}`;
   g.textAlign = "center";
-  g.fillText(String(value), 256, 375);
+  g.fillText(String(value), 0, 85);
   return canvas;
 });
-
-type DieTextures = { numbers: CanvasTexture[]; blank: CanvasTexture };
-let faces: Promise<DieTextures> | undefined;
-export const dieTextures = (): Promise<DieTextures> => (faces ??= Promise.all([Promise.all(VALUES.map(dieTexture)), dieTexture(null)]).then(([numbers, blank]) => ({ numbers, blank })));
 
 const CHIP_COLOURS = { red: ["#c0261f", "#d9372c"], teal: ["#17706f", "#239694"], brass: ["#a9781f", "#d3a03a"] } as const;
 export type ChipKind = keyof typeof CHIP_COLOURS;

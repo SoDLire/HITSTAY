@@ -24,6 +24,12 @@ export const answerAt = (now: number): number => FAR_LIGHT * flashAt(now - mood.
 /** How much larger the table is seen when the frame is at its tightest. The scene and the words written over it read the same value: they never part. */
 export const TIGHTER = 0.018;
 
+/** How fast the frame tightens, then lets go: nine tenths of the way in 150 ms. */
+const TENSING = 15;
+
+/** `elapsed`: milliseconds since the last frame. Below zero when the device froze in between: a frame is dated from when it was asked for. */
+export const tensionAfter = (tension: number, goal: number, elapsed: number): number => goal + (tension - goal) * Math.exp((-TENSING * Math.max(0, Math.min(50, elapsed))) / 1000);
+
 const CALM_SEA = 0.12;
 
 /** The more chips are at stake, the rougher the sea. Only uses what every captain can read on the table. */

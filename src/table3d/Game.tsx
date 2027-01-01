@@ -3,6 +3,7 @@ import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, t
 import { AdditiveBlending, MathUtils, Vector3, type Group, type Sprite, type SpriteMaterial } from "three";
 import { CARD_COUNTS } from "@/hitstay/deck";
 import { ALL_IN, BET, PAYMENT, useLanded } from "@/ui/motion";
+import { VALUES } from "@/ui/dieShape";
 import { SIGNATURES } from "@/ui/signatures";
 import { AllInInk } from "./AllInInk";
 import { DrawnCaptain } from "./Captains";
@@ -13,11 +14,11 @@ import { Burst, Card, ChipPile, Deck, Die, TableTop, ThrownChip } from "./Props"
 import { Signature, SignaturesReady } from "./Signature";
 import { STAGE } from "./stage";
 import { clothTexture, splashTexture } from "./surfaces";
-import { burstTexture, captainTexture, cardTexture, chipTexture } from "./textures";
+import { burstTexture, captainTexture, cardTexture, chipTexture, dieTexture } from "./textures";
 import { useMotion } from "./useMotion";
 
 /** Asked for at once: a picture first drawn when a card turns or a chip lands would blank the whole scene. */
-const SOON = [...[null, ...Object.keys(CARD_COUNTS).map(Number)].map((value) => cardTexture(value)), cardTexture(1, true)];
+const SOON = [...[null, ...Object.keys(CARD_COUNTS).map(Number)].map((value) => cardTexture(value)), cardTexture(1, true), ...[null, ...VALUES].map(dieTexture)];
 const chips = () => (["red", "teal", "brass"] as const).map(chipTexture);
 
 /** From one captain to the next when hands turn over (effects.css has the same). */
@@ -165,9 +166,10 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
     const i = captains.findIndex((captain) => captain.id === id);
     if (i < 0) return null;
     const pace = isPayment ? PAYMENT : isAllIn ? ALL_IN.chips : BET;
-    // Their last chips leave the reserve, touch the cloth where the bet is written, and go on to the pot.
-    const stake = isAllIn ? handOf(i).front : undefined;
-    const seat = seats[i].plate;
+    // A bet leaves the cloth where it is written. Their last chips leave the reserve, touch the cloth there, and go on to the pot.
+    const { front } = handOf(i);
+    const stake = isAllIn ? front : undefined;
+    const seat = isPayment || isAllIn ? seats[i].plate : front;
     return Array.from({ length: Math.min(pace.most, Math.max(1, Math.ceil(amount / 3))) }, (_, n) => {
       const pot: Point = [shape.pot[0] + Math.sin(n * 5) * 0.16, 0.1, shape.pot[2] + Math.cos(n * 7) * 0.12];
       return <ThrownChip key={`${turn} ${id} ${isPayment} ${n}`} from={isPayment ? pot : seat} via={stake} to={isPayment ? seat : pot} scale={shape.small} delay={((isPayment ? view.payTime : 0) + pace.first + n * pace.step) / 1000} duration={pace.duration / 1000} />;
@@ -178,7 +180,7 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
     <>
       <Hush isOn={isPaidOut} />
       <Suspense fallback={null}><SignaturesReady powers={captains.flatMap(({ power }) => power ?? [])} /></Suspense>
-      <TableTop a={shape.a} b={shape.b} near={shape.near} />
+      <TableTop a={shape.a} b={shape.b} near={shape.near} ledge={shape.ledge} />
       {captains.map((captain, i) => {
         const seat = seats[i];
         const { cards } = handOf(i);

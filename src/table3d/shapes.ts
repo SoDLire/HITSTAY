@@ -1,5 +1,6 @@
-import { BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, Float32BufferAttribute, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
+import { BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, Float32BufferAttribute, Quaternion, SphereGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { FACES, type Vec } from "@/ui/dieShape";
 
 type Profile = readonly (readonly [out: number, up: number])[];
 
@@ -23,22 +24,24 @@ export function clothGeometry(a: number, b: number, near: number): BufferGeometr
   return geometry;
 }
 
-/** A profile carried around the edge of the table. `arc`: only that part of the turn, in radians. */
-export function ringGeometry(a: number, b: number, profile: Profile, repeat: number, steps = 128, [start, end]: readonly [number, number] = [0, Math.PI * 2], near = b): BufferGeometry {
+/** A profile carried around the edge of the table. `arc`: only that part of the turn, in radians. `sides`: what it keeps of its width anywhere but at the far end, in front of the captains. */
+export function ringGeometry(a: number, b: number, profile: Profile, repeat: number, steps = 128, [start, end]: readonly [number, number] = [0, Math.PI * 2], near = b, sides = 1): BufferGeometry {
   const position: number[] = [], uv: number[] = [], index: number[] = [];
   const row = profile.length;
-  for (let i = 0; i <= steps; i++) {
-    const t = start + (i / steps) * (end - start);
-    const edge = edgeAt(a, b, near, t);
+  const edges = Array.from({ length: steps + 1 }, (_, i) => edgeAt(a, b, near, start + (i / steps) * (end - start)));
+  // By distance and not by angle: the grain would stretch on the long sides.
+  const along = edges.reduce<number[]>((sums, { x, z }, i) => [...sums, i === 0 ? 0 : sums[i - 1] + Math.hypot(x - edges[i - 1].x, z - edges[i - 1].z)], []);
+  edges.forEach((edge, i) => {
+    const wide = sides + (1 - sides) * Math.max(0, -edge.out.z) ** 2;
     profile.forEach(([out, up], j) => {
-      position.push(edge.x + edge.out.x * out, up, edge.z + edge.out.z * out);
-      uv.push((i / steps) * repeat, j / (row - 1));
+      position.push(edge.x + edge.out.x * out * wide, up, edge.z + edge.out.z * out * wide);
+      uv.push((along[i] / along[steps]) * repeat, j / (row - 1));
       if (i < steps && j < row - 1) {
         const at = i * row + j;
         index.push(at, at + 1, at + row, at + 1, at + row + 1, at + row);
       }
     });
-  }
+  });
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
@@ -47,26 +50,27 @@ export function ringGeometry(a: number, b: number, profile: Profile, repeat: num
   return geometry;
 }
 
-export type DieFace = { geometry: BufferGeometry; /** Turns the die so that this face lies on top, its number read from the front. */ upright: Quaternion };
-
-/** The eight faces of a regular octahedron whose corners are at `radius`. */
-export function dieFaces(radius: number): DieFace[] {
-  return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-    const [x, y, z] = [i & 1 ? -1 : 1, i & 2 ? -1 : 1, i & 4 ? -1 : 1];
-    const normal = new Vector3(x, y, z).normalize();
-    const tip = new Vector3(0, y * radius, 0);
-    const sides = [new Vector3(x * radius, 0, 0), new Vector3(0, 0, z * radius)];
-    const facesOut = new Vector3().crossVectors(sides[0].clone().sub(tip), sides[1].clone().sub(tip)).dot(normal) > 0;
-    const [left, right] = facesOut ? sides : [sides[1], sides[0]];
+/** The die as it is painted (ui/dieShape.ts), its middle at the origin: the face of the limit, the seven others, and the brass along its edges. */
+export function dieGeometry(size: number, thick: number): Record<"front" | "others" | "edges", BufferGeometry> {
+  const corner = ([x, y, z]: Vec) => new Vector3(x, y, z).multiplyScalar(size);
+  const faces = FACES.map((points) => {
+    const [tip, left, right] = points.map(corner);
+    const facesOut = left.clone().sub(tip).cross(right.clone().sub(tip)).dot(tip.clone().add(left).add(right)) > 0;
     const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new Float32BufferAttribute([tip, left, right].flatMap((p) => p.toArray()), 3));
+    geometry.setAttribute("position", new Float32BufferAttribute([tip, ...(facesOut ? [left, right] : [right, left])].flatMap((p) => p.toArray()), 3));
     geometry.setAttribute("uv", new Float32BufferAttribute([0.5, 1, 0, 0, 1, 0], 2));
     geometry.computeVertexNormals();
-    const up = tip.clone().sub(normal.clone().multiplyScalar(radius / Math.sqrt(3))).normalize();
-    const own = new Matrix4().makeBasis(new Vector3().crossVectors(up, normal), up, normal);
-    const target = new Matrix4().makeBasis(new Vector3(1, 0, 0), new Vector3(0, 0, -1), new Vector3(0, 1, 0));
-    return { geometry, upright: new Quaternion().setFromRotationMatrix(target.multiply(own.invert())) };
+    return geometry;
   });
+  const sides = new Map(FACES.flatMap((points) => points.map((point, i) => [point, points[(i + 1) % 3]])).map((pair) => [pair.map(String).sort().join(), pair]));
+  const rods = [...sides.values()].map((pair) => {
+    const [from, to] = pair.map(corner);
+    const along = to.clone().sub(from);
+    const turn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.clone().normalize());
+    return new CylinderGeometry(thick, thick, along.length(), 8).applyQuaternion(turn).translate(...from.lerp(to, 0.5).toArray());
+  });
+  const knobs = [...new Set(FACES.flat())].map((point) => new SphereGeometry(thick * 1.25, 10, 8).translate(...corner(point).toArray()));
+  return { front: faces[0], others: joined(faces.slice(1)), edges: joined([...rods, ...knobs]) };
 }
 
 /** Brass straps over the rail, each with a rivet on both shoulders: all in one, they are drawn in one go. `turns`: where, in half turns. `wide`: in metres. */

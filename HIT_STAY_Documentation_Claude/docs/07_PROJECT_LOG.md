@@ -760,3 +760,36 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie. C'est `e5f7f56`.
 - Mise en ligne : 1er janvier 2027, à la demande de Sofiaan, le site de test montre `e5f7f56`. Le premier essai a été refusé (« Not authorized »), le second est passé avec le même compte ; cause non établie. Observé sur le site, dans Chrome : 23 manches en solo à six sur PC, 19 manches en ligne à trois, 1 047 réponses contrôlées, aucune fuite, aucune erreur ; menu affiché sur PC et téléphone simulé.
 - Prochaine action concrète : Sofiaan joue sur le site et valide ou corrige les six règles.
+
+## 1er janvier 2027 — Table, dé, pioche et pot plus proches de la référence
+
+- **Demandé par Sofiaan** : « passe à la suite des améliorations graphiques ». Rien publié sans son accord.
+- État initial : commit `5175a67`. Écarts choisis en comparant le jeu à `presentation/personnages-en-action/reference.jpg`.
+- Table (`Props.tsx`, `shapes.ts`, `surfaces.ts`) :
+  - Un plateau de bois large au fond porte les cartes des capitaines. Il reste étroit sur les côtés, où le tapis s'étale, comme sur la référence. Le fil de laiton intérieur est retiré.
+  - Bois plus sombre, tapis plus profond, vagues plus nettes et déplacées vers les côtés libres.
+  - Le veinage du bois suit la distance et non plus l'angle : il s'étirait sur les longs côtés.
+- Dé, pioche et pot (`layout.ts`, `shapes.ts`, `textures.ts`) :
+  - Agrandis : échelle 1,06 vers 1,4 sur PC, 0,95 vers 1,12 sur téléphone.
+  - Le dé 3D reprend la forme du dé dessiné : il tient sur sa pointe, avec des arêtes de laiton et une ombre.
+- Lisibilité :
+  - Chaque mise est écrite sur une plaque sombre, au bas des cartes.
+  - Les annonces se placent à côté de la tête de celui qui parle, jamais sur un visage (PC).
+  - Sur téléphone droit, « Stay » et « Couché » sont dans la plaque du joueur. Ils couvraient la bouche des capitaines.
+  - Quatre cartes tiennent sur une seule rangée sur PC.
+- Jetons lancés (`flightAt`, `ThrownChip`) : ils partent de la mise et non plus du buste, et glissent à plat au ras du tapis. Filmé sur une mise à trois et deux tapis, à trois et à cinq : ils ne couvrent plus les cartes des autres joueurs. Un test le vérifie de deux à six joueurs sur neuf formats d'écran. Pendant un tapis, un jeton peut encore passer un court instant devant les cartes de celui qui le fait.
+- **Défaut trouvé et corrigé, ajouté par `e5f7f56`** (`mood.ts`, `useStaging.ts`) : au moment d'un tapis, si l'appareil se figeait un instant, le temps entre deux images devenait négatif et le zoom sortait de ses bornes. Mesuré dans Chrome ralenti six fois : zoom à 0,654 au lieu de rester entre 1 et 1,018, soit une table réduite d'un tiers pendant quelques images. Après correction : 1 à 1,018.
+  - Repéré parce que la table avait disparu dans une partie de contrôle jouée en accéléré. Cette disparition complète venait de l'outil de test (horloge de la page accélérée, mais pas la date des images) : elle n'a jamais été vue à vitesse réelle. Les retours à la table peinte vus en accéléré ont la même cause.
+- Observé, version compilée, Chrome sur ce PC :
+  - Tests : 769 sur 769 ; types et lint sans remarque.
+  - En ligne à trois, avant le dernier réglage des jetons : 19 manches, 820 réponses du serveur contrôlées, aucune carte secrète envoyée à un adversaire, aucune erreur.
+  - Solo à 3, 4, 5 et 6, partagé classique à 2, sur PC, téléphone droit et téléphone couché simulés : aucune erreur. Rejoué sur la version définitive : solo à cinq sur PC et à quatre sur téléphone.
+  - En mouvement réduit, sur PC et 320 × 568 : table, dé et son chiffre, cartes, mises et pot affichés.
+  - Images par seconde, même partie à six, version en ligne puis nouvelle : 166 et 166 sur PC, le plafond de la mesure : aucune des deux ne descend en dessous. Sur téléphone simulé ralenti quatre fois, quatre mesures chacune : 34 à 61 puis 29 à 49 au repos, 47 à 68 puis 43 à 71 pendant un tapis. Les écarts entre deux mesures identiques sont trop grands pour détecter une différence. Ces chiffres viennent d'une vraie partie : ils ne se comparent pas à ceux de la section précédente, mesurés sur une table de contrôle.
+- Reste à faire pour se rapprocher de la référence : éclairage de la cabine, corde et grande lanterne au premier plan, grain de parchemin sur les cartes.
+- Limites connues :
+  - Téléphones de 375 × 667 et moins : les plaques de noms couvrent une partie des cartes. À 320 pixels de large, « Couché » passe encore à la ligne dans la plaque.
+  - Téléphone couché : un mot court (« Hit », « Stay ») peut encore passer devant la bouche d'un capitaine.
+- Non testé : vrai téléphone, Safari, Firefox.
+- Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie.
+- Prochaine action concrète : Sofiaan joue sur le site, si possible sur un vrai téléphone.

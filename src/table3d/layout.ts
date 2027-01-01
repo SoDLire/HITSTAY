@@ -8,15 +8,15 @@ export type Frame = { x: number; y: number; width: number; height: number; /** T
 
 type Shape = {
   /** Half-axes of the table: across, away from the player, then towards them, where its edge leaves the screen. */
-  a: number; b: number; near: number;
+  a: number; b: number; near: number; /** Width of the wood the hands lie on, from the rail to the cloth, at the far end of the table. */ ledge: number;
   eye: Point; aim: Point; /** Vertical, in degrees. */ fov: number; /** Narrower than this (width over height), the view opens to keep the captains at both ends. */ ratio: number;
   captain: { away: number; scale: number };
   /** Angle the captains take around the table, on each side of its far end. Null: at equal distances from left to right. */
   arc: number | null;
   /** Hands are turned towards a point this far in front of the table: closer, long ones would run into each other. */
   reader: number;
-  /** `inside`: from the rail to the first row. `room`: width a hand may take. `tilt`: how far a card stands up from the cloth, towards the eye. `peek`: what shows of a hidden card beside its neighbour. */
-  cards: { inside: number; scale: number; room: number; tilt: number; peek: number };
+  /** `inside`: from the rail to the first row. `room`: width a hand may take. `tilt`: how far a card stands up from the cloth, towards the eye. `peek`: what shows of a hidden card beside its neighbour. `least`: how small a long hand gets before it takes a second row, which is no larger. */
+  cards: { inside: number; scale: number; room: number; tilt: number; peek: number; least: number };
   plate: { out: number; up: number };
   deck: Point; die: Point; pot: Point; /** Of these three. */ small: number;
 };
@@ -26,20 +26,20 @@ const PITCH = 0.82;
 
 /** The whole screen: your hand lies on the lower left, the decision on the lower right. */
 const WIDE: Shape = {
-  a: 3.8, b: 1.95, near: 3.4, eye: [0, 3.7, 6.5], aim: [0, 0.32, -0.6], fov: 38, ratio: 1.77,
-  arc: null, reader: 7, captain: { away: 0.62, scale: 1.32 }, cards: { inside: 0.5, scale: 0.92, room: 1.15, tilt: 0.36, peek: PITCH }, plate: { out: 0.22, up: 0.26 },
-  deck: [-1, 0, 0.9], die: [0, 0, 0.98], pot: [1.02, 0, 0.9], small: 1.06,
+  a: 3.8, b: 1.95, near: 3.4, ledge: 0.74, eye: [0, 3.7, 6.5], aim: [0, 0.32, -0.6], fov: 38, ratio: 1.77,
+  arc: null, reader: 7, captain: { away: 0.62, scale: 1.32 }, cards: { inside: 0.44, scale: 0.92, room: 1.15, tilt: 0.36, peek: PITCH, least: 0.66 }, plate: { out: 0.22, up: 0.26 },
+  deck: [-0.97, 0, 0.91], die: [0, 0, 1.05], pot: [1.1, 0, 0.97], small: 1.4,
 };
 /** Above or beside the hand and the buttons, on a phone: captains sit all around a long table, the last ones lower. No name comes near a face. */
 const SMALL: Shape = {
-  a: 2.33, b: 2.91, near: 7, eye: [0, 5.79, 6.55], aim: [0, 1.15, -0.73], fov: 36, ratio: 1.07,
-  arc: 1.57, reader: 3.28, captain: { away: 0.4, scale: 1.4 }, cards: { inside: 0.39, scale: 1, room: 0.73, tilt: 0.21, peek: 0.3 }, plate: { out: 0.35, up: 0.51 },
-  deck: [-0.94, 0, 1.08], die: [0, 0, 1.18], pot: [0.94, 0, 1.08], small: 0.95,
+  a: 2.33, b: 2.91, near: 7, ledge: 0.5, eye: [0, 5.79, 6.55], aim: [0, 1.15, -0.73], fov: 36, ratio: 1.07,
+  arc: 1.57, reader: 3.28, captain: { away: 0.4, scale: 1.4 }, cards: { inside: 0.39, scale: 1, room: 0.73, tilt: 0.21, peek: 0.3, least: 0.86 }, plate: { out: 0.35, up: 0.51 },
+  deck: [-0.84, 0, 1.27], die: [0, 0, 1.38], pot: [0.98, 0, 1.17], small: 1.12,
 };
 /** The table of a screen, and that of a phone: their cloths are drawn to these measures. */
 export const TABLES = { wide: WIDE, long: SMALL };
 /** A frame wider than high ends sooner: there the deck, the die and the pot stand this much farther, or their words would fall under it. */
-const FARTHER = 0.2;
+const FARTHER = 0.36;
 /** Any larger, heads would leave by the top. */
 const GROWN_MAX = 1.3;
 /** A wide frame gets a wide table: captains and names keep the same share of the screen on a short phone. */
@@ -58,6 +58,13 @@ export const STACKS = [[0, 0], [-0.34, 0.05], [-0.16, -0.29], [-0.5, -0.25], [-0
 /** Cards in a full deck, how many sheets are drawn for them, and how far apart. */
 export const DECK = { cards: 35, sheets: 20, step: 0.0165 };
 export const CHIP = { radius: 0.15, thick: 0.05 };
+/** How high a thrown chip goes, for its length: it skims over the cloth. Any higher, it would pass over the cards of the captains beside. */
+const ARC = 0.04;
+/** Where a thrown chip is, `t` going from 0 to 1. */
+export function flightAt([x, y, z]: Point, to: Point, t: number): Point {
+  const high = Math.sin(t * Math.PI) * Math.hypot(to[0] - x, to[1] - y, to[2] - z) * ARC;
+  return [x + (to[0] - x) * t, y + (to[1] - y) * t + high, z + (to[2] - z) * t];
+}
 
 /** From 0, the left end of the table, to 1: the same place for everyone, in playing order. */
 const seatAt = (index: number, count: number): number => 0.5 + ((index + 0.5) / count - 0.5) * 0.96;
@@ -89,13 +96,15 @@ export function behind({ eye }: Shape, head: Point): { at: Point; size: number }
   return { at: [eye[0] + (head[0] - eye[0]) * size, eye[1] + (head[1] - eye[1]) * size, WALL], size };
 }
 
+/** The wood the hands lie on stands this much over the cloth. */
+export const LEDGE_HIGH = 0.02;
 /** A printed card, in the units of the scene. */
 export const CARD = { width: 0.44, height: 0.64, thick: 0.012 };
 const LIFT = 0.016;
 /** From one row to the next, in card heights: standing up as they do, any closer and the first row would hide the numbers behind it. */
 const ROW = 1.2;
-/** Under this, a second row reads better than smaller cards. */
-const SHRUNK = 0.86;
+/** From the middle of a card to the plaque laid over its lower edge, in card heights: just under its number. */
+const PLAQUE = 0.42;
 
 export type Laid = { at: Point; scale: number };
 
@@ -108,16 +117,17 @@ function pitchesOf(row: readonly boolean[], peek: number): number[] {
   }, []);
 }
 
-/** Lays a hand in front of a seat, whatever its length: a second row first, then smaller cards. `hidden`: its cards, true for those nobody else sees. `front`: the free cloth before it. */
-export function layHand({ cards: { scale, room, tilt, peek } }: Shape, { hand, turn }: Seat, hidden: readonly boolean[]): { cards: Laid[]; front: Point } {
+/** Lays a hand in front of a seat, whatever its length: a second row first, then smaller cards. `hidden`: its cards, true for those nobody else sees. `front`: where its bet, then its total, is written. */
+export function layHand({ cards: { scale, room, tilt, peek, least } }: Shape, { hand, turn }: Seat, hidden: readonly boolean[]): { cards: Laid[]; front: Point } {
   const split = (rows: number) => {
     const inRow = Math.ceil(hidden.length / rows);
     return Array.from({ length: Math.ceil(hidden.length / inRow) }, (_, row) => pitchesOf(hidden.slice(row * inRow, (row + 1) * inRow), peek));
   };
   const fit = (lines: number[][]) => Math.min(1, room / ((Math.max(...lines.map((line) => line[line.length - 1])) + 1) * CARD.width * scale));
   const [oneLine, twoLines] = [split(1), split(2)];
-  const lines = fit(oneLine) >= SHRUNK ? oneLine : twoLines;
-  const size = scale * fit(lines);
+  const isShort = fit(oneLine) >= least;
+  const lines = isShort ? oneLine : twoLines;
+  const size = scale * (isShort ? fit(oneLine) : Math.min(least, fit(twoLines)));
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
   const [deep, rise] = [Math.cos(tilt) * CARD.height * size, Math.sin(tilt) * CARD.height * size];
   const place = (across: number, ahead: number, up: number): Point => [hand[0] + across * cos + ahead * sin, up, hand[2] - across * sin + ahead * cos];
@@ -125,9 +135,9 @@ export function layHand({ cards: { scale, room, tilt, peek } }: Shape, { hand, t
     const isOver = !hidden[row * lines[0].length + n];
     // Under a pitch, whoever comes last covers the others: what can be read goes on top.
     const layer = n + (isOver && peek < PITCH ? line.length : 0);
-    return { at: place((at - line[line.length - 1] / 2) * CARD.width * size, row * CARD.height * size * ROW, rise / 2 + 0.012 + layer * LIFT), scale: size };
+    return { at: place((at - line[line.length - 1] / 2) * CARD.width * size, row * CARD.height * size * ROW, LEDGE_HIGH + rise / 2 + 0.012 + layer * LIFT), scale: size };
   }));
-  return { cards, front: place(0, (lines.length - 1) * CARD.height * size * ROW + deep * 0.62, 0) };
+  return { cards, front: place(0, (lines.length - 1) * CARD.height * size * ROW + deep * PLAQUE, 0) };
 }
 
 /** Height of the square every captain is drawn in, and how far it goes below the top of the table. */
@@ -158,26 +168,39 @@ export function projector(shape: Shape, frame: Frame): (point: Point) => readonl
   };
 }
 
-/** How high the die stands on its tip, before `Shape.small`. */
-export const DIE_HIGH = 0.85;
+/** The die stands on its lower point, and leans back until its number faces the eye. From its middle to both its points, before `Shape.small`. */
+export const DIE = { size: 0.33, lean: 0.44 };
+/** Its upper point: higher, and a little behind the one it stands on. */
+const TOP_OF_DIE = { up: 2 * DIE.size * Math.cos(DIE.lean), away: 2 * DIE.size * Math.sin(DIE.lean) };
 /** Height of a bet as the page writes it: a share of the frame under the hand (globals.css), pixels on a phone. */
 const writtenHeight = ({ height, isUnderHud }: Frame): number => (isUnderHud ? height * 0.026 : 17);
-const BESIDE_DIE = 0.5;
+/** From its middle to the first word beside it, before `Shape.small`. */
+const BESIDE_DIE = DIE.size + 0.1;
 
 /** From where they stand to their words, before `Shape.small`. */
-const BEFORE = { deck: 0.36, die: 0.14, pot: 0.26 };
-const BESIDE = { deck: 0.34, pot: 0.24, near: 0.07 };
-/** Where the words of the deck, of the die and of the pot start: before them on the cloth, or beside them when the hand lies just below. */
+const BEFORE = { deck: 0.36, die: 0.17, pot: 0.26 };
+const BESIDE = { deck: { right: -0.33, near: 0.16 }, pot: { right: 0.2, near: -0.11 } };
+/** Where the words of the deck, of the die and of the pot start: before them on the cloth, or beside them when the hand lies just below: that of the deck ends on its left, away from the die. */
 export function wordsOf(shape: Shape, { isUnderHud }: Frame): Record<"deck" | "die" | "pot", Point> {
   const from = ([x, y, z]: Point, right: number, near: number): Point => [x + right * shape.small, y, z + near * shape.small];
-  const pile = (name: "deck" | "pot"): Point => (isUnderHud ? from(shape[name], BESIDE[name], BESIDE.near) : from(shape[name], 0, BEFORE[name]));
+  const pile = (name: "deck" | "pot"): Point => (isUnderHud ? from(shape[name], BESIDE[name].right, BESIDE[name].near) : from(shape[name], 0, BEFORE[name]));
   return { deck: pile("deck"), die: from(shape.die, 0, BEFORE.die), pot: pile("pot") };
+}
+
+/** Across the screen, in percent: from a head to the middle of what it says, and where that may be, between the logo and the title, then between the title and the menu. */
+const SAY = { beside: 14.5, left: [20.5, 37.5], right: [62.5, 84.5] } as const;
+/** What a captain says is written beside the head, away from the middle of the table: on the other side for those at both ends, who have no room there. */
+export function sayAt(head: number): number {
+  const [from, to] = head < 50 ? SAY.left : SAY.right;
+  const [before, after] = [-SAY.beside, SAY.beside].map((aside) => Math.min(Math.max(head + aside, from), to));
+  const [out, back] = head < 50 ? [before, after] : [after, before];
+  return Math.abs(out - head) >= Math.min(Math.abs(back - head), SAY.beside - 5) ? out : back;
 }
 
 /** Where the bet, then the total, of a hand is written: on the cloth before it, beside the die when it would be read on it. */
 export function writtenAt(shape: Shape, frame: Frame, [x, y, z]: Point): Point {
   const project = projector(shape, frame);
   const bottom = project([x, y, z])[1] + (100 * writtenHeight(frame)) / frame.height;
-  const tip = project([shape.die[0], DIE_HIGH * shape.small, shape.die[2]])[1];
-  return Math.abs(x) < 0.1 && bottom > tip ? [BESIDE_DIE, y, z] : [x, y, z];
+  const tip = project([shape.die[0], TOP_OF_DIE.up * shape.small, shape.die[2] - TOP_OF_DIE.away * shape.small])[1];
+  return Math.abs(x) < 0.1 && bottom > tip ? [BESIDE_DIE * shape.small, y, z] : [x, y, z];
 }

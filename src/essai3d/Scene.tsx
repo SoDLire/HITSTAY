@@ -90,7 +90,7 @@ function Game({ bets, acting, roll, limit, isOpen, isModelled }: Props) {
   }, [acting, seats, captain.scale]);
   return (
     <>
-      <TableTop a={a} b={b} />
+      <TableTop a={a} b={b} near={b} ledge={0.3} />
       {SEATS.map(({ name, look, chips, cards, model, lens }, i) => {
         const { chair, back, plate, nearPlate, cards: spot, stake, facing } = seats[i];
         const isActing = acting === i;

@@ -97,8 +97,8 @@ type Wave = { group: keyof typeof GROUPS; x: number; y: number; width: number; i
 /** The sheet of the cloth is square, the table is not: a wave is drawn that many times higher than wide, to be seen as it was painted. */
 const CLOTHS: Record<keyof typeof TABLES, { stretch: number; waves: Wave[] }> = {
   wide: { stretch: 2.33, waves: [
-    { group: "left", x: 60, y: 467, width: 860, alpha: 0.62 }, { group: "right", x: 1230, y: 452, width: 700, alpha: 0.62 },
-    { group: "right", x: 640, y: 1330, width: 700, alpha: 0.3, isMirrored: true }, { group: "right", x: 300, y: 95, width: 400, alpha: 0.34, isMirrored: true }, { group: "right", x: 1330, y: 95, width: 400, alpha: 0.34 },
+    { group: "left", x: 75, y: 440, width: 900, alpha: 0.8 }, { group: "right", x: 1225, y: 430, width: 740, alpha: 0.8 },
+    { group: "right", x: 700, y: 1240, width: 800, alpha: 0.5, isMirrored: true },
   ] },
   long: { stretch: 0.635, waves: [
     { group: "left", x: 90, y: 746, width: 1010, alpha: 0.6 }, { group: "right", x: 1120, y: 692, width: 800, alpha: 0.6 },
@@ -140,14 +140,14 @@ function lightCloth(g: Ink2d, middle: number): void {
     g.translate(1024, middle);
     g.scale(1, tall / 1024);
     const depth = g.createRadialGradient(0, 0, 60, 0, 0, 1024);
-    for (const [at, colour] of [[0, "#234767"], [0.35, "#1c3b58"], [0.72, "#142d47"], [0.93, "#0c1d33"], [1, "#060f1e"]] as const) depth.addColorStop(at, colour);
+    for (const [at, colour] of [[0, "#1f4161"], [0.3, "#193651"], [0.55, "#122941"], [0.76, "#0a1a2e"], [1, "#050c18"]] as const) depth.addColorStop(at, colour);
     g.fillStyle = depth;
     g.fillRect(-1024, -1024, 2048, 2048);
     g.restore();
   }
 }
 
-/** Night-blue cloth, almost black under the rail, and painted waves towards the edge. */
+/** Night-blue cloth, almost black under the wood, and painted waves towards the edge. */
 export const clothTexture = (kind: keyof typeof TABLES) => once(`cloth ${kind}`, async () => {
   const [canvas, g] = sheet(2048, 2048);
   const next = dice(41);

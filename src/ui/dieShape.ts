@@ -12,7 +12,7 @@ const TOP: Vec = [0, 1, 0], BOTTOM: Vec = [0, -1, 0];
 const FRONT: Vec[] = [[-0.55, 0.32, 0.72], [0.55, 0.32, 0.72]];
 const OUTER: Vec[] = [[-1.02, -0.02, -0.5], [1.02, -0.02, -0.5]];
 /** The first one carries the limit. */
-const FACES: Vec[][] = [
+export const FACES: readonly (readonly [Vec, Vec, Vec])[] = [
   [BOTTOM, FRONT[1], FRONT[0]], [TOP, FRONT[0], FRONT[1]],
   [TOP, OUTER[0], FRONT[0]], [TOP, FRONT[1], OUTER[1]], [BOTTOM, FRONT[0], OUTER[0]], [BOTTOM, OUTER[1], FRONT[1]],
   [TOP, OUTER[1], OUTER[0]], [BOTTOM, OUTER[0], OUTER[1]],
@@ -35,7 +35,7 @@ export function seenFaces(limit: number, angle: number, axis: Vec = unit([0.25, 
   const values = [limit, ...VALUES.filter((value) => value !== limit)];
   return FACES.map((corners, i) => {
     const points = corners.map((corner) => turn(corner, axis, -angle));
-    const centre = scale(points.reduce(add), 1 / 3);
+    const centre = scale(points.reduce((sum, point) => add(sum, point)), 1 / 3);
     const flat = unit(cross(add(points[1], scale(points[0], -1)), add(points[2], scale(points[0], -1))));
     const normal = dot(flat, centre) < 0 ? scale(flat, -1) : flat;
     // Numbers are read from the point of the die that their face touches.

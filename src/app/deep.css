@@ -18,6 +18,8 @@
 .deep .plate { position: absolute; z-index: 12; left: var(--plate-x); top: var(--plate-y); translate: -50% -50%; }
 .deep .seat.active .plate { z-index: 13; }
 .deep .stake, .deep .total { position: absolute; z-index: 12; left: var(--front-x); top: var(--front-y); translate: -50% 0; white-space: nowrap; }
+/* A bet is on the same plaque as a total, over the lower edge of the cards: under their numbers, whatever lies on the cloth. */
+.deep .stake { padding: 0 0.55em 0 0.35em; background: #0a0f17; border: 1.5px solid var(--gold); border-radius: 0.4em; corner-shape: bevel; text-shadow: none; }
 
 .deep .centre { display: block; pointer-events: none; }
 .deep .centre > .pile, .deep .centre > .die, .deep .centre > .pot { position: absolute; display: block; }
@@ -31,8 +33,9 @@
 
 @media (min-width: 861px) and (min-height: 501px) {
   .deep .die > small { margin-top: calc(var(--u) * 0.3); }
-  /* The hand and the buttons start just below the deck and the pot: their words stand on their right. */
-  .deep .pile > small, .deep .pot .amount { translate: 0 -100%; }
+  /* The hand and the buttons start just below the deck and the pot: their words stand beside them, away from the die. */
+  .deep .pile > small { translate: -100% -100%; }
+  .deep .pot .amount { translate: 0 -100%; }
   .deep .pot.split .amount { align-items: flex-start; }
   .deep .plate em.won { padding: 0 0.5em; font-size: calc(var(--u) * 2.1); line-height: 1.35; }
   .deep .shout { --s: calc(var(--u) * 15); z-index: 14; left: var(--say-at-x); top: 10.5%; translate: -50% -50%; font-size: calc(var(--u) * 1.55); }
@@ -49,10 +52,14 @@
 @media (max-width: 860px) and (min-height: 501px), (max-width: 860px) and (orientation: portrait) {
   .deep .plate { left: clamp(var(--name) / 2 + 3px, var(--plate-x), 100% - var(--name) / 2 - 3px); }
   /* On the bare cloth, between the pot and your hand: nobody's face is there. Your own decision takes its place. */
-  .deep .shout { --s: calc(var(--u) * 21); display: grid; z-index: 14; left: calc(50% + (var(--say-at-x) - 50%) * 0.7); top: calc(100% + var(--u) * 9); translate: -50% -50%; font-size: calc(var(--u) * 2.2); }
+  .deep .shout { --s: calc(var(--u) * 21); display: grid; z-index: 14; left: calc(50% + (var(--say-at-x) - 50%) * 0.4); top: calc(100% + var(--u) * 9); translate: -50% -50%; font-size: calc(var(--u) * 2.2); }
   .table:has(.callout.turn) .shout, .deep.settled .shout { display: none; }
   /* What was paid or drawn lies on the cloth. Who stays, folds or is all in shows nowhere else. */
   .deep .plate em:not(.won, [data-act="STAY"], [data-act="FOLD"], [data-act="ALL-IN"]) { clip-path: inset(50%); }
+  /* These two stay until the next round: in the plate, beside the chips. Above it, they would hide every mouth. */
+  .deep .plate em:is([data-act="STAY"], [data-act="FOLD"]) { position: static; translate: none; margin-right: -1px; padding: 0 1px; font-size: 10px; letter-spacing: 0; }
+  .deep .plate em:is([data-act="STAY"], [data-act="FOLD"])::after { content: none; }
+  .deep .plate:has(em:is([data-act="STAY"], [data-act="FOLD"])) .chips::before { content: none; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .deep .pot .amount { margin-top: 0; }
