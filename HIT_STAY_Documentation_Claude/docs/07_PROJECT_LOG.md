@@ -850,8 +850,8 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
   - Images par seconde sur PC, une mesure chacune : 130 avant, 131 après. Téléphone simulé ralenti quatre fois : 28 à 59 avant, 28 à 56 après, au repos ; 36 à 71 avant, 35 à 52 après, pendant un tapis. Ces mesures varient trop pour conclure. Deux mesures plus précises, table au repos, ne montrent pas d'écart régulier : ni le temps de calcul par image, ni le coût pour dessiner la cabine et la mer.
 - Limite connue : ces mesures viennent d'une carte graphique de PC. Le coût sur la puce d'un vrai téléphone n'est pas mesuré.
 - Non testé : vrai téléphone, Safari, Firefox.
-- Commit : aucun pour l'instant, en attente de l'accord de Sofiaan. Le site de test montre toujours `2f3e3be`.
-- Prochaine action concrète : Sofiaan regarde le rendu, puis décide du commit et de la mise en ligne.
+- Commit : `965277e`, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`.
+- Mise en ligne : voir la section suivante.
 
 ## 2 janvier 2027 — Cartes lisibles sur téléphone, bots dans les salles en ligne
 
@@ -881,6 +881,9 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Limite connue : un bot ne joue que si au moins une personne a la partie ouverte à l'écran.
 - Limite connue, écran de 320 px : à 3 joueurs, l'étiquette d'une mise peut couvrir 3 px du bord du pot ; « Couché » passe à la ligne dans la plaque.
 - À regarder sur un vrai téléphone : deux chiffres côte à côte (« 2 » et « 4 ») ne doivent pas se lire « 24 ».
-- Non testé : vrai téléphone, Safari, Firefox, et la vraie base de données du site de test.
-- Commit : aucun pour l'instant, en attente de l'accord de Sofiaan. Le site de test montre toujours `2f3e3be`.
+- Non testé : vrai téléphone, Safari, Firefox.
+- Commit : `965277e`, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`.
+- Mise en ligne : 2 janvier 2027, à la demande de Sofiaan, le site de test montre `965277e`. La première tentative a été refusée (« Not authorized »), la seconde est passée sans rien changer.
+  - Observé sur le site, à vitesse réelle, dans Chrome sur ce PC (téléphone simulé pour le second joueur) : 1 personne et 3 bots, 2 personnes et 2 bots. 249 réponses du serveur contrôlées, aucune carte cachée envoyée, aucune erreur. La vraie base de données est donc vérifiée, mais sur ces deux parties seulement : ni revanche, ni départ d'un joueur.
+  - Sur 81 fins de tour de bot relevées aux écrans (une même fin compte une fois par joueur), un seul saut de tour à l'écran d'un joueur. Cause probable, non vérifiée : l'autre joueur de ce test répond instantanément après un bot.
 - Prochaine action concrète : Sofiaan lance une salle avec un ami et un ou deux bots, sur téléphone.
