@@ -39,6 +39,15 @@ describe("difficulty levels", () => {
     expect(share(facing({ hole: [1, 1, -1], ...turn }), level, "hit")).toBeGreaterThan(0.9);
   });
 
+  it("does not see a card someone chose before the whole table does", () => {
+    const seats = ["a", "b"].map((id) => ({ id, name: id }));
+    const chosen = applyAction(createGame(seats), "a", { type: "reveal", index: 0 });
+    expect(chosen.phase).toBe("reveal");
+    expect(buildAiView(chosen, "b").opponents[0].publicValues).toEqual([]);
+    const open = applyAction(chosen, "b", { type: "reveal", index: 0 });
+    expect(buildAiView(open, "b").opponents[0].publicValues).toHaveLength(1);
+  });
+
   it("only lets the captain bluff", () => {
     const weak = facing({ hole: [4, 5, 2], currentBet: 1, pot: 4, theirs: [1] });
     const view = { ...weak, opponents: [{ ...weak.opponents[0], committed: 1 }] };

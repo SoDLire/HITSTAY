@@ -13,7 +13,7 @@ import { PowerMode, PowerPicker } from "./PowerPicker";
 import type { Captain } from "./storage";
 import { lineUp, type LocalMode } from "./useLocalGame";
 
-const COUNTS = [2, 3, 4, 5, 6];
+export const COUNTS = [2, 3, 4, 5, 6];
 
 type Props = {
   lang: Lang;

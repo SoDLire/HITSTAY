@@ -2,20 +2,24 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { stacksOf } from "@/ui/ChipPile";
 import { FACES } from "@/ui/dieShape";
-import { behind, BUST, CARD, CHIP, DECK, DIE, EYES, flightAt, FORWARD, isTurnedOver, layHand, openingOf, projector, sayAt, seatsOf, shapeOf, sideOf, STACKS, wordsOf, writtenAt, type Frame, type Laid, type Point, type Seat } from "./layout";
+import { behind, BUST, CARD, CHIP, CORNER, DECK, DIE, EYES, flightAt, FORWARD, isTurnedOver, layHand, openingOf, projector, sayAt, seatsOf, shapeOf, sideOf, STACKS, wordsOf, writtenAt, type Frame, type Laid, type Point, type Seat } from "./layout";
 
 const DESKTOP: Frame = { x: 0, y: 0, width: 1440, height: 810, isUnderHud: true };
 /** As phone.css frames the table above the hand, or beside it. */
 const phone = (width: number, height: number): Frame => ({ x: 0, y: 0, width, height, isUnderHud: false });
 const FRAMES = [["desktop", DESKTOP], ["phone", phone(390, 429)], ["tall phone", phone(360, 417)], ["short phone", phone(375, 307)], ["very small phone", phone(320, 262)], ["phone on its side", phone(506, 390)], ["phone on its side, under the bars of a browser", phone(506, 330)], ["small phone on its side", phone(367, 375)], ["tablet", phone(768, 526)]] as const;
 const SEATED = [2, 3, 4, 5, 6];
-/** Half the size of a name plate, in pixels: the largest deep.css gives it on such a screen. */
+/** Half the size of a name plate with its gauge, in pixels, as measured on such a screen: the largest deep.css gives it. */
 const plateSize = ({ width, height, isUnderHud }: Frame, count: number): Spot => {
   if (isUnderHud) return [75, 14];
   const letter = width > height * 1.3 && width < 600 ? 11.5 : Math.max(11.5, Math.min(width * 0.02564, 12) * 1.22);
   const seats = Math.max(count, 3);
-  return [Math.min((7.6 - seats * 0.4) * letter, width / seats - 2) / 2, letter * 1.3];
+  return [Math.min((7.6 - seats * 0.4) * letter, width / seats - 2) / 2, letter * 1.25 + 3];
 };
+/** Half of the emblem that clasps the gauge, on the lower edge of the plate: the gauge itself is thinner. */
+const CLASP = 6;
+/** Its corners are cut, by half a letter. */
+const CUT = 5.5;
 
 type Spot = readonly [number, number];
 /** How far two flat outlines are from each other, in pixels: under 0, they overlap. */
@@ -51,9 +55,14 @@ const DIE_CORNERS = [...new Set(FACES.flat())].map(([x, y, z]): Point => {
 
 /** What its number takes of a card, at most: "-1". */
 const NUMBER: Spot = [0.5, 0.34];
+type Print = { across: number; up: number; wide: number; high: number };
+const MIDDLE: Print = { across: 0, up: 0, wide: NUMBER[0], high: NUMBER[1] };
+const WHOLE: Print = { across: 0, up: 0, wide: 1, high: 1 };
 
 /** Hands as they are played, true for a hidden card: one of the first three is shown, then every card drawn is. */
 const PLAYED = [0, 1, 2].flatMap((shown) => [0, 1, 2, 3, 5].map((drawn) => [0, 1, 2].map((i) => i !== shown).concat(Array<boolean>(drawn).fill(false))));
+/** The same at the showdown: every card is turned up. */
+const TURNED_UP = [3, 4, 5, 6, 8].map((count) => Array<boolean>(count).fill(false));
 
 describe.each(FRAMES)("the table on a %s", (_, frame) => {
   const shape = shapeOf(frame);
@@ -87,7 +96,13 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     const [halfWidth, halfHeight] = plateSize(frame, count);
     const [x, y] = seen(seat.plate);
     // At both ends, the page moves a name back into the screen.
-    return box(Math.min(Math.max(x, halfWidth + 3), frame.width - halfWidth - 3), y, halfWidth, halfHeight, halfHeight);
+    const middle = Math.min(Math.max(x, halfWidth + 3), frame.width - halfWidth - 3);
+    return around([...box(middle, y, halfWidth - CUT, halfHeight, halfHeight), ...box(middle, y, halfWidth, halfHeight - CUT, halfHeight - CUT)]);
+  };
+  const claspOf = (seat: Seat, count: number): Spot[] => {
+    const plate = plateOf(seat, count);
+    const [xs, ys] = [plate.map(([x]) => x), plate.map(([, y]) => y)];
+    return box((Math.min(...xs) + Math.max(...xs)) / 2, Math.max(...ys), CLASP, CLASP, CLASP);
   };
 
   it.each(SEATED)("lays none of %i names over another", (count) => {
@@ -117,55 +132,68 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
   });
 
   /** Lower than another one of the same row, a card lies under it. */
-  const isUnder = (card: Laid, other: Laid, turn: number): boolean =>
-    card.at[1] < other.at[1] && Math.abs((card.at[0] - other.at[0]) * Math.sin(turn) + (card.at[2] - other.at[2]) * Math.cos(turn)) < 0.01;
+  const isUnder = (card: Laid, other: Laid, turn: number): boolean => card.at[1] < other.at[1] && Math.abs(nearer(card, other, turn)) < 0.01;
+  /** In a row behind, it is covered and covers nothing. */
+  const isFarther = (card: Laid, other: Laid, turn: number): boolean => nearer(card, other, turn) < -0.01;
+  const nearer = (card: Laid, other: Laid, turn: number): number => (card.at[0] - other.at[0]) * Math.sin(turn) + (card.at[2] - other.at[2]) * Math.cos(turn);
 
   it("never hides a card that can be read, whatever is hidden beside it", () => {
-    for (const hidden of PLAYED) for (const seat of seatsOf(shape, 6)) {
+    for (const hidden of [...PLAYED, ...TURNED_UP]) for (const seat of seatsOf(shape, 6)) {
       const { cards } = layHand(shape, seat, hidden);
       cards.filter((_, i) => !hidden[i]).forEach((card) => {
-        const number = outline(card, seat.turn, NUMBER);
-        const inFront = cards.filter((other) => other !== card && !isUnder(other, card, seat.turn));
+        const number = outline(card, seat.turn, printed);
+        const inFront = cards.filter((other) => other !== card && !isUnder(other, card, seat.turn) && !isFarther(other, card, seat.turn));
         inFront.forEach((other) => expect(gapBetween(number, outline(other, seat.turn)), hidden.join()).toBeGreaterThan(-1));
       });
     }
   });
 
-  it.each([3, 4, 6, 9, 13])("lays %i cards without one covering the number of another", (count) => {
-    const seats = seatsOf(shape, 6);
-    for (const seat of seats) {
-      const { cards } = layHand(shape, seat, shown(count));
-      expect(cards).toHaveLength(count);
-      cards.forEach((card, i) => cards.slice(i + 1).forEach((other) => {
-        const apart = Math.hypot(card.at[0] - other.at[0], card.at[2] - other.at[2]);
-        expect(apart).toBeGreaterThan(CARD.width * card.scale * 0.78);
-      }));
-    }
+  it.each(SEATED)("prints numbers that can be read from afar, at a table of %i, however many cards they draw", (count) => {
+    if (frame.isUnderHud) return;
+    /** For the longest of these hands, at a full table: shorter ones are larger. The smallest phones get a little less. */
+    const least = Math.min(frame.width, frame.height * 1.1) < 350 ? 6.6 : 8.8;
+    for (const hidden of [...PLAYED, ...TURNED_UP]) for (const seat of seatsOf(shape, count)) layHand(shape, seat, hidden).cards.forEach((card, i) => {
+      if (hidden[i]) return;
+      const [foot, , , head] = outline(card, seat.turn, printed);
+      expect(Math.hypot(foot[0] - head[0], foot[1] - head[1]), hidden.join()).toBeGreaterThan(least);
+    });
   });
 
-  /** The four corners of a card, or of its number, as they are seen. */
-  const outline = ({ at, scale }: Laid, turn: number, [wide, high]: Spot = [1, 1]): Spot[] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([side, end]) => {
-    const [across, up] = [(side * wide * CARD.width * scale) / 2, (end * high * CARD.height * scale) / 2];
+  /** Where the number of a card is, on this table. */
+  const printed: Print = shape.cards.isStacked ? CORNER : MIDDLE;
+
+  /** The four corners of a card, or of its number, as they are seen: its foot first. */
+  const outline = ({ at, scale }: Laid, turn: number, { across: aside, up: above, wide, high }: Print = WHOLE): Spot[] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([side, end]) => {
+    const [across, up] = [(aside + (side * wide) / 2) * CARD.width * scale, (above + (end * high) / 2) * CARD.height * scale];
     const flat = up * Math.cos(shape.cards.tilt);
     const [left, top] = projector(shape, frame)([at[0] + across * Math.cos(turn) - flat * Math.sin(turn), at[1] + up * Math.sin(shape.cards.tilt), at[2] - across * Math.sin(turn) - flat * Math.cos(turn)]);
     return [(left * frame.width) / 100, (top * frame.height) / 100];
   });
 
+  it("keeps a place for a captain who is out, and holds no card", () => {
+    for (const seat of seatsOf(shape, 6)) {
+      const { cards, front } = layHand(shape, seat, []);
+      expect(cards).toEqual([]);
+      expect(front.every(Number.isFinite)).toBe(true);
+    }
+  });
+
   it.each([3, 4, 6, 9, 13])("keeps %i cards apart from those of the next captain", (count) => {
-    const hands = seatsOf(shape, 6).map((seat) => layHand(shape, seat, shown(count)).cards.map((card) => outline(card, seat.turn)));
-    hands.slice(1).forEach((hand, i) => {
-      const gaps = hand.flatMap((card) => hands[i].map((other) => gapBetween(card, other)));
-      expect(Math.min(...gaps)).toBeGreaterThan(0);
-    });
+    for (const captains of SEATED) {
+      const hands = seatsOf(shape, captains).map((seat) => layHand(shape, seat, shown(count)).cards.map((card) => outline(card, seat.turn)));
+      hands.slice(1).forEach((hand, i) => {
+        const gaps = hand.flatMap((card) => hands[i].map((other) => gapBetween(card, other)));
+        expect(Math.min(...gaps), `${captains} captains`).toBeGreaterThan(0);
+      });
+    }
   });
 
   it.each([3, 4, 6, 9, 13])("never hides the number of one of %i cards, behind another or behind a name", (count) => {
     for (const seat of seatsOf(shape, 6)) {
-      const plate = plateOf(seat, 6);
       const { cards } = layHand(shape, seat, shown(count));
       cards.forEach((card, i) => {
-        const inFront = [plate, ...cards.slice(i + 1).map((other) => outline(other, seat.turn))];
-        const number = outline(card, seat.turn, NUMBER);
+        const inFront = [plateOf(seat, 6), claspOf(seat, 6), ...cards.slice(i + 1).map((other) => outline(other, seat.turn))];
+        const number = outline(card, seat.turn, printed);
         expect(Math.min(...inFront.map((cover) => gapBetween(number, cover)))).toBeGreaterThan(-1);
       });
     }
@@ -199,7 +227,7 @@ describe.each(FRAMES)("the table on a %s", (_, frame) => {
     const die = outlineOfDie();
     for (const seats of [3, 5]) {
       const seat = seatsOf(shape, seats)[(seats - 1) / 2];
-      const gaps = layHand(shape, seat, shown(count)).cards.map((card) => gapBetween(outline(card, seat.turn, NUMBER), die));
+      const gaps = layHand(shape, seat, shown(count)).cards.map((card) => gapBetween(outline(card, seat.turn, printed), die));
       expect(Math.min(...gaps)).toBeGreaterThan(-1);
     }
   });
@@ -236,8 +264,10 @@ describe("the deck, the die and the pot", () => {
     const { deck, pot, bets, cards } = scene(frame);
     const piles = [deck(DECK.cards - 3 * count), ...pot(count)];
     const [halfWidth, high] = frame.isUnderHud ? [22, 18] : [17, 14];
+    /** A bet is written over the piles: on the smallest phones, it may cover the edge of one. */
+    const over = frame.height < 300 ? 3.5 : 1.5;
     for (const pile of piles) {
-      for (const [x, y] of bets(count)) expect(gapBetween(box(x, y, halfWidth, 0, high), pile)).toBeGreaterThan(-1.5);
+      for (const [x, y] of bets(count)) expect(gapBetween(box(x, y, halfWidth, 0, high), pile)).toBeGreaterThan(-over);
       for (const card of cards(count)) expect(gapBetween(card, pile)).toBeGreaterThan(0);
     }
   });

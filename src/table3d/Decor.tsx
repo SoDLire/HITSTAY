@@ -21,6 +21,8 @@ const MOUNT = joined([
   [[0.02, -0.32], [0.21, -0.32], [0.21, -0.38], [0.14, -0.43], [0.06, -0.45], [0.05, -0.52], [0.08, -0.55], [0.05, -0.59], [0.045, -0.72], [0.07, -0.75], [0.085, -0.98], [0, -0.98]],
 ].map((points) => new LatheGeometry(profile(points as [number, number][]).reverse(), 24)));
 
+/** How far the air is lit around a flame: a larger lantern would put a brown mist on the windows. */
+const GLARE = 4.6;
 const HEMP = "#8c6238";
 /** Above the picture, even in a window taller than it is wide: no rope may end in mid-air. */
 const BEAM = 2.4;
@@ -45,7 +47,7 @@ export function Lantern({ index, position, phase, scale = 1 }: { index: 0 | 1; p
     <group ref={root} position={position} scale={scale}>
       <mesh geometry={ROPES[index]} renderOrder={ORDER.captain}><Cel color={HEMP} /><Ink width={0.016} renderOrder={ORDER.captain} /></mesh>
       <group ref={flame} position-y={-1.45}>
-        <Halo scale={4.6} opacity={0.7} />
+        <Halo scale={GLARE / scale} opacity={0.7} />
         <mesh renderOrder={ORDER.captain}><latheGeometry args={[LAMP, 28]} /><meshMatcapMaterial map={paper} matcap={ember} side={2} /><Ink width={0.022} renderOrder={ORDER.captain} /></mesh>
         <mesh geometry={MOUNT} renderOrder={ORDER.captain}><Cel isMetal color="#7d5526" side={2} /><Ink width={0.018} renderOrder={ORDER.captain} /></mesh>
       </group>

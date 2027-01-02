@@ -1,21 +1,18 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
-import { PirateAvatar } from "@/avatar/PirateAvatar";
 import { COPY } from "@/i18n/hitstay";
-import { POWER_COPY } from "@/i18n/powers";
 import { shown } from "@/table3d/link";
 import { End } from "./End";
 import { History } from "./Drawer";
 import { Icon, MODE_ICONS } from "./HomeArt";
-import { Emblem } from "./PowerMark";
-import { PowerMode, PowerPicker } from "./PowerPicker";
+import { Lobby } from "./Lobby";
 import type { Profile } from "./storage";
 import { Table } from "./Table";
 import { useRoom } from "./useRoom";
 
-/** As many as the server lets in. */
-const SEATS = 6;
+/** A table as it opens: the host changes it before casting off. */
+const SIZE = 4;
 
 export function OnlineRoom({ profile, onPlaying }: { profile: Profile; /** A table takes the screen, or leaves it. */ onPlaying: (isPlaying: boolean) => void }) {
   const { lang, name, look, power, calm } = profile;
@@ -44,7 +41,7 @@ export function OnlineRoom({ profile, onPlaying }: { profile: Profile; /** A tab
       <main className="menu">
         <div className="panel">
           <h2><Icon name={MODE_ICONS.online} />{c.online}</h2>
-          <button type="button" className="primary" disabled={isBusy} onClick={() => void enter(me)}>{c.create}</button>
+          <button type="button" className="primary" disabled={isBusy} onClick={() => void enter({ ...me, size: SIZE })}>{c.create}</button>
           <form className="join" onSubmit={(event) => { event.preventDefault(); void enter({ action: "join", code, ...me }); }}>
             <input value={code} maxLength={5} aria-label={c.code} placeholder={c.code} autoCapitalize="characters" autoComplete="off" onChange={(event) => setCode(event.target.value.toUpperCase())} />
             <button type="submit" disabled={isBusy || code.length !== 5}>{c.join}</button>
@@ -58,29 +55,7 @@ export function OnlineRoom({ profile, onPlaying }: { profile: Profile; /** A tab
 
   // The server lets anyone start once the host is gone.
   const canStart = room.you === room.hostId || room.absent.includes(room.hostId);
-  if (!room.game) {
-    const mine = room.seats.find(({ id }) => id === room.you)?.power ?? null;
-    const owners = Object.fromEntries(room.seats.flatMap((seat) => (seat.power ? [[seat.power, seat.name]] : [])));
-    return (
-      <main className="menu">
-        <div className="panel">
-          <p>{c.code}</p>
-          <h2 className="code">{room.code}</h2>
-          <ul className="lobby">
-            {/* Seats are numbered again when someone leaves: the next captain must not wear the face of the last one. */}
-            {room.seats.map((seat) => <li key={`${seat.id} ${seat.name}`}><PirateAvatar look={seat.avatar} label={seat.name} /><b>{seat.name}</b>{room.hasPowers && seat.power && <span className="has-power"><Emblem power={seat.power} />{c.powers[seat.power]}</span>}{room.absent.includes(seat.id) && <small>{c.absent}</small>}</li>)}
-            {Array.from({ length: SEATS - room.seats.length }, (_, i) => <li key={i} className="free" aria-hidden="true"><Icon name="anchor" /></li>)}
-          </ul>
-          {room.you === room.hostId ? <PowerMode lang={lang} hasPowers={room.hasPowers} onChange={(hasPowers) => void send({ type: "mode", hasPowers })} /> : !room.hasPowers && <p>{POWER_COPY[lang].without}</p>}
-          {room.hasPowers && <PowerPicker lang={lang} label={POWER_COPY[lang].yours} value={mine} owners={owners} isLocked onPick={(next) => void send({ type: "choose", power: next })} />}
-          {canStart && <button type="button" className="primary" disabled={room.seats.length < 2} onClick={() => void send({ type: "start" })}>{c.cast}</button>}
-          {!(canStart && room.seats.length > 1) && <p>{c.waiting}…</p>}
-          {alert}
-          <button type="button" className="link" onClick={() => leave()}>{c.leave}</button>
-        </div>
-      </main>
-    );
-  }
+  if (!room.game) return <Lobby lang={lang} room={room} canStart={canStart} onSend={(body) => void send(body)} onLeave={() => leave()}>{alert}</Lobby>;
   const game = room.game;
   return (
     <>

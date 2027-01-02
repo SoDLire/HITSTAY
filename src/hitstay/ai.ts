@@ -55,7 +55,8 @@ export function buildAiView(state: GameState, selfId: string): AiView {
   const opponents = state.players
     .filter((p) => p.id !== selfId && !p.eliminated)
     .map((p) => {
-      const shown = p.revealIndex != null ? p.hole.slice(p.revealIndex, p.revealIndex + 1) : [];
+      // Not before the whole table sees it.
+      const shown = state.phase !== "reveal" && p.revealIndex != null ? p.hole.slice(p.revealIndex, p.revealIndex + 1) : [];
       const revealed = shown.map((c) => c.value);
       const hits = p.hits.map((c) => c.value);
       visible.push(...[...shown, ...p.hits].map(printed));

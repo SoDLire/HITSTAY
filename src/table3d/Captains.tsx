@@ -2,6 +2,7 @@ import { useThree } from "@react-three/fiber";
 import { use, useLayoutEffect, useMemo, useRef } from "react";
 import { Color, DoubleSide, MathUtils, MeshBasicMaterial, Vector2, type Camera, type Group, type Mesh, type Texture, type Vector3 } from "three";
 import type { AvatarConfig } from "@/avatar/config";
+import { mood } from "@/ui/mood";
 import { auraAt, rimAt, SIGNATURE_MS } from "@/ui/signatures";
 import { BUST, FORWARD, type Point } from "./layout";
 import { STAGE } from "./stage";
@@ -19,16 +20,32 @@ type Props = {
   tone: number; /** Out of the round: the colours are gone too. */ isOut?: boolean;
 };
 
+/** How far a lock of hair goes, in metres: the more there is at stake, the more the wind comes in. */
+const WIND = { calm: 0.017, storm: 0.02 };
+/** How finely a drawing bends. */
+const FOLDS = 24;
+/** The chest rises and carries the head along, unchanged; then the draught of the cabin plays with what hangs or floats around the face. */
+const ALIVE = /* glsl */ `
+  float chest = smoothstep(0.04, 0.34, uv.y);
+  transformed.y += uBreath * 0.016 * chest;
+  transformed.x += uBreath * 0.03 * (uv.x - 0.46) * smoothstep(0.0, 0.18, uv.y) * smoothstep(0.42, 0.24, uv.y);
+  float loose = smoothstep(0.17, 0.4, length((uv - vec2(0.46, 0.7)) * vec2(1.15, 0.9))) * smoothstep(0.12, 0.4, uv.y);
+  transformed.x += uWind * loose * (sin(uGust + uv.y * 7.0) + 0.5 * sin(uGust * 1.7 + uv.y * 13.0 + uv.x * 5.0));
+  transformed.y += uWind * 0.35 * loose * sin(uGust * 1.3 + uv.x * 9.0);`;
+
 /** From a lantern to the captains it still lights. */
 const LANTERN_REACH = 3;
 
 /** A drawing keeps its own two tones: it only takes the moon and a lantern along its contour, the lightning, and the dark of the table below. */
 function drawnMaterial(map: Texture) {
   const material = new MeshBasicMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: DoubleSide });
-  const own = { uTone: { value: 1 }, uGrey: { value: 0 }, uSide: { value: new Vector2(1, 0) }, uRim: { value: new Color(0, 0, 0) } };
+  const own = { uTone: { value: 1 }, uGrey: { value: 0 }, uSide: { value: new Vector2(1, 0) }, uRim: { value: new Color(0, 0, 0) }, uBreath: { value: 0 }, uWind: { value: 0 }, uGust: { value: 0 } };
   material.userData = own;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own, { uFlash: STAGE.uFlash });
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uBreath, uWind, uGust;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${ALIVE}`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float uTone, uGrey, uFlash;\nuniform vec2 uSide;\nuniform vec3 uRim;")
       .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
@@ -75,7 +92,7 @@ export function DrawnCaptain({ look, isTurnedOver, order, position, scale, spell
   useLayoutEffect(() => { if (spell) colour.current.set(spell.colour); }, [spell]);
   // Used just now: a captain drawn again later does not start over.
   useLayoutEffect(() => { if (spellTurn !== null) spellTime.current = 0; }, [spellTurn]);
-  const shown = useRef({ tone, grey: isOut ? 1 : 0, forward: 0, aura: 0 });
+  const shown = useRef({ tone, grey: isOut ? 1 : 0, forward: 0, aura: 0, wind: WIND.calm });
   const wasSecret = useRef(false);
   useLayoutEffect(() => {
     // A secret does not fade: the device may already be in other hands.
@@ -94,7 +111,10 @@ export function DrawnCaptain({ look, isTurnedOver, order, position, scale, spell
     const aside = lantern.x - place.x;
     material.userData.uSide.value.set(Math.sign(aside) * (isTurnedOver ? -1 : 1), Math.max(0, 1 - Math.abs(aside) / LANTERN_REACH));
     root.current.rotation.set(tilt, turn, 0, "YXZ");
-    root.current.position.y = Math.sin(time * 1.3 + order) * 0.008;
+    material.userData.uBreath.value = time && Math.sin(time * 1.45 + order * 1.9);
+    own.wind = MathUtils.damp(own.wind, WIND.calm + WIND.storm * mood.swell, 1, delta);
+    material.userData.uWind.value = time && own.wind;
+    material.userData.uGust.value = time * 1.9 + order * 2.3;
     bust.current.position.set(0, BUST.below + BUST.size / 2 + own.forward * FORWARD.up, own.forward * FORWARD.near);
     bust.current.scale.setScalar(MathUtils.lerp(1, FORWARD.scale, own.forward));
     material.userData.uTone.value = own.tone;
@@ -107,7 +127,7 @@ export function DrawnCaptain({ look, isTurnedOver, order, position, scale, spell
     <group position={position} scale={scale}>
       <group ref={root}>
         <group scale-x={isTurnedOver ? -1 : 1}>
-          <mesh ref={bust} material={material} renderOrder={ORDER.captain}><planeGeometry args={[BUST.size, BUST.size]} /></mesh>
+          <mesh ref={bust} material={material} renderOrder={ORDER.captain}><planeGeometry args={[BUST.size, BUST.size, FOLDS, FOLDS]} /></mesh>
         </group>
       </group>
     </group>

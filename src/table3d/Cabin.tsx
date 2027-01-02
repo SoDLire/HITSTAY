@@ -4,6 +4,7 @@ import { MathUtils, Vector4, type ShaderMaterial } from "three";
 import { answerAt, mood } from "@/ui/mood";
 import { Dust, Lantern } from "./Decor";
 import type { Frame } from "./layout";
+import { SEA } from "./sea";
 import { STAGE } from "./stage";
 import { cabinTexture, stormTexture } from "./textures";
 import { useMotion } from "./useMotion";
@@ -33,7 +34,7 @@ const VERTEX = /* glsl */ `
     }
     gl_Position = vec4(position.xy, 1.0, 1.0);
   }`;
-/** The painted room, and behind its panes a sea that breathes, rain that falls, and lightning that only shows when it strikes. */
+/** The painted room, and behind its panes a sea that breaks, rain that falls, and lightning that only shows when it strikes. */
 const FRAGMENT = /* glsl */ `
   uniform sampler2D uCabin, uCalm, uBolt;
   /** From the screen to the painting: how much of it is seen, then where it starts. */
@@ -43,6 +44,10 @@ const FRAGMENT = /* glsl */ `
   /** The moon hangs in the widest window, between the title and a lantern; the sky is seen from further than it was painted. */
   const vec2 MOON = vec2(0.5, 0.82), HUNG = vec2(0.61, 0.87);
   const float FURTHER = 1.5;
+  /** Where the sea starts, on the panes and in the painting. Higher than it was painted: there are heads before the lower panes. */
+  const float HORIZON = 0.735, SHORE = 0.515;
+  /** The painted room is that much wider than high. */
+  const float WIDE = 1664.0 / 928.0;
   float dice(float n) { return fract(sin(n * 91.7) * 4375.5); }
   /** Long thin strokes, each at its own pace; the seed tells one curtain of rain from another. */
   float rain(vec2 at, float seed) {
@@ -53,16 +58,22 @@ const FRAGMENT = /* glsl */ `
     float thin = 1.0 - smoothstep(0.03, 0.09, abs(fract(at.x) - 0.5));
     return step(0.45, own) * thin * smoothstep(0.0, 0.04, fall) * (1.0 - smoothstep(0.08, 0.24, fall));
   }
-  vec3 outside(vec2 pane) {
+  ${SEA}
+  /** dx, dy: what one pixel covers. Asked of the card here, it would be lost where the panes end and where the sea starts. */
+  vec3 outside(vec2 pane, vec2 dx, vec2 dy) {
     vec2 at = (pane - HUNG) * FURTHER + MOON;
-    at.y += sin(uTime * 0.6) * (0.006 + 0.012 * uSwell) + (at.x - 0.5) * sin(uTime * 0.45) * (0.014 + 0.03 * uSwell);
+    // The whole sea rises and tilts: it is the ship that rolls.
+    float roll = sin(uTime * 0.6) * (0.004 + 0.008 * uSwell) + (pane.x - 0.5) * sin(uTime * 0.45) * (0.014 + 0.03 * uSwell);
+    float deep = HORIZON + roll - pane.y;
+    at.y = deep > 0.0 ? SHORE - deep * FURTHER : at.y - roll * FURTHER;
     // Past both ends of the painting, the sky goes on as in a mirror: the bolt strikes once all the same.
     float struck = step(0.2, uFlash);
     float bolt = struck * step(0.0, at.x);
     at.x = 1.0 - abs(1.0 - abs(at.x));
-    float sea = smoothstep(0.515, 0.42, at.y);
+    float sea = smoothstep(0.0, 0.06, deep);
     at += sea * vec2(sin(at.y * 70.0 + uTime * 1.3) * 0.002, sin(at.x * 46.0 + uTime * 0.9) * 0.006 + sin(at.x * 20.0 - uTime * 0.6) * 0.008);
-    vec3 colour = mix(texture2D(uCalm, at), texture2D(uBolt, at), bolt).rgb * mix(0.7, 1.0 + 0.5 * uFlash, struck) + vec3(0.05, 0.09, 0.16) * uFlash;
+    vec3 colour = mix(textureGrad(uCalm, at, dx * FURTHER, dy * FURTHER), textureGrad(uBolt, at, dx * FURTHER, dy * FURTHER), bolt).rgb * mix(0.7, 1.0 + 0.5 * uFlash, struck) + vec3(0.05, 0.09, 0.16) * uFlash;
+    colour = breakers(colour, vec2(pane.x * WIDE, pane.y), HORIZON + roll, abs(dx.y) + abs(dy.y));
     float drops = rain(pane * vec2(210.0, 46.0), 1.0) * 0.35 + rain(pane * vec2(130.0, 30.0), 5.0) * 0.55 + rain(pane * vec2(76.0, 19.0), 9.0) * 0.8;
     return mix(colour, vec3(0.5, 0.68, 0.92), min(1.0, drops) * 0.5) * (1.0 - 0.45 * uHush);
   }
@@ -70,7 +81,7 @@ const FRAGMENT = /* glsl */ `
   vec3 lanterns(float relief) {
     vec3 light = vec3(0.34, 0.38, 0.58);
     for (int i = 0; i < 2; i++) {
-      float glow = pow(max(0.0, 1.0 - length(vFrom[i]) / (3.1 + 2.2 * relief)), 1.5);
+      float glow = pow(max(0.0, 1.0 - length(vFrom[i]) / (2.5 + 1.9 * relief)), 1.5);
       glow = mix(glow, (floor(glow * 5.0) + smoothstep(0.0, 0.16, fract(glow * 5.0))) / 5.0, 0.55);
       light += vec3(3.2, 1.75, 0.6) * glow;
     }
@@ -79,8 +90,9 @@ const FRAGMENT = /* glsl */ `
   void main() {
     vec2 at = vUv * uPlace.xy + uPlace.zw;
     vec4 room = texture2D(uCabin, at);
+    vec2 dx = dFdx(at), dy = dFdy(at);
     vec3 wood = room.rgb * (lanterns(dot(room.rgb, vec3(0.4))) * (1.0 - 0.3 * uHush) + vec3(0.5, 0.75, 1.3) * uFlash);
-    gl_FragColor = vec4(mix(outside(at), wood, room.a) * smoothstep(-0.25, 0.0, at.y), 1.0);
+    gl_FragColor = vec4(mix(room.a > 0.99 ? wood : outside(at, dx, dy), wood, room.a) * smoothstep(-0.25, 0.0, at.y), 1.0);
     #include <colorspace_fragment>
   }`;
 

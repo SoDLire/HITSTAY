@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_AVATAR } from "@/avatar/config";
 import type { GameState } from "@/hitstay/types";
 import { sql } from "@/lib/db";
-import { ABSENT_MS, ANSWER_MS, TURN_MS, actRoom, createRoom, joinRoom, viewRoom } from "./rooms";
+import { ABSENT_MS, ANSWER_MS, BOT_MS, SHOWDOWN_MS, TURN_MS, actRoom, createRoom, joinRoom, viewRoom, type RoomView } from "./rooms";
 
 async function harbor(count: number, start = true) {
   const host = await createRoom("P0", DEFAULT_AVATAR);
@@ -14,6 +14,14 @@ async function harbor(count: number, start = true) {
 }
 
 const reveal = { type: "act", round: 1, action: { type: "reveal", index: 0 } };
+
+type Saved = { turnStartedAt: number; game: GameState };
+const saved = async (code: string): Promise<Saved> => (await sql<{ state: Saved }>("select state from rooms where code = $1", [code]))[0].state;
+/** Puts the game where the test needs it: the rules themselves are tested without a server. */
+async function edit(code: string, change: (game: GameState) => GameState) {
+  const state = await saved(code);
+  await sql("update rooms set state = $2::jsonb where code = $1", [code, JSON.stringify({ ...state, game: change(state.game) })]);
+}
 
 // The local database takes a few seconds to start: that is not what the first test measures.
 beforeAll(async () => { await createRoom("Warm-up", DEFAULT_AVATAR); }, 60_000);
@@ -117,18 +125,13 @@ describe("absent captains", () => {
 
 describe("powers online", () => {
   const act = (turn: number, action: object) => ({ type: "act", turn, action });
-  /** Puts the game where the test needs it: the rules themselves are tested without a server. */
-  async function change(code: string, edit: (game: GameState) => GameState) {
-    const [{ state }] = await sql<{ state: { game: GameState } }>("select state from rooms where code = $1", [code]);
-    await sql("update rooms set state = $2::jsonb where code = $1", [code, JSON.stringify({ ...state, game: edit(state.game) })]);
-  }
   /** Both have shown a card; `p0` holds a pair nobody sees, a full gauge, and the turn. */
   async function readyPair() {
     const { code, tokens } = await harbor(2, false);
     await actRoom(code, tokens[0], { type: "choose", power: "falseDeal" });
     await actRoom(code, tokens[0], { type: "start" });
     for (const token of tokens) await actRoom(code, token, reveal);
-    await change(code, (game) => ({ ...game, toAct: "p0", players: game.players.map((p) => (p.id === "p0" ? { ...p, gauge: 6, hole: [2, 4, 4].map((value, n) => ({ id: `mine${n}`, value })) } : p)) }));
+    await edit(code, (game) => ({ ...game, toAct: "p0", players: game.players.map((p) => (p.id === "p0" ? { ...p, gauge: 6, hole: [2, 4, 4].map((value, n) => ({ id: `mine${n}`, value })) } : p)) }));
     return { code, tokens };
   }
 
@@ -177,11 +180,147 @@ describe("powers online", () => {
 
   it("keeps the power of whoever does not answer in time, and the game goes on", async () => {
     const { code, tokens } = await readyPair();
-    await change(code, (game) => ({ ...game, phase: "bet2", isLastCall: true, players: game.players.map((p) => (p.id === "p0" ? { ...p, power: "lastWord" } : p)) }));
+    await edit(code, (game) => ({ ...game, phase: "bet2", isLastCall: true, players: game.players.map((p) => (p.id === "p0" ? { ...p, power: "lastWord" } : p)) }));
     const now = Date.now();
     expect((await viewRoom(code, tokens[0], now)).game!.offer).toMatchObject({ power: "lastWord" });
     const late = (await viewRoom(code, tokens[0], now + ANSWER_MS + ABSENT_MS)).game!;
     expect(late.phase).toBe("showdown");
     expect(late.players[0].special!.usedAt).toBeNull();
+  });
+});
+
+describe("the crew on the free seats", () => {
+  const open = (size: unknown) => createRoom("Host", DEFAULT_AVATAR, "lookout", size);
+  const botsOf = (room: RoomView) => room.game!.players.filter(({ isBot }) => isBot);
+
+  it("fills the table the host asked for, and only what people left free", async () => {
+    const host = await open(4);
+    const { code } = host.room;
+    // The power of the first of the crew: that bot has to take another one.
+    const guest = await joinRoom(code, "Guest", DEFAULT_AVATAR, "falseDeal");
+    const room = await actRoom(code, host.token, { type: "start" });
+    expect(room.game!.players.map((p) => p.special!.power).slice(0, 2)).toEqual(["lookout", "falseDeal"]);
+    expect(room.game!.players.map(({ id, isBot }) => [id, isBot])).toEqual([["p0", false], ["p1", false], ["p2", true], ["p3", true]]);
+    expect(room.seats.map(({ id }) => id)).toEqual(["p0", "p1"]);
+    expect(new Set(room.game!.players.map((p) => p.special!.power)).size).toBe(4);
+    expect((await viewRoom(code, guest.token)).you).toBe("p1");
+  });
+
+  it("lets one person play alone against the crew", async () => {
+    const host = await open(3);
+    expect(botsOf(await actRoom(host.room.code, host.token, { type: "start" }))).toHaveLength(2);
+  });
+
+  it("takes no bot when everyone came, and nobody more than the host asked for", async () => {
+    const host = await open(2);
+    const { code } = host.room;
+    expect(host.room.size).toBe(2);
+    await joinRoom(code, "Guest", DEFAULT_AVATAR);
+    await expect(joinRoom(code, "Late", DEFAULT_AVATAR)).rejects.toThrow("full");
+    expect(botsOf(await actRoom(code, host.token, { type: "start" }))).toEqual([]);
+  });
+
+  it("lets the host, and only the host, change the number of seats, never under those taken", async () => {
+    const host = await open(2);
+    const { code } = host.room;
+    const guest = await joinRoom(code, "Guest", DEFAULT_AVATAR);
+    await expect(actRoom(code, guest.token, { type: "size", size: 5 })).rejects.toThrow("host only");
+    expect((await actRoom(code, host.token, { type: "size", size: 5 })).size).toBe(5);
+    await joinRoom(code, "Third", DEFAULT_AVATAR);
+    expect((await actRoom(code, host.token, { type: "size", size: 2 })).size).toBe(3);
+    await actRoom(code, host.token, { type: "start" });
+    await expect(actRoom(code, host.token, { type: "size", size: 4 })).rejects.toThrow("started");
+  });
+
+  it.each([1, 7, 2.5, "4", null, {}, Number.NaN])("refuses a table of %s", async (size) => {
+    await expect(open(size)).rejects.toThrow("bad size");
+    const host = await open(4);
+    await expect(actRoom(host.room.code, host.token, { type: "size", size })).rejects.toThrow("bad size");
+  });
+
+  it("lets everyone see what was played before a bot goes on, then plays once", async () => {
+    const host = await open(3);
+    const { code } = host.room;
+    const start = Date.now();
+    await actRoom(code, host.token, { type: "start" });
+    const early = (await viewRoom(code, host.token, start + BOT_MS / 2)).game!;
+    expect(early.players.map(({ revealed }) => revealed)).toEqual([false, false, false]);
+    const later = Date.now() + BOT_MS;
+    expect((await viewRoom(code, host.token, later)).game!.players.map(({ revealed }) => revealed)).toEqual([false, true, true]);
+    const { turnStartedAt, game } = await saved(code);
+    expect(game.phase).toBe("reveal");
+    expect(turnStartedAt).toBeLessThan(later);
+  });
+
+  it("plays one move at a time, whoever asks and however often", async () => {
+    const host = await open(6);
+    const { code } = host.room;
+    const guest = await joinRoom(code, "Guest", DEFAULT_AVATAR);
+    await actRoom(code, host.token, { type: "mode", hasPowers: false });
+    await actRoom(code, host.token, { type: "start" });
+    let now = Date.now();
+    let view = host.room;
+    const isBotsTurn = () => view.game?.players.some(({ id, isBot }) => isBot && id === view.game!.toAct);
+    for (let i = 0; i < 9 && !isBotsTurn(); i++) view = await viewRoom(code, host.token, (now += TURN_MS + ABSENT_MS));
+    expect(isBotsTurn()).toBe(true);
+    expect(view.remainingMs).toBeNull();
+    const { turn } = view.game!;
+    expect((await viewRoom(code, guest.token, now + BOT_MS - 1)).game!.turn).toBe(turn);
+    const asked = await Promise.all([host, guest, host, guest].map(({ token }) => viewRoom(code, token, now + BOT_MS)));
+    expect(new Set(asked.map(({ game }) => game!.turn))).toEqual(new Set([turn + 1]));
+  });
+
+  it("keeps what a bot played when the request that woke it is refused: nobody can make it choose again", async () => {
+    const host = await open(2);
+    const { code } = host.room;
+    await actRoom(code, host.token, { type: "start" });
+    await sql("update rooms set state = jsonb_set(state, '{turnStartedAt}', '0') where code = $1", [code]);
+    await expect(actRoom(code, host.token, { type: "?" })).rejects.toThrow("unknown request");
+    expect((await saved(code)).game.players[1].revealIndex).not.toBeNull();
+  });
+
+  it("plays to the end against someone who never answers, and never lets a hidden card out", async () => {
+    const host = await open(4);
+    const { code } = host.room;
+    await actRoom(code, host.token, { type: "start" });
+    // Few chips: a whole game, but a short one.
+    await edit(code, (game) => ({ ...game, players: game.players.map((p) => ({ ...p, chips: 6 })) }));
+    let now = Date.now();
+    let view = await viewRoom(code, host.token, now);
+    for (let i = 0; i < 4000 && view.game!.phase !== "over"; i++) {
+      const { phase, toAct, players } = view.game!;
+      const isOpen = phase === "showdown" || phase === "tiebreak";
+      if (!isOpen) for (const p of players.filter(({ id }) => id !== "p0")) expect(p.hole.filter((card, n) => card && n !== p.revealIndex), `${phase} ${p.id}`).toEqual([]);
+      expect(JSON.stringify(view)).not.toContain(host.token);
+      now += phase === "showdown" ? SHOWDOWN_MS : toAct === "p0" || phase === "reveal" ? TURN_MS + 1 : 2 * BOT_MS;
+      view = await viewRoom(code, host.token, now);
+    }
+    expect(view.game!.phase).toBe("over");
+  }, 60_000);
+
+  it("does not wait for bots between two rounds, even for someone who is out", async () => {
+    const host = await open(3);
+    const { code } = host.room;
+    await actRoom(code, host.token, { type: "start" });
+    await edit(code, (game) => ({ ...game, phase: "showdown", toAct: null, players: game.players.map((p) => (p.id === "p0" ? { ...p, eliminated: true, chips: 0 } : p)) }));
+    const { turn } = (await viewRoom(code, host.token)).game!;
+    expect((await actRoom(code, host.token, { type: "act", turn, action: { type: "continue" } })).game!.round).toBe(2);
+  });
+
+  it("gives the seat of whoever left to the crew for another game", async () => {
+    const host = await open(3);
+    const { code } = host.room;
+    const guest = await joinRoom(code, "Guest", DEFAULT_AVATAR);
+    await actRoom(code, host.token, { type: "start" });
+    await edit(code, (game) => ({ ...game, phase: "over" }));
+    await actRoom(code, guest.token, { type: "leave" });
+    const again = await actRoom(code, host.token, { type: "start" });
+    expect(again.game!.players.map(({ isBot }) => isBot)).toEqual([false, true, true]);
+  });
+
+  it("leaves the rooms opened before as they were: people only, six at most", async () => {
+    const { code, tokens } = await harbor(2, false);
+    expect((await viewRoom(code, tokens[0])).size).toBeNull();
+    expect(botsOf(await actRoom(code, tokens[0], { type: "start" }))).toEqual([]);
   });
 });

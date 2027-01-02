@@ -76,11 +76,31 @@ const METAL = /* glsl */ `
     return mix(tone, vec3(1.0, 0.93, 0.72), smoothstep(0.93, 0.96, sweep));
   }`;
 
+/** Varnish: the two lanterns and the lamp run along the wood, in flat strokes that follow its grain and swing with them. */
+const VARNISH = /* glsl */ `
+  vec3 varnish(vec3 normalInView, vec3 at, vec2 along) {
+    vec3 n = normalize(normalInView * mat3(viewMatrix));
+    vec3 seen = reflect(normalize(at - cameraPosition), n);
+    float grain = inkNoise(vec3(along.x * 7.0, along.y * 46.0, 3.0)) * 0.6 + inkNoise(vec3(along.x * 13.0, along.y * 120.0, 7.0)) * 0.4 - 0.5;
+    vec3 shine = vec3(0.0);
+    for (int i = 0; i < 2; i++) {
+      vec3 to = uGlows[i] - at;
+      float near = smoothstep(7.5, 2.5, length(to));
+      float mirror = dot(seen, normalize(to)) + grain * 0.3;
+      // Far away the strokes are thinner than a pixel: they melt instead of sparkling.
+      float soft = fwidth(mirror);
+      shine += near * (vec3(0.42, 0.13, 0.025) * smoothstep(0.78 - soft, 0.81 + soft, mirror) + vec3(0.62, 0.28, 0.07) * smoothstep(0.935 - soft, 0.95 + soft, mirror) + vec3(0.45, 0.36, 0.2) * smoothstep(1.02 - soft, 1.03 + soft, mirror));
+    }
+    // Not the lightning: blue on orange would turn the wood violet.
+    float lamp = dot(seen, normalize(uLamp - at)) + grain * 0.16;
+    return shine + vec3(0.3, 0.13, 0.04) * smoothstep(0.93, 0.95, lamp);
+  }`;
+
 type Shader = Pick<WebGLProgramParametersWithUniforms, "uniforms" | "fragmentShader">;
 
 export function withStage(shader: Shader): void {
   Object.assign(shader.uniforms, STAGE);
-  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${CEL}\n${METAL}`);
+  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${CEL}\n${METAL}\n${VARNISH}`);
 }
 
 /** Replaces the last step of three's toon material, which still gives the shadow of the lamp. */
@@ -94,7 +114,9 @@ export function celShade(shader: Shader): void {
       const float hatched = 1.0, rimmed = 1.0;
     #endif
     // Blue on the cloth would glow, and ivory would turn to lead: on flat things, a shadow is only dark.
-    #ifdef FLAT_CEL
+    #if defined(IVORY_CEL)
+      const vec3 shade = vec3(0.74, 0.62, 0.48);
+    #elif defined(FLAT_CEL)
       const vec3 shade = vec3(0.26, 0.2, 0.17);
     #else
       const vec3 shade = vec3(0.2, 0.25, 0.46);
@@ -104,5 +126,8 @@ export function celShade(shader: Shader): void {
       diffuseColor.rgb = brassy(diffuseColor.rgb, normal, inRoom);
     #endif
     outgoingLight = cel(diffuseColor.rgb, normal, inRoom, shade, smoothstep(0.3, 0.42, direct), hatched, rimmed);
+    #ifdef GLOSS_CEL
+      outgoingLight += varnish(normal, inRoom, vMapUv) * (1.0 - 0.3 * uHush);
+    #endif
     #include <opaque_fragment>`);
 }

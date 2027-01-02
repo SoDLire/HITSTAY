@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { AvatarConfig } from "@/avatar/config";
-import { CREW } from "@/avatar/crew";
+import { BOTS } from "@/avatar/crew";
 import { playBot, type Level } from "@/hitstay/ai";
 import type { Power } from "@/hitstay/gauge";
 import { applyAction, createGame, publicView } from "@/hitstay/game";
@@ -16,15 +15,6 @@ export type LocalMode = "solo" | "local";
 const BOT_DELAY_MS = 900;
 /** Chips just crossed the table: time to see who paid, and how much, before the next captain answers. */
 const AFTER_CHIPS_MS = 1_500;
-/** Each of the crew has a power of their own. */
-const BOTS: { name: string; avatar: AvatarConfig; power: Power }[] = [
-  { name: "Akane", avatar: CREW.akane.look, power: "falseDeal" },
-  { name: "Genzo", avatar: CREW.genzo.look, power: "veteran" },
-  { name: "Mori", avatar: CREW.mori.look, power: "lastWord" },
-  { name: "Suzu", avatar: CREW.suzu.look, power: "lookout" },
-  { name: "Renji", avatar: CREW.renji.look, power: "countercurrent" },
-];
-
 /** The one nobody of the crew has: theirs, when the player takes their own. */
 const SPARE: Power = "secondWind";
 

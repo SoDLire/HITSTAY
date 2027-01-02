@@ -20,7 +20,7 @@ const RAIL = [[0.34, -0.22], [0.42, -0.13], [0.44, -0.01], [0.41, 0.09], [0.33, 
 /** Just over the wood. */
 const STRAP = [[0.355, -0.23], [0.437, -0.135], [0.458, -0.008], [0.426, 0.1], [0.342, 0.176], [0.222, 0.203], [0.1, 0.182], [0.014, 0.116], [-0.024, 0.03]] as const;
 /** In half turns from the right end of the table, going towards the player. None in the middle: the hand is written there. */
-const STRAPS = [0.18, 0.82, 1.12, 1.5, 1.88];
+const STRAPS = [0.18, 0.82, 1.06, 1.5, 1.94];
 const SKIRT = [[0.02, -0.85], [0.16, -0.5], [0.24, -0.2], [0.36, -0.2]] as const;
 /** From the rail to the cloth, and the dark line where it stops. */
 const ledgeOf = (wide: number) => [[0, 0.06], [-0.05, LEDGE_HIGH + 0.008], [-wide / 2, LEDGE_HIGH], [-wide, LEDGE_HIGH], [-wide - 0.014, 0]] as const;
@@ -48,7 +48,7 @@ export function TableTop({ a, b, near, ledge }: { a: number; b: number; near: nu
     <group>
       <mesh geometry={flat} receiveShadow><Cel isFlat map={cloth} /></mesh>
       <mesh geometry={rail} castShadow receiveShadow>
-        <Cel map={wood} side={2} />
+        <Cel isGlossy map={wood} side={2} />
         <Ink width={0.026} />
       </mesh>
       <mesh geometry={shelf} receiveShadow><Cel map={plank} side={2} /></mesh>
@@ -70,12 +70,12 @@ function cardGeometry(): ShapeGeometry {
 }
 const CARD_SHAPE = cardGeometry();
 
-type CardProps = Place & { value: number | null; isTurned?: boolean; /** What makes it stand out: it settled a tie, or the table sees it. */ isLit?: boolean; /** Read before anything else, whatever the light. */ isHeld?: boolean; /** Seconds before it turns over, once its value is known. */ delay?: number };
+type CardProps = Place & { value: number | null; isTurned?: boolean; /** What makes it stand out: it settled a tie, or the table sees it. */ isLit?: boolean; /** Read before anything else, whatever the light. */ isHeld?: boolean; /** The next row lies over its lower half. */ isStacked?: boolean; /** Seconds before it turns over, once its value is known. */ delay?: number };
 
 /** Its front looks along +z. A hidden card is given no value at all. */
-export function Card({ value, isTurned = false, isLit = false, isHeld = false, delay = 0, ...place }: CardProps) {
+export function Card({ value, isTurned = false, isLit = false, isHeld = false, isStacked = false, delay = 0, ...place }: CardProps) {
   const back = use(cardTexture(null));
-  const front = use(cardTexture(value, isTurned));
+  const front = use(value === null ? cardTexture(null) : cardTexture(value, isTurned, isStacked));
   const flip = useRef<Group>(null);
   const goal = value === null ? Math.PI : 0;
   const turned = useRef({ goal, wait: 0, angle: goal });
@@ -202,7 +202,7 @@ export function Die({ value, isThrown }: { value: number; isThrown: boolean }) {
       <group ref={root}>
         {/* Read before anything else, whatever the light. */}
         <mesh geometry={DIE_SHAPE.front}><meshBasicMaterial map={number} /></mesh>
-        <mesh geometry={DIE_SHAPE.others}><Cel isFlat map={blank} /></mesh>
+        <mesh geometry={DIE_SHAPE.others}><Cel isIvory map={blank} /></mesh>
         <mesh geometry={DIE_SHAPE.edges}><Cel isMetal color={BRASS} /><Ink width={0.014} /></mesh>
       </group>
       {/* Its own shadow would be that of its waist: a slab, away from the point it stands on. */}

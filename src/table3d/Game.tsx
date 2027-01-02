@@ -18,7 +18,7 @@ import { burstTexture, captainTexture, cardTexture, chipTexture, dieTexture } fr
 import { useMotion } from "./useMotion";
 
 /** Asked for at once: a picture first drawn when a card turns or a chip lands would blank the whole scene. */
-const SOON = [...[null, ...Object.keys(CARD_COUNTS).map(Number)].map((value) => cardTexture(value)), cardTexture(1, true), ...[null, ...VALUES].map(dieTexture)];
+const SOON = [cardTexture(null), ...[false, true].flatMap((isStacked) => [...Object.keys(CARD_COUNTS).map((value) => cardTexture(Number(value), false, isStacked)), cardTexture(1, true, isStacked)]), ...[null, ...VALUES].map(dieTexture)];
 const chips = () => (["red", "teal", "brass"] as const).map(chipTexture);
 
 /** From one captain to the next when hands turn over (effects.css has the same). */
@@ -26,7 +26,7 @@ const TURN_S = 0.15;
 const DEAL = { step: 0.07, duration: 0.5 };
 
 /** Comes from the deck, face down, then follows its place when the hand grows. */
-function DealtCard({ card, laid, deck, turn, tilt, delay }: { card: ShownCard; laid: Laid; deck: Point; turn: number; tilt: number; delay: number }) {
+function DealtCard({ card, laid, deck, turn, tilt, isStacked, delay }: { card: ShownCard; laid: Laid; deck: Point; turn: number; tilt: number; isStacked: boolean; delay: number }) {
   const root = useRef<Group>(null);
   const paper = useRef<Group>(null);
   const time = useRef(card.order === null ? DEAL.duration : -card.order * DEAL.step);
@@ -53,7 +53,7 @@ function DealtCard({ card, laid, deck, turn, tilt, delay }: { card: ShownCard; l
   });
   return (
     <group ref={root} visible={card.order === null} position={card.order === null ? laid.at : deck} rotation-y={turn} scale={laid.scale}>
-      <group ref={paper} rotation-x={tilt - Math.PI / 2}><Card value={isDealt ? card.value : null} isTurned={isDealt && card.isTurned} isLit={card.isExtra} delay={delay} /></group>
+      <group ref={paper} rotation-x={tilt - Math.PI / 2}><Card value={isDealt ? card.value : null} isTurned={isDealt && card.isTurned} isLit={card.isExtra} isStacked={isStacked} delay={delay} /></group>
     </group>
   );
 }
@@ -194,7 +194,7 @@ export function Game({ view, isRehearsal }: { view: Shown; isRehearsal: boolean 
             {(isRehearsal || captain.allInAt !== null) && <AllInInk key={captain.allInAt} at={glory.at} size={glory.size * shape.captain.scale} />}
             {captain.power && captain.powerAt !== null && <Suspense fallback={null}><Signature key={captain.powerAt} power={captain.power} at={glory.at} size={glory.size * shape.captain.scale} /></Suspense>}
             <Glory at={glory.at} size={glory.size * shape.captain.scale} isOn={isRehearsal || (isPaidOut && captain.isWinner)} />
-            {captain.cards.map((card, n) => <DealtCard key={`${deal} ${card.key}`} card={card} laid={cards[n]} deck={shape.deck} turn={seat.turn} tilt={shape.cards.tilt} delay={view.isOpen ? view.hold / 1000 + i * TURN_S : 0} />)}
+            {captain.cards.map((card, n) => <DealtCard key={`${deal} ${card.key}`} card={card} laid={cards[n]} deck={shape.deck} turn={seat.turn} tilt={shape.cards.tilt} isStacked={shape.cards.isStacked} delay={view.isOpen ? view.hold / 1000 + i * TURN_S : 0} />)}
           </group>
         );
       })}

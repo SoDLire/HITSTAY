@@ -832,3 +832,55 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Commit : `2f3e3be`, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`.
 - Mise en ligne : 2 janvier 2027, à la demande de Sofiaan, le site de test montre `2f3e3be`, donc le tuto et le décor. Observé sur le site, dans Chrome : solo à six sur PC et sur téléphone simulé, tuto parcouru jusqu'à la dernière page puis fermé en pleine partie, sans erreur ni fichier manquant ; en ligne à deux, 140 réponses du serveur contrôlées, aucune carte secrète envoyée à un adversaire.
 - Prochaine action concrète : Sofiaan regarde le tuto et le nouveau décor, sur PC et sur son téléphone.
+
+## 2 janvier 2027 — Mer démontée, rebord verni, dé en ivoire, pirates qui respirent
+
+- **Demandé par Sofiaan** : « passe à la suite des améliorations graphiques ». **Les quatre choix sont une proposition de Claude**, faite en comparant le jeu à l'image de référence, zone par zone.
+- État initial : `e539917`.
+- Mer (`sea.ts`, `Cabin.tsx`) : trois rangs de vagues déferlantes derrière les vitres, avec écume et embruns. Calme au début, elles grossissent avec ce qui est en jeu, jusqu'à la tempête sur un tapis. L'horizon est un peu plus haut, pour qu'on voie la mer entre les têtes.
+- Lumière : les lanternes éclairent le bois d'un peu moins loin, et la grande lanterne ne met plus de brume brune sur la vitre et la lune.
+- Rebord de la table (`stage.ts`, `Cel.tsx`) : verni. Les deux lanternes s'y reflètent en traits qui suivent le fil du bois et bougent quand elles se balancent.
+- Dé : les faces sans chiffre sont claires, comme de l'ivoire, au lieu de brunes. Le chiffre est plus grand d'un cinquième ; de 10 à 12, d'un huitième.
+- Pirates (`Captains.tsx`) : la poitrine se soulève et porte la tête ; les cheveux, cols et nattes bougent dans le courant d'air, un peu plus quand l'enjeu monte. Le visage n'est jamais déformé. Aucun trait n'est dessiné par le code : pas de clignement d'yeux, faute de dessin approuvé.
+- Sans animations : la mer, les reflets, les pirates et les cheveux restent immobiles ; deux images prises à 1,5 seconde d'écart sont identiques.
+- Observé, version compilée, Chrome sur ce PC :
+  - Tests : 778 sur 778 ; types et lint sans remarque. Ces changements sont visuels : aucun test nouveau ne les couvre.
+  - En ligne à trois, en accéléré : 604 réponses du serveur contrôlées, aucune carte secrète envoyée à un adversaire, aucune erreur.
+  - Solo à six : PC, téléphone simulé droit et couché, 320 × 568, et fenêtres de 900 × 620, 1024 × 768 et 1000 × 1000, sans erreur. Dé regardé de 5 à 12.
+  - Images par seconde sur PC, une mesure chacune : 130 avant, 131 après. Téléphone simulé ralenti quatre fois : 28 à 59 avant, 28 à 56 après, au repos ; 36 à 71 avant, 35 à 52 après, pendant un tapis. Ces mesures varient trop pour conclure. Deux mesures plus précises, table au repos, ne montrent pas d'écart régulier : ni le temps de calcul par image, ni le coût pour dessiner la cabine et la mer.
+- Limite connue : ces mesures viennent d'une carte graphique de PC. Le coût sur la puce d'un vrai téléphone n'est pas mesuré.
+- Non testé : vrai téléphone, Safari, Firefox.
+- Commit : aucun pour l'instant, en attente de l'accord de Sofiaan. Le site de test montre toujours `2f3e3be`.
+- Prochaine action concrète : Sofiaan regarde le rendu, puis décide du commit et de la mise en ligne.
+
+## 2 janvier 2027 — Cartes lisibles sur téléphone, bots dans les salles en ligne
+
+- **Demandé par Sofiaan** : en ligne, choisir le nombre de joueurs, « et que […] les espaces vides de joueurs soient comblés par des bots » ; sur téléphone droit, pouvoir lire les cartes révélées des autres « à partir de 2-3 » cartes, pour calculer ce qu'ils montrent.
+- État initial : `e539917`, plus le tour graphique ci-dessus, pas encore enregistré.
+
+**Cartes sur téléphone et tablette** (`layout.ts`, `textures.ts`, `Props.tsx`, `Game.tsx`)
+- Les cartes d'une main se chevauchent, et leur chiffre est en haut : la carte du dessous ne le cache jamais. Les chiffres font au moins 8,8 px de haut à l'écran, même à 6 joueurs avec cinq cartes piochées chacun ; 6,6 px sur les plus petits téléphones (320 px de large).
+- La pioche, le dé et le pot sont un peu plus bas, pour laisser la place aux longues mains. Sur PC, rien ne change. La table peinte, celle des téléphones trop lents pour la 3D, était déjà lisible : elle ne change pas non plus.
+- Une nouvelle règle de test vérifie la taille des chiffres de 2 à 6 capitaines, jusqu'à cinq cartes piochées chacun. Elle échouait avant la correction. Elle couvre aussi l'abattage, où toutes les cartes se montrent.
+- Trouvé en regardant les images, puis corrigé : sur un écran de 320 px, la jauge de pouvoir accrochée sous le nom couvrait le haut des chiffres. Les tests supposaient une plaque de 30 px ; elle en fait 35, plus la jauge. Ils ont maintenant les tailles mesurées dans le jeu, et les mains sont un peu plus loin des noms sur ces écrans.
+
+**Salles en ligne** (`rooms.ts`, `OnlineRoom.tsx`, `Lobby.tsx`, `crew.ts`, `ai.ts`)
+- L'hôte choisit de 2 à 6 capitaines dans la salle, et peut changer d'avis jusqu'au départ. Au départ, l'équipage (Akane, Genzo, Mori, Suzu, Renji) prend les places libres. Une personne seule peut donc lancer une partie. Table complète : pas de bot.
+- Pour une revanche, la place de qui est parti revient à un bot.
+- Le serveur joue pour les bots, un coup à la fois, environ une seconde et demie après le coup précédent. Ils ne voient que ce qu'un joueur verrait, et leurs cartes cachées ne sont jamais envoyées.
+- Trouvé en relecture, puis corrigé : une demande refusée annulait le coup que le bot venait de jouer. En recommençant, un joueur tricheur pouvait voir ce coup à l'avance et le faire rejouer jusqu'à ce qu'il l'arrange. Ce que le serveur a joué est maintenant gardé dans tous les cas ; un test le vérifie. Les bots recevaient aussi la carte qu'un joueur venait de choisir, un peu avant la table ; ce n'est plus le cas.
+- **Choix de Claude, à valider** : table de 4 à l'ouverture, bots du niveau « Matelot » (celui du solo par défaut), pas d'arrivée en cours de partie, et pas de bot à la place d'une personne déconnectée en pleine partie (la table joue pour elle, comme avant).
+- Une salle ouverte avant la mise à jour garde l'ancien fonctionnement.
+
+- Observé, version compilée, Chrome sur ce PC :
+  - Tests : 806 sur 806, graphismes du même jour compris ; types et lint sans remarque. Un test joue une partie entière avec trois bots contre une personne qui ne répond jamais.
+  - En ligne avec des bots, un navigateur par personne : 1 personne et 5 bots, 2 et 2, 2 et 3 (dont une fois à vitesse réelle), 3 et 1. En tout 3 177 réponses du serveur contrôlées, aucune carte cachée envoyée, aucune erreur. À vitesse réelle, aucun coup de bot n'a été manqué à l'écran. En accéléré, 14 sauts de tour ont été relevés : sans doute un coup de bot suivi d'une réponse très rapide entre deux rafraîchissements de l'écran (0,9 s).
+  - Salle d'attente : 1440 × 900, 390 × 844, 320 × 568 et 740 × 360, sans débordement.
+  - Abattage à 6 joueurs : 390 × 844 et 320 × 568, tous les chiffres se lisent.
+  - Longues mains : 360 × 740, 390 × 844, 375 × 667, 740 × 360, 820 × 1180 et 1440 × 900, de 2 à 6 capitaines, sans erreur.
+- Limite connue : un bot ne joue que si au moins une personne a la partie ouverte à l'écran.
+- Limite connue, écran de 320 px : à 3 joueurs, l'étiquette d'une mise peut couvrir 3 px du bord du pot ; « Couché » passe à la ligne dans la plaque.
+- À regarder sur un vrai téléphone : deux chiffres côte à côte (« 2 » et « 4 ») ne doivent pas se lire « 24 ».
+- Non testé : vrai téléphone, Safari, Firefox, et la vraie base de données du site de test.
+- Commit : aucun pour l'instant, en attente de l'accord de Sofiaan. Le site de test montre toujours `2f3e3be`.
+- Prochaine action concrète : Sofiaan lance une salle avec un ami et un ou deux bots, sur téléphone.

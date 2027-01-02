@@ -1,6 +1,7 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import type { AvatarConfig } from "@/avatar/config";
 import { avatarLayers, type AvatarLayer } from "@/avatar/layers";
+import { CORNER } from "./layout";
 
 export const INK = "#14110f";
 /** A card whose sign was changed (globals.css has the same). */
@@ -144,14 +145,28 @@ export const burstTexture = () => once("burst", async () => {
 });
 
 /** `isTurned`: a −1 that a power makes count +1. */
-export const cardTexture = (value: number | null, isTurned = false) => once(`card ${value} ${isTurned}`, async () => {
-  const [canvas, g] = sheet(330, 480);
-  stamp(g, await picture(value === null ? `${ART}/card-back-flat.webp` : `${ART}/card-parchment.webp`), 330, 480);
+/** `isStacked`: its number fills what the next row leaves to be read (`CORNER`). */
+export const cardTexture = (value: number | null, isTurned = false, isStacked = false) => once(`card ${value} ${isTurned} ${isStacked}`, async () => {
+  const [width, height] = [330, 480];
+  const [canvas, g] = sheet(width, height);
+  stamp(g, await picture(value === null ? `${ART}/card-back-flat.webp` : `${ART}/card-parchment.webp`), width, height);
   if (value === null) return canvas;
+  const text = value < 0 ? `−${-value}` : isTurned ? `+${value}` : String(value);
+  const family = await fontOf("display");
   g.fillStyle = value < 0 ? "#a5281f" : isTurned ? TURNED : INK;
-  g.font = `700 230px ${await fontOf("display")}`;
+  g.font = `700 230px ${family}`;
   g.textAlign = "center";
-  g.fillText(value < 0 ? `−${-value}` : isTurned ? `+${value}` : String(value), 165, 265);
+  if (!isStacked) {
+    g.fillText(text, 165, 265);
+    return canvas;
+  }
+  // These figures are not all as high: each is drawn until it fills its place, or its width.
+  const { actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = g.measureText(String(Math.abs(value)));
+  const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right } = g.measureText(text);
+  const [tall, wide] = [(CORNER.high * height) / (up + down), (CORNER.wide * width) / (left + right)];
+  g.translate((0.5 + CORNER.across) * width, (0.5 - CORNER.up) * height);
+  g.scale(Math.min(tall, wide), tall);
+  g.fillText(text, (left - right) / 2, (up - down) / 2);
   return canvas;
 });
 
@@ -176,7 +191,7 @@ export const dieTexture = (value: number | null) => once(`die ${value}`, async (
   g.save();
   triangle(0.76);
   g.clip();
-  g.strokeStyle = "#b99c63";
+  g.strokeStyle = "#cdb684";
   g.lineWidth = 3;
   // A number is read head down on this sheet (`dieGeometry`): its waves stay in the two corners above it.
   for (let row = 0; row < 12; row++) for (let i = -1; i < 10; i++) for (const radius of [34, 24, 14]) {
@@ -191,9 +206,9 @@ export const dieTexture = (value: number | null) => once(`die ${value}`, async (
   g.translate(256, 300);
   g.rotate(Math.PI);
   g.fillStyle = INK;
-  g.font = `700 ${value > 9 ? 200 : 250}px ${await fontOf("display")}`;
+  g.font = `700 ${value > 9 ? 225 : 300}px ${await fontOf("display")}`;
   g.textAlign = "center";
-  g.fillText(String(value), 0, 85);
+  g.fillText(String(value), 0, value > 9 ? 62 : 104);
   return canvas;
 });
 

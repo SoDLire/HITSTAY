@@ -15,31 +15,33 @@ type Shape = {
   arc: number | null;
   /** Hands are turned towards a point this far in front of the table: closer, long ones would run into each other. */
   reader: number;
-  /** `inside`: from the rail to the first row. `room`: width a hand may take. `tilt`: how far a card stands up from the cloth, towards the eye. `peek`: what shows of a hidden card beside its neighbour. `least`: how small a long hand gets before it takes a second row, which is no larger. */
-  cards: { inside: number; scale: number; room: number; tilt: number; peek: number; least: number };
+  /** `inside`: from the rail to the middle of the first row, or to its top when cards are stacked. `tilt`: how far a card stands up from the cloth, towards the eye. `peek`: what shows of a hidden card beside its neighbour. `isStacked`: a long hand grows towards the middle of the table, each row over the foot of the one before, and keeps its size: its numbers are printed at the top of the cards. */
+  cards: { inside: number; scale: number; tilt: number; peek: number; isStacked: boolean };
   plate: { out: number; up: number };
   deck: Point; die: Point; pot: Point; /** Of these three. */ small: number;
 };
 
 /** From one card to the next, in card widths: each lies on the margin of the one before, never on its number. */
-const PITCH = 0.82;
+const PITCH = { apart: 0.82, stacked: 0.7 };
 
 /** The whole screen: your hand lies on the lower left, the decision on the lower right. */
 const WIDE: Shape = {
   a: 3.8, b: 1.95, near: 3.4, ledge: 0.74, eye: [0, 3.7, 6.5], aim: [0, 0.32, -0.6], fov: 38, ratio: 1.77,
-  arc: null, reader: 7, captain: { away: 0.62, scale: 1.32 }, cards: { inside: 0.44, scale: 0.92, room: 1.15, tilt: 0.36, peek: PITCH, least: 0.66 }, plate: { out: 0.22, up: 0.26 },
+  arc: null, reader: 7, captain: { away: 0.62, scale: 1.32 }, cards: { inside: 0.44, scale: 0.92, tilt: 0.36, peek: PITCH.apart, isStacked: false }, plate: { out: 0.22, up: 0.26 },
   deck: [-0.97, 0, 0.91], die: [0, 0, 1.05], pot: [1.1, 0, 0.97], small: 1.4,
 };
 /** Above or beside the hand and the buttons, on a phone: captains sit all around a long table, the last ones lower. No name comes near a face. */
 const SMALL: Shape = {
   a: 2.33, b: 2.91, near: 7, ledge: 0.5, eye: [0, 5.79, 6.55], aim: [0, 1.15, -0.73], fov: 36, ratio: 1.07,
-  arc: 1.57, reader: 3.28, captain: { away: 0.4, scale: 1.4 }, cards: { inside: 0.39, scale: 1, room: 0.73, tilt: 0.21, peek: 0.3, least: 0.86 }, plate: { out: 0.35, up: 0.51 },
-  deck: [-0.84, 0, 1.27], die: [0, 0, 1.38], pot: [0.98, 0, 1.17], small: 1.12,
+  arc: 1.57, reader: 4, captain: { away: 0.4, scale: 1.4 }, cards: { inside: 0.15, scale: 1.35, tilt: 0.21, peek: 0.3, isStacked: true }, plate: { out: 0.35, up: 0.51 },
+  deck: [-0.76, 0, 1.38], die: [0, 0, 1.46], pot: [0.9, 0, 1.28], small: 1.12,
 };
 /** The table of a screen, and that of a phone: their cloths are drawn to these measures. */
 export const TABLES = { wide: WIDE, long: SMALL };
-/** A frame wider than high ends sooner: there the deck, the die and the pot stand this much farther, or their words would fall under it. */
-const FARTHER = 0.36;
+/** A frame wider than an upright phone's ends sooner: there the deck, the die and the pot stand farther, up to this, or their words would fall under it. */
+const FARTHER = { from: 0.9, by: 2, most: 0.44 };
+/** Names keep their size on the smallest phones too: under this height, in pixels, hands lie farther from them, for each pixel missing. */
+const SHORT = { under: 300, by: 0.0043 };
 /** Any larger, heads would leave by the top. */
 const GROWN_MAX = 1.3;
 /** A wide frame gets a wide table: captains and names keep the same share of the screen on a short phone. */
@@ -48,9 +50,10 @@ export function shapeOf({ width, height, isUnderHud }: Frame): Shape {
   const stretch = Math.max(1, width / height / shape.ratio);
   // Names keep their size on a short phone: captains grow with the table, or theirs would cover the faces.
   const scale = shape.captain.scale * (isUnderHud ? 1 : Math.min(stretch, GROWN_MAX));
-  const back = isUnderHud || width < height ? 0 : FARTHER;
+  const back = isUnderHud ? 0 : Math.min(Math.max(0, (width / height - FARTHER.from) * FARTHER.by), FARTHER.most);
   const [deck, die, pot] = [shape.deck, shape.die, shape.pot].map(([x, y, z]): Point => [x, y, z - back]);
-  return { ...shape, a: shape.a * stretch, captain: { ...shape.captain, scale }, deck, die, pot };
+  const inside = shape.cards.inside + (isUnderHud ? 0 : Math.max(0, SHORT.under - height) * SHORT.by);
+  return { ...shape, a: shape.a * stretch, captain: { ...shape.captain, scale }, cards: { ...shape.cards, inside }, deck, die, pot };
 }
 
 /** Where each stack of the pot stands, before `Shape.small`: the red chips first, in front, where they stay when larger ones join them. They grow away from the amount, which is written on their right. */
@@ -75,9 +78,12 @@ export const isTurnedOver = (index: number, count: number): boolean => sideOf(in
 
 /** At equal distances from left to right, both ends of the table are as readable as its middle. */
 const SPREAD = 1.12;
-export type Seat = { chair: Point; plate: Point; hand: Point; /** Which way the cards are turned, around the vertical. */ turn: number };
+export type Seat = { chair: Point; plate: Point; hand: Point; /** Which way the cards are turned, around the vertical. */ turn: number; /** How wide a hand may be. */ room: number };
+/** Between neighbours on a long table, for each number of captains from two. */
+const ROOMS = [1.5, 1.25, 0.95, 0.76, 0.65];
 
 export function seatsOf({ a, b, arc, reader, captain, cards, plate }: Shape, count: number): Seat[] {
+  const room = cards.isStacked ? ROOMS[count - 2] : ROOM;
   return Array.from({ length: count }, (_, i) => {
     const side = sideOf(i, count);
     const cos = arc === null ? SPREAD * side : Math.sin(arc * side);
@@ -85,7 +91,7 @@ export function seatsOf({ a, b, arc, reader, captain, cards, plate }: Shape, cou
     const long = Math.hypot(b * cos, a * sin);
     const from = (distance: number, up: number): Point => [a * cos + (b * cos / long) * distance, up, b * sin + (a * sin / long) * distance];
     const hand = from(-cards.inside, 0);
-    return { chair: from(captain.away, 0), plate: from(plate.out, plate.up), hand, turn: Math.atan2(-hand[0], reader - hand[2]) };
+    return { chair: from(captain.away, 0), plate: from(plate.out, plate.up), hand, turn: Math.atan2(-hand[0], reader - hand[2]), room };
   });
 }
 
@@ -102,42 +108,74 @@ export const LEDGE_HIGH = 0.02;
 export const CARD = { width: 0.44, height: 0.64, thick: 0.012 };
 const LIFT = 0.016;
 /** From one row to the next, in card heights: standing up as they do, any closer and the first row would hide the numbers behind it. */
-const ROW = 1.2;
+const ROW = { apart: 1.2, stacked: 0.745 };
+/** Without stacking: how wide a hand may be, and how small it gets before it takes a second row, which is no larger. */
+const ROOM = 1.15;
+const LEAST = 0.66;
+/** Stacked: how far a hand may go towards the middle of the table, from its edge. */
+const DEEP = 1.77;
+/** Cards dealt to each captain, one of which is shown. */
+const DEALT = 3;
+/** The number of a stacked card, from the middle of the card, in parts of its width and height: above the next row, and left of the next card. */
+export const CORNER = { across: -0.15, up: 0.175, wide: 0.64, high: 0.55 };
 /** From the middle of a card to the plaque laid over its lower edge, in card heights: just under its number. */
 const PLAQUE = 0.42;
 
 export type Laid = { at: Point; scale: number };
 
 /** Where each card of a row stands, in card widths from its first one. A hidden card only has to be counted: it slides under its neighbours, without bringing closer the ones that can be read. */
-function pitchesOf(row: readonly boolean[], peek: number): number[] {
+function pitchesOf(row: readonly boolean[], peek: number, pitch: number): number[] {
   return row.reduce<number[]>((at, isHidden, i) => {
     if (i === 0) return [0];
     const read = isHidden ? -1 : row.lastIndexOf(false, i - 1);
-    return [...at, Math.max(at[i - 1] + peek, read < 0 ? 0 : at[read] + PITCH)];
+    return [...at, Math.max(at[i - 1] + peek, read < 0 ? 0 : at[read] + pitch)];
   }, []);
 }
 
-/** Lays a hand in front of a seat, whatever its length: a second row first, then smaller cards. `hidden`: its cards, true for those nobody else sees. `front`: where its bet, then its total, is written. */
-export function layHand({ cards: { scale, room, tilt, peek, least } }: Shape, { hand, turn }: Seat, hidden: readonly boolean[]): { cards: Laid[]; front: Point } {
+type Rows = { lines: number[][]; size: number; step: number };
+
+/** Of the longest row, in card widths. A captain who is out holds no card. */
+const widthOf = (lines: number[][]): number => Math.max(0, ...lines.map((line) => line.at(-1) ?? 0)) + 1;
+
+/** One row, then two, then smaller cards. */
+function rowsApart({ scale, peek }: Shape["cards"], hidden: readonly boolean[], room: number): Rows {
   const split = (rows: number) => {
     const inRow = Math.ceil(hidden.length / rows);
-    return Array.from({ length: Math.ceil(hidden.length / inRow) }, (_, row) => pitchesOf(hidden.slice(row * inRow, (row + 1) * inRow), peek));
+    return Array.from({ length: Math.ceil(hidden.length / inRow) }, (_, row) => pitchesOf(hidden.slice(row * inRow, (row + 1) * inRow), peek, PITCH.apart));
   };
-  const fit = (lines: number[][]) => Math.min(1, room / ((Math.max(...lines.map((line) => line[line.length - 1])) + 1) * CARD.width * scale));
+  const fit = (lines: number[][]) => Math.min(1, room / (widthOf(lines) * CARD.width * scale));
   const [oneLine, twoLines] = [split(1), split(2)];
-  const isShort = fit(oneLine) >= least;
-  const lines = isShort ? oneLine : twoLines;
-  const size = scale * (isShort ? fit(oneLine) : Math.min(least, fit(twoLines)));
+  const isShort = fit(oneLine) >= LEAST;
+  return { lines: isShort ? oneLine : twoLines, size: scale * (isShort ? fit(oneLine) : Math.min(LEAST, fit(twoLines))), step: ROW.apart };
+}
+
+/** The cards dealt together as long as some are secret, then row after row: as many in each as makes them the largest. */
+function rowsStacked({ inside, scale, peek }: Shape["cards"], hidden: readonly boolean[], room: number): Rows {
+  const split = (columns: number): Rows => {
+    const first = hidden.includes(true) ? DEALT : columns;
+    const others = Array.from({ length: Math.ceil(Math.max(0, hidden.length - first) / columns) }, (_, row) => hidden.slice(first + row * columns, first + (row + 1) * columns));
+    const lines = [hidden.slice(0, first), ...others].map((row) => pitchesOf(row, peek, PITCH.stacked));
+    const deep = (lines.length - 1) * ROW.stacked + 1;
+    return { lines, size: Math.min(scale, room / (widthOf(lines) * CARD.width), (DEEP - inside) / (deep * CARD.height)), step: ROW.stacked };
+  };
+  return [2, 3, 4].map(split).reduce((best, next) => (next.size > best.size ? next : best));
+}
+
+/** Lays a hand in front of a seat, whatever its length. `hidden`: its cards, true for those nobody else sees. `front`: where its bet, then its total, is written. */
+export function layHand({ cards: shape }: Shape, { hand, turn, room }: Seat, hidden: readonly boolean[]): { cards: Laid[]; front: Point } {
+  const { tilt, isStacked } = shape;
+  const { lines, size, step } = (isStacked ? rowsStacked : rowsApart)(shape, hidden, room);
+  const start = isStacked ? 0.5 : 0;
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
   const [deep, rise] = [Math.cos(tilt) * CARD.height * size, Math.sin(tilt) * CARD.height * size];
   const place = (across: number, ahead: number, up: number): Point => [hand[0] + across * cos + ahead * sin, up, hand[2] - across * sin + ahead * cos];
   const cards = lines.flatMap((line, row) => line.map((at, n): Laid => {
-    const isOver = !hidden[row * lines[0].length + n];
+    const isOver = !hidden[lines.slice(0, row).flat().length + n];
     // Under a pitch, whoever comes last covers the others: what can be read goes on top.
-    const layer = n + (isOver && peek < PITCH ? line.length : 0);
-    return { at: place((at - line[line.length - 1] / 2) * CARD.width * size, row * CARD.height * size * ROW, LEDGE_HIGH + rise / 2 + 0.012 + layer * LIFT), scale: size };
+    const layer = n + (isOver && isStacked ? line.length : 0);
+    return { at: place((at - line[line.length - 1] / 2) * CARD.width * size, (row * step + start) * CARD.height * size, LEDGE_HIGH + rise / 2 + 0.012 + layer * LIFT), scale: size };
   }));
-  return { cards, front: place(0, (lines.length - 1) * CARD.height * size * ROW + deep * PLAQUE, 0) };
+  return { cards, front: place(0, ((lines.length - 1) * step + start) * CARD.height * size + deep * PLAQUE, 0) };
 }
 
 /** Height of the square every captain is drawn in, and how far it goes below the top of the table. */
