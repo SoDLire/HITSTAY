@@ -1,5 +1,5 @@
 /* The way in, the editor and every screen before the table. Everything hangs from ".deck", ".bow", ".bar", ".creator", ".menu" or ".drawer": nothing here reaches the table. */
-.deck, .bar, .creator, .menu, .drawer { --book: Georgia, var(--font-display), serif; --gold: #e8c488; }
+.deck, .bar, .creator, .menu, .drawer, .tuto, .topbar { --book: Georgia, var(--font-display), serif; --gold: #e8c488; }
 .sea:has(.deck) { display: block; }
 .deck {
   --u: min(1vw, 1.82vh, 21px); --mw: calc(35.65 * var(--u)); --axis: 73.9%;
@@ -207,16 +207,13 @@
 .pass h2 { width: 100%; padding: 0 0 6px; border: 0; }
 .pass .primary { justify-self: stretch; }
 
-/* Rules and history. */
+/* History. */
 .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(460px, 100%); padding: 22px 26px max(22px, env(safe-area-inset-bottom)); overflow: auto; color: #f3e6ca; background: linear-gradient(160deg, #122737, #0b1a29 60%); border: solid #d9ba8480; border-width: 0 0 0 1px; box-shadow: -18px 0 50px #0009; scrollbar-color: #d9ba8480 #0000; animation: unroll 0.34s var(--settle); }
 .drawer::backdrop { background: #050b13b8; }
 .drawer h2 { padding: 4px 0 18px; font: 700 30px / 1.15 var(--book); color: #fff3d4; border-bottom: 1px solid #d9ba8440; }
 .drawer button { float: right; padding: 0 16px; font-size: 16px; font-weight: 600; border: 1px solid #d9ba8480; }
 .drawer button:hover { color: #ffd27f; }
 .drawer > p { margin-top: 18px; font-size: 14px; color: #c4cdd4; }
-.rules { list-style: none; margin: 0; padding: 0; }
-.rules li { position: relative; padding: 11px 0 11px 26px; line-height: 1.5; border-bottom: 1px solid #d9ba8426; }
-.rules li::before { content: "◆" / ""; position: absolute; left: 2px; top: 12px; font-size: 11px; line-height: 21px; color: var(--gold); }
 .drawer article { padding: 14px 0; line-height: 1.6; border-bottom: 1px solid #d9ba8426; }
 .drawer article b { font: 600 17px / 1.5 var(--book); color: var(--gold); }
 .drawer .winner { font-weight: 700; color: #ffd27f; }

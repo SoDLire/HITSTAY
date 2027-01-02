@@ -103,9 +103,6 @@
 .mates .pick-power[aria-pressed="true"] { background: #7c2a22; border-color: #f0cf96; }
 .mates .pick-power[aria-pressed="true"] span { color: #fff7e2; }
 
-.drawer h3 { margin: 18px 0 6px; }
-.rules.powers li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; list-style: none; margin-left: -1em; }
-.rules.powers .emblem { width: 26px; height: 26px; padding: 4px; color: #f6dfae; }
 
 /* Still acting: the contour of the captain keeps a quiet light, and the emblem its colour. */
 .signature.lasting b { opacity: 0.42; animation: linger 2.8s ease-in-out infinite; }

@@ -17,7 +17,7 @@ const en = {
   soundOff: "Mute the sound",
   soundOn: "Turn the sound on",
   avatar: "Pirate",
-  rules: "Rules",
+  tutorial: "Tutorial",
   settings: "Settings",
   mute: "Mute",
   unmute: "Unmute",
@@ -133,7 +133,6 @@ const en = {
     youOver: (gap: number) => `You were ${gap} over.`,
     youShort: (gap: number) => `You were ${gap} short.`,
   },
-  rulesBody: "Each captain starts with 30 fictional chips. A d8 sets the limit from 5 to 12. Three cards are dealt; one is revealed together. Bet, then HIT or STAY, then bet again. A captain out of chips stays in for a share of the pot, and the others keep betting between them in a side pot. What nobody matched goes back to the bettor. Going over the limit does not stop you. At showdown, the highest total at or under the limit wins; more cards break a tie. If every remaining hand is over the limit, the pot is split. Last captain with chips wins.",
 };
 
 const fr: typeof en = {
@@ -153,7 +152,7 @@ const fr: typeof en = {
   soundOff: "Couper le son",
   soundOn: "Activer le son",
   avatar: "Pirate",
-  rules: "Règles",
+  tutorial: "Tuto",
   settings: "Réglages",
   mute: "Muet",
   unmute: "Réactiver",
@@ -269,7 +268,6 @@ const fr: typeof en = {
     youOver: (gap) => `Vous dépassiez de ${gap}.`,
     youShort: (gap) => `Il vous manquait ${gap}.`,
   },
-  rulesBody: "Chaque capitaine commence avec 30 jetons fictifs. Un d8 fixe la limite entre 5 et 12. Trois cartes sont distribuées ; une est révélée ensemble. On mise, puis HIT ou STAY, puis on remise. Un capitaine sans jetons reste en jeu pour sa part du pot ; les autres continuent à miser entre eux dans un pot secondaire. Ce que personne n'a suivi revient à celui qui l'a misé. Dépasser la limite n'arrête pas le joueur. À l'abattage, la plus haute somme sous la limite gagne ; le plus de cartes départage. Si toutes les mains dépassent, le pot est partagé. Le dernier capitaine avec des jetons gagne.",
 };
 
 export const COPY: Record<Lang, typeof en> = { en, fr };

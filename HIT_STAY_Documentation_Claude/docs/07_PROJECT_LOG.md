@@ -793,4 +793,22 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Non testé : vrai téléphone, Safari, Firefox.
 - Commit : celui qui porte cette section, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`. Les réglages de mise en ligne n'en font pas partie. C'est `af170d7`.
 - Mise en ligne : 1er janvier 2027, à la demande de Sofiaan, le site de test montre `af170d7`. Observé sur le site, dans Chrome : 12 manches en ligne à trois, 673 réponses contrôlées, aucune carte secrète envoyée à un adversaire ; solo à six sur PC et à quatre sur téléphone simulé, sans erreur ; zoom du tapis entre 1 et 1,018 sur un appareil ralenti six fois.
-- Prochaine action concrète : Sofiaan joue sur le site, si possible sur un vrai téléphone.
+- **Validé par Sofiaan** sur son téléphone, site de test en `af170d7` : « Sur téléphone c'est niquel ». Modèle et navigateur non précisés.
+- Prochaine action concrète : éclairage de la cabine, corde et grande lanterne au premier plan, grain de parchemin sur les cartes.
+
+## 2 janvier 2027 — Bouton « Tuto » : le jeu, les cartes, les pouvoirs
+
+- **Demandé par Sofiaan** : « un bouton tuto pour le jeu et les pouvoir et cartes spéciale ».
+- Le bouton :
+  - Sur l'accueil, il remplace « Règles ».
+  - En partie sur PC, il est visible sous le nom du navire. Sur téléphone, il est la première ligne du menu ⚙, faute de place.
+- Le contenu (`src/i18n/tutorial.ts`, `src/ui/Tutorial.tsx`, `src/ui/TutorialArt.tsx`, `src/app/tutorial.css`) : 17 pages illustrées, en français et en anglais, en trois chapitres.
+  - Le jeu : but, limite, trois cartes, mises, HIT et STAY, abattage. La page HIT ou STAY se joue : on pioche et on voit sa somme changer.
+  - Les cartes : paquet, −1, 7, −1 retourné. **Aucune carte n'a été inventée** : « cartes spéciales » a été compris comme les cartes du paquet qui sortent de l'ordinaire.
+  - Les pouvoirs : la jauge, puis les six pouvoirs, avec les mêmes phrases que pendant la partie.
+- Les exemples ne peuvent pas contredire les règles : les nombres viennent du moteur, le vainqueur montré est celui que le moteur désigne, et un test vérifie que les mains existent dans le paquet.
+- L'ancien panneau « Règles » est retiré ; son contenu est dans le tuto. L'historique n'a pas bougé.
+- Observé, version compilée, Chrome sur ce PC : les 17 pages, en français et en anglais, sur PC, téléphone droit, téléphone couché et 320 × 568 simulés, sans rien qui dépasse ni se recouvre. Ouvert et fermé pendant une partie à six : la table est toujours là. Flèches et Échap fonctionnent.
+- Limite connue : sur téléphone, après fermeture au clavier, le curseur ne revient pas sur le bouton, qui était dans le menu refermé.
+- Non testé : vrai téléphone, Safari, Firefox, un vrai lecteur d'écran.
+- Commit : celui qui porte cette section.

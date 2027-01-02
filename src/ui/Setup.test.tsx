@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { COPY } from "@/i18n/hitstay";
-import { sentencesOf } from "./Drawer";
 import { Setup } from "./Setup";
 import { DEFAULT_PROFILE } from "./storage";
 
@@ -31,14 +30,5 @@ describe("who sits down", () => {
     expect(html).toContain("<b>Fausse donne</b><small>Capitaine 2</small>");
     expect(html).toContain("<b>Vigie</b></button>");
     expect(render("solo", 3)).not.toContain("Vigie");
-  });
-});
-
-describe("the rules, one a line", () => {
-  it.each(["fr", "en"] as const)("loses no word of them (%s)", (lang) => {
-    const { rulesBody } = COPY[lang];
-
-    expect(sentencesOf(rulesBody).length).toBeGreaterThan(5);
-    expect(sentencesOf(rulesBody).join(" ")).toBe(rulesBody);
   });
 });

@@ -27,7 +27,7 @@ type HomeProps = {
   /** The buttons of the settings, shared with the other screens. */
   settings: ReactNode;
   onOpen: (destination: Destination) => void;
-  onRules: () => void;
+  onTutorial: () => void;
   onLang: () => void;
   onMute: () => void;
 };
@@ -64,7 +64,7 @@ function useDressed(look: AvatarConfig): { now: AvatarConfig; before: AvatarConf
 }
 
 /** The way in: who you are, the name of the game, how to play. */
-export function Home({ lang, profile, from, settings, onOpen, onRules, onLang, onMute }: HomeProps) {
+export function Home({ lang, profile, from, settings, onOpen, onTutorial, onLang, onMute }: HomeProps) {
   const c = COPY[lang];
   const [selected, setSelected] = useState<Mode>(isMode(from) ? from : "solo");
   const modes = useRef<Partial<Record<Mode, HTMLButtonElement | null>>>({});
@@ -109,7 +109,7 @@ export function Home({ lang, profile, from, settings, onOpen, onRules, onLang, o
 
   return (
     <main className="deck">
-      <Utility lang={lang} isMuted={profile.muted} settings={settings} onRules={onRules} onLang={onLang} onMute={onMute} />
+      <Utility lang={lang} isMuted={profile.muted} settings={settings} onTutorial={onTutorial} onLang={onLang} onMute={onMute} />
 
       <button ref={pirate} type="button" className="my-pirate" onClick={() => open("avatar")} aria-label={profile.name ? `${c.myPirate} : ${profile.name}` : undefined}>
         <Icon name="quill" /><span>{profile.name || c.myPirate}</span><Arrow />

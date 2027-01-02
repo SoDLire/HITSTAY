@@ -7,7 +7,7 @@ import { DEFAULT_PROFILE, type Profile } from "./storage";
 
 const nothing = () => undefined;
 const render = (change: Partial<Profile> = {}, from: Destination | null = null) =>
-  renderToStaticMarkup(<Home lang="fr" profile={{ ...DEFAULT_PROFILE, ...change }} from={from} settings={null} onOpen={nothing} onRules={nothing} onLang={nothing} onMute={nothing} />);
+  renderToStaticMarkup(<Home lang="fr" profile={{ ...DEFAULT_PROFILE, ...change }} from={from} settings={null} onOpen={nothing} onTutorial={nothing} onLang={nothing} onMute={nothing} />);
 const selectedOf = (html: string) => html.match(/class="mode selected".*?<b>(.*?)<\/b>/)?.[1];
 
 describe("the way in", () => {

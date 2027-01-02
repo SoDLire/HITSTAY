@@ -9,13 +9,15 @@ import { isTurnedOver } from "@/table3d/layout";
 import { whenSet } from "@/table3d/link";
 import { Ambience } from "./Ambience";
 import { Creator } from "./Creator";
-import { History, Rules } from "./Drawer";
+import { History } from "./Drawer";
 import { End } from "./End";
 import { Hero, Home, type Destination } from "./Home";
+import { Icon } from "./HomeArt";
 import { OnlineRoom } from "./OnlineRoom";
 import { Setup } from "./Setup";
 import { DEFAULT_PROFILE, loadProfile, loadSession, saveProfile, withPower, type Captain, type Profile } from "./storage";
 import { Table } from "./Table";
+import { Tutorial } from "./Tutorial";
 import { lineUp, useLocalGame, type LocalMode } from "./useLocalGame";
 import { Bar } from "./Utility";
 
@@ -34,7 +36,7 @@ export function HitStayApp() {
   const [editor, setEditor] = useState<{ seat: number; from: "menu" | "local" }>({ seat: 0, from: "menu" });
   /** Where the menu last sent us: it gives the focus back there. */
   const [lastOpened, setLastOpened] = useState<Destination | null>(null);
-  const [drawer, setDrawer] = useState<"rules" | "history" | null>(null);
+  const [drawer, setDrawer] = useState<"tutorial" | "history" | null>(null);
   const local = useLocalGame();
   const { lang, name, look, power, mates, calm, muted, level, hasPowers } = profile;
   const captains = useMemo((): Captain[] => [{ name, look, power }, ...mates], [name, look, power, mates]);
@@ -114,7 +116,8 @@ export function HitStayApp() {
     </>
   );
 
-  const utility = { lang, isMuted: muted, settings, onRules: () => setDrawer("rules"), onLang: switchLang, onMute: switchSound };
+  const openTutorial = () => setDrawer("tutorial");
+  const utility = { lang, isMuted: muted, settings, onTutorial: openTutorial, onLang: switchLang, onMute: switchSound };
 
   function goBack() {
     setScreen(screen === "avatar" ? editor.from : "menu");
@@ -129,10 +132,11 @@ export function HitStayApp() {
       {isLoaded && !isPlaying && <Hero look={screen === "avatar" ? edited.look : look} label={screen === "avatar" ? edited.name || c.avatar : ""} />}
       {isPlaying && <header className="topbar">
         <strong>Kuroshio</strong>
+        <button type="button" className="learn" aria-haspopup="dialog" onClick={openTutorial}><Icon name="book" /><span>{c.tutorial}</span></button>
         <button type="button" className="icon" popoverTarget="settings" aria-label={c.settings} title={c.settings}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM10.4 2.5h3.2l.5 2.7 1.9.8 2.3-1.6 2.2 2.3-1.5 2.2.8 1.9 2.7.5v3.3l-2.7.5-.8 1.9 1.5 2.2-2.2 2.3-2.3-1.6-1.9.8-.5 2.7h-3.2l-.5-2.7-1.9-.8-2.3 1.6-2.2-2.3L4.9 17l-.8-1.9-2.7-.5v-3.3l2.7-.5.8-1.9-1.5-2.2 2.2-2.3L8 6l1.9-.8z" /></svg></button>
         <nav id="settings" popover="auto">
+          <button type="button" onClick={openTutorial}>{c.tutorial}</button>
           {settings}
-          <button type="button" onClick={() => setDrawer("rules")}>{c.rules}</button>
           <button type="button" onClick={goBack}>{c.back}</button>
         </nav>
       </header>}
@@ -161,7 +165,7 @@ export function HitStayApp() {
       )}
 
       {drawer === "history" && local.view && <History lang={lang} view={local.view} onClose={() => setDrawer(null)} />}
-      {drawer === "rules" && <Rules lang={lang} onClose={() => setDrawer(null)} />}
+      {drawer === "tutorial" && <Tutorial lang={lang} onClose={() => setDrawer(null)} />}
     </div>
   );
 }
