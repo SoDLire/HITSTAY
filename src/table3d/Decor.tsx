@@ -5,10 +5,10 @@ import { Cel } from "./Cel";
 import { Halo, ORDER } from "./Halo";
 import { Ink } from "./Ink";
 import { BRASS, type Place } from "./Props";
+import { ropeOf } from "./rope";
 import { joined } from "./shapes";
 import { STAGE } from "./stage";
 import { emberTexture, paperTexture } from "./surfaces";
-import { INK } from "./textures";
 import { useMotion } from "./useMotion";
 
 type Point = [number, number, number];
@@ -20,6 +20,13 @@ const MOUNT = joined([
   [[0, 0.52], [0.045, 0.52], [0.06, 0.45], [0.16, 0.43], [0.21, 0.38], [0.21, 0.32], [0.02, 0.32]],
   [[0.02, -0.32], [0.21, -0.32], [0.21, -0.38], [0.14, -0.43], [0.06, -0.45], [0.05, -0.52], [0.08, -0.55], [0.05, -0.59], [0.045, -0.72], [0.07, -0.75], [0.085, -0.98], [0, -0.98]],
 ].map((points) => new LatheGeometry(profile(points as [number, number][]).reverse(), 24)));
+
+const HEMP = "#8c6238";
+/** Above the picture, even in a window taller than it is wide: no rope may end in mid-air. */
+const BEAM = 2.4;
+const SLACK = [[0, -2.17], [0.09, -2.5], [0.36, -2.72], [0.66, -2.42], [0.82, -1.7], [0.95, -0.6], [1.25, BEAM]] as const;
+/** What each lantern hangs by, and the slack end that goes back up to the beams, away from the table: all in one, they are drawn in one go. */
+const ROPES = [-1, 1].map((side) => joined([ropeOf([[0, BEAM], [0, -0.95]]), ropeOf(SLACK.map(([x, y]) => [x * side, y]))]));
 
 /** Hangs from the ceiling and swings with the ship. `index`: which of the two lights of the scene moves with it. */
 export function Lantern({ index, position, phase, scale = 1 }: { index: 0 | 1; position: Point; phase: number; scale?: number }) {
@@ -36,7 +43,7 @@ export function Lantern({ index, position, phase, scale = 1 }: { index: 0 | 1; p
   });
   return (
     <group ref={root} position={position} scale={scale}>
-      <mesh position-y={-0.48}><cylinderGeometry args={[0.014, 0.014, 0.96]} /><meshBasicMaterial color={INK} /></mesh>
+      <mesh geometry={ROPES[index]} renderOrder={ORDER.captain}><Cel color={HEMP} /><Ink width={0.016} renderOrder={ORDER.captain} /></mesh>
       <group ref={flame} position-y={-1.45}>
         <Halo scale={4.6} opacity={0.7} />
         <mesh renderOrder={ORDER.captain}><latheGeometry args={[LAMP, 28]} /><meshMatcapMaterial map={paper} matcap={ember} side={2} /><Ink width={0.022} renderOrder={ORDER.captain} /></mesh>

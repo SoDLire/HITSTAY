@@ -146,7 +146,7 @@ export const burstTexture = () => once("burst", async () => {
 /** `isTurned`: a −1 that a power makes count +1. */
 export const cardTexture = (value: number | null, isTurned = false) => once(`card ${value} ${isTurned}`, async () => {
   const [canvas, g] = sheet(330, 480);
-  stamp(g, await picture(value === null ? `${ART}/card-back-flat.webp` : `${ART}/card-face.webp`), 330, 480);
+  stamp(g, await picture(value === null ? `${ART}/card-back-flat.webp` : `${ART}/card-parchment.webp`), 330, 480);
   if (value === null) return canvas;
   g.fillStyle = value < 0 ? "#a5281f" : isTurned ? TURNED : INK;
   g.font = `700 230px ${await fontOf("display")}`;

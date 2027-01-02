@@ -812,3 +812,22 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Limite connue : sur téléphone, après fermeture au clavier, le curseur ne revient pas sur le bouton, qui était dans le menu refermé.
 - Non testé : vrai téléphone, Safari, Firefox, un vrai lecteur d'écran.
 - Commit : celui qui porte cette section.
+
+## 2 janvier 2027 — Cabine, cordes, grande lanterne et parchemin
+
+- **Demandé par Sofiaan** : « Ouais », en réponse à la suite graphique proposée.
+- Cabine (`Cabin.tsx`) : le bois est plus sombre, et chaque lanterne l'éclaire par paliers, comme un aplat de pinceau. La lumière suit la lanterne quand elle se balance.
+- Grande lanterne : sur PC, celle de droite est une fois et demie plus grande et coupée par le haut de l'image, comme sur la référence. Sur téléphone, les deux gardent leur taille.
+- Cordes (`rope.ts`, `Decor.tsx`) : trois brins torsadés, derrière les têtes. Elles remplacent le trait noir qui tenait les lanternes.
+  - **Écart avec ce qui était annoncé** : la corde en bas à gauche de la référence a été essayée puis retirée. La main du joueur la cachait, et elle couvrait la ferrure.
+- Cartes : nouveau papier `card-parchment.webp`, calculé à partir de `card-face.webp`, qui n'est pas modifié. Contraste calculé au plus sombre du papier : 13,8 pour les chiffres noirs, 5,3 pour le −1 rouge.
+- Corrigé en passant (PC) : quand la main dépassait la limite, le total recouvrait le mot « Limite ».
+- Observé, version compilée, Chrome sur ce PC :
+  - Tests : 778 sur 778 ; types et lint sans remarque.
+  - En ligne à trois, rejoué sur la version définitive : 994 réponses du serveur contrôlées, aucune carte secrète envoyée à un adversaire, aucune erreur. Ce test joue en accéléré et affiche la table peinte ; à vitesse réelle, à deux, c'est bien la table 3D.
+  - Solo à cinq sur PC (13 manches) et à quatre sur téléphone simulé (11 manches), avant le dernier réglage des cordes : aucune erreur. Mouvement réduit : tout reste affiché.
+  - Solo à six dans des fenêtres de 1280 × 800, 1024 × 768, 1000 × 1000 et 900 × 1200 : le bout d'une corde flottait dans les fenêtres hautes ; les cordes montent maintenant au-dessus de l'image.
+  - Images par seconde, même partie à six. PC, deux mesures chacune : 127 et 128 avant, 128 et 130 après. Téléphone simulé ralenti quatre fois, trois mesures chacune : 22 à 27 avant, 27 à 35 après, au repos ; 28 à 33 puis 27 à 39 pendant un tapis. Pas de ralentissement visible, mais ces mesures varient trop pour détecter un petit écart. Une première version des cordes, en deux pièces par lanterne, semblait un peu plus lente ; elles ont été réunies.
+- Non testé : vrai téléphone, Safari, Firefox.
+- Commit : celui qui porte cette section.
+- Prochaine action concrète : Sofiaan regarde le tuto et le nouveau décor, sur PC et sur son téléphone.

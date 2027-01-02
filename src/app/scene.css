@@ -3,7 +3,7 @@
 
 /* Things on the cloth, drawn once and for every screen. */
 .flip > * { border-color: #0000; border-width: 0; border-radius: 0.42em; }
-.face-up { background: url(/assets/table/card-face.webp) center / 100% 100%; }
+.face-up { background: url(/assets/table/card-parchment.webp) center / 100% 100%; }
 .reverse { background: url(/assets/table/card-back.webp) center / 100% 100%; }
 .face-up::before { content: none; }
 .hit-card strong, .die strong, .gauge, .pot strong { font-variant-numeric: lining-nums; }
@@ -169,6 +169,8 @@
   .hand { --most: calc(var(--u) * 9.8); position: absolute; left: calc(var(--u) * 7.5); bottom: calc(var(--u) * 0.6); width: calc(var(--u) * 31); max-width: none; min-height: 0; justify-content: flex-start; }
   .hand .hit-card { margin-inline: calc(var(--card) * -0.02); }
   .readout { position: absolute; left: 49%; bottom: calc(var(--u) * 2.6); translate: -50% 0; width: calc(var(--u) * 15); min-width: 0; gap: calc(var(--u) * 0.5); justify-items: center; font-family: var(--font-display), serif; }
+  /* One line more, and the total would climb onto the word under the die. */
+  .readout:has(.excess) { bottom: calc(var(--u) * 1.28); }
 
   .actions { position: absolute; right: calc(var(--u) * 4.2); bottom: calc(var(--u) * 1.4); width: calc(var(--u) * 30); min-height: 0; gap: calc(var(--u) * 0.4); }
   .bet .quick { display: none; }

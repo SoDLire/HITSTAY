@@ -10,20 +10,36 @@ import { useMotion } from "./useMotion";
 
 type Point = [number, number, number];
 
-/** Where the lanterns hang: clear of the title and of the buttons, close enough to light the table, and behind every head, which leans back towards them. */
-const LANTERNS: Record<"wide" | "alone", [Point, Point]> = { wide: [[-3.3, 3.5, -3], [3.25, 3.57, -3]], alone: [[-3.05, 3.34, -4.1], [3.05, 3.34, -4.1]] };
+type Hung = { position: Point; scale: number };
+
+/** Where the lanterns hang: clear of the title and of the buttons, close enough to light the table, and behind every head, which leans back towards them. With room for it, one is larger and half out of the picture: the nearest thing under the beams. */
+const LANTERNS: Record<"wide" | "alone", [Hung, Hung]> = {
+  wide: [{ position: [-3.3, 3.5, -3], scale: 1.1 }, { position: [3.25, 4.68, -3], scale: 1.65 }],
+  alone: [{ position: [-3.05, 3.34, -4.1], scale: 1.1 }, { position: [3.05, 3.34, -4.1], scale: 1.1 }],
+};
 
 /** The painted cabin, in pixels. */
 const PAINTED = { width: 1664, height: 928 };
 
-const VERTEX = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
+/** Where each lantern is seen, and how far a step on the screen is from it, in the units of the scene: its light swings with it. */
+const VERTEX = /* glsl */ `
+  uniform vec3 uGlows[2];
+  varying vec2 vUv, vFrom[2];
+  void main() {
+    vUv = uv;
+    for (int i = 0; i < 2; i++) {
+      vec4 seen = projectionMatrix * viewMatrix * vec4(uGlows[i], 1.0);
+      vFrom[i] = (position.xy - seen.xy / seen.w) * seen.w / vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+    }
+    gl_Position = vec4(position.xy, 1.0, 1.0);
+  }`;
 /** The painted room, and behind its panes a sea that breathes, rain that falls, and lightning that only shows when it strikes. */
 const FRAGMENT = /* glsl */ `
   uniform sampler2D uCabin, uCalm, uBolt;
   /** From the screen to the painting: how much of it is seen, then where it starts. */
   uniform vec4 uPlace;
   uniform float uTime, uFlash, uHush, uSwell;
-  varying vec2 vUv;
+  varying vec2 vUv, vFrom[2];
   /** The moon hangs in the widest window, between the title and a lantern; the sky is seen from further than it was painted. */
   const vec2 MOON = vec2(0.5, 0.82), HUNG = vec2(0.61, 0.87);
   const float FURTHER = 1.5;
@@ -50,10 +66,20 @@ const FRAGMENT = /* glsl */ `
     float drops = rain(pane * vec2(210.0, 46.0), 1.0) * 0.35 + rain(pane * vec2(130.0, 30.0), 5.0) * 0.55 + rain(pane * vec2(76.0, 19.0), 9.0) * 0.8;
     return mix(colour, vec3(0.5, 0.68, 0.92), min(1.0, drops) * 0.5) * (1.0 - 0.45 * uHush);
   }
+  /** Night on the wood, and around each lantern a pool of warm light laid in flat steps. What stands out of the painting catches it from further. */
+  vec3 lanterns(float relief) {
+    vec3 light = vec3(0.34, 0.38, 0.58);
+    for (int i = 0; i < 2; i++) {
+      float glow = pow(max(0.0, 1.0 - length(vFrom[i]) / (3.1 + 2.2 * relief)), 1.5);
+      glow = mix(glow, (floor(glow * 5.0) + smoothstep(0.0, 0.16, fract(glow * 5.0))) / 5.0, 0.55);
+      light += vec3(3.2, 1.75, 0.6) * glow;
+    }
+    return light;
+  }
   void main() {
     vec2 at = vUv * uPlace.xy + uPlace.zw;
     vec4 room = texture2D(uCabin, at);
-    vec3 wood = room.rgb * (1.0 - 0.3 * uHush) + room.rgb * vec3(0.5, 0.75, 1.3) * uFlash;
+    vec3 wood = room.rgb * (lanterns(dot(room.rgb, vec3(0.4))) * (1.0 - 0.3 * uHush) + vec3(0.5, 0.75, 1.3) * uFlash);
     gl_FragColor = vec4(mix(outside(at), wood, room.a) * smoothstep(-0.25, 0.0, at.y), 1.0);
     #include <colorspace_fragment>
   }`;
@@ -75,7 +101,7 @@ function Room({ below }: { /** Share of the screen under the table's own part. *
   const material = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(() => ({
     uCabin: { value: cabin }, uCalm: { value: calm }, uBolt: { value: bolt }, uPlace: { value: new Vector4(1, 1, 0, 0) },
-    uTime: { value: 0 }, uSwell: { value: 0 }, uFlash: { value: 0 }, uHush: { value: 0 },
+    uTime: { value: 0 }, uSwell: { value: 0 }, uFlash: { value: 0 }, uHush: { value: 0 }, uGlows: STAGE.uGlows,
   }), [cabin, calm, bolt]);
   useLayoutEffect(() => {
     const scale = Math.max(size.width / PAINTED.width, (size.height * (1 - below)) / PAINTED.height);
@@ -104,8 +130,8 @@ export function Cabin({ frame }: { frame?: Frame }) {
   return (
     <group>
       <Room below={isAlone ? Math.max(0, 1 - (frame.y + frame.height) / height) : 0} />
-      <Lantern index={0} position={left} scale={1.1} phase={0} />
-      <Lantern index={1} position={right} scale={1.1} phase={2.1} />
+      <Lantern index={0} {...left} phase={0} />
+      <Lantern index={1} {...right} phase={2.1} />
       <Dust />
     </group>
   );
