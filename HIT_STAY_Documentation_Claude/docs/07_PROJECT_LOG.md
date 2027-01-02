@@ -811,7 +811,7 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
 - Observé, version compilée, Chrome sur ce PC : les 17 pages, en français et en anglais, sur PC, téléphone droit, téléphone couché et 320 × 568 simulés, sans rien qui dépasse ni se recouvre. Ouvert et fermé pendant une partie à six : la table est toujours là. Flèches et Échap fonctionnent.
 - Limite connue : sur téléphone, après fermeture au clavier, le curseur ne revient pas sur le bouton, qui était dans le menu refermé.
 - Non testé : vrai téléphone, Safari, Firefox, un vrai lecteur d'écran.
-- Commit : celui qui porte cette section.
+- Commit : `6d4581e`, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`.
 
 ## 2 janvier 2027 — Cabine, cordes, grande lanterne et parchemin
 
@@ -829,5 +829,6 @@ Ne pas étendre le catalogue ni ajouter de rig avancé avant le test de compatib
   - Solo à six dans des fenêtres de 1280 × 800, 1024 × 768, 1000 × 1000 et 900 × 1200 : le bout d'une corde flottait dans les fenêtres hautes ; les cordes montent maintenant au-dessus de l'image.
   - Images par seconde, même partie à six. PC, deux mesures chacune : 127 et 128 avant, 128 et 130 après. Téléphone simulé ralenti quatre fois, trois mesures chacune : 22 à 27 avant, 27 à 35 après, au repos ; 28 à 33 puis 27 à 39 pendant un tapis. Pas de ralentissement visible, mais ces mesures varient trop pour détecter un petit écart. Une première version des cordes, en deux pièces par lanterne, semblait un peu plus lente ; elles ont été réunies.
 - Non testé : vrai téléphone, Safari, Firefox.
-- Commit : celui qui porte cette section.
+- Commit : `2f3e3be`, poussé sur `essai/table-3d` à la demande de Sofiaan, sans toucher à `main`.
+- Mise en ligne : 2 janvier 2027, à la demande de Sofiaan, le site de test montre `2f3e3be`, donc le tuto et le décor. Observé sur le site, dans Chrome : solo à six sur PC et sur téléphone simulé, tuto parcouru jusqu'à la dernière page puis fermé en pleine partie, sans erreur ni fichier manquant ; en ligne à deux, 140 réponses du serveur contrôlées, aucune carte secrète envoyée à un adversaire.
 - Prochaine action concrète : Sofiaan regarde le tuto et le nouveau décor, sur PC et sur son téléphone.
